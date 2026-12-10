@@ -14,5 +14,8 @@ public class CrearPacienteRequest
     [StringLength(40)] public string? Telefono { get; set; }
     [EmailAddress, StringLength(254)] public string? Email { get; set; }
     [StringLength(1000)] public string? ObservacionesIdentidad { get; set; }
+    [MinLength(1, ErrorMessage = "Indicá al menos un programa (SALUD_FAMILIAR y/o UPCM).")]
     public List<string> Programas { get; set; } = new();
+    /// <summary>Fecha de ingreso a los programas. Si no se envía, se usa la fecha del día.</summary>
+    public DateTime? FechaIngreso { get; set; }
 }
