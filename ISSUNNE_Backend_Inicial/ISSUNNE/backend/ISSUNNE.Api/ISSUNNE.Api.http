@@ -1,0 +1,19 @@
+@ISSUNNE.Api_HostAddress = http://localhost:5080
+
+### Estado de la API
+GET {{ISSUNNE.Api_HostAddress}}/api/health
+
+### Buscar por DNI
+GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456
+
+### Crear paciente (usar datos ficticios para probar)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes
+Content-Type: application/json
+
+{
+  "nombre": "Paciente",
+  "apellido": "De Prueba",
+  "dni": "30123456",
+  "dniValidado": true,
+  "programas": ["SALUD_FAMILIAR"]
+}
