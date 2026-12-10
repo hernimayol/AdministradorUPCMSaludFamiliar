@@ -1,4 +1,4 @@
-/* ISSUNNE - esquema inicial SQL Server
+﻿/* ISSUNNE - esquema inicial SQL Server
    Version: 0.1 - estructura base, sin importar datos clínicos.
    Ejecutar en una base nueva llamada ISSUNNE.
 */
@@ -41,8 +41,9 @@ CREATE TABLE dbo.Pacientes (
     CONSTRAINT CK_Pacientes_DNIValidado CHECK (DNIValidado=0 OR DNI IS NOT NULL)
 );
 GO
-CREATE UNIQUE INDEX UX_Pacientes_DNI_Validado ON dbo.Pacientes(DNI)
-    WHERE DNI IS NOT NULL AND DNIValidado=1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_Pacientes_DNI_Validado' AND object_id=OBJECT_ID('dbo.Pacientes'))
+    CREATE UNIQUE INDEX UX_Pacientes_DNI_Validado ON dbo.Pacientes(DNI)
+        WHERE DNI IS NOT NULL AND DNIValidado=1;
 GO
 
 /* Pertenencia independiente a cada programa. */
@@ -62,7 +63,8 @@ CREATE TABLE dbo.PacientePrograma (
     CONSTRAINT CK_PacientePrograma_Fechas CHECK (FechaEgreso IS NULL OR FechaIngreso IS NULL OR FechaEgreso>=FechaIngreso)
 );
 GO
-CREATE UNIQUE INDEX UX_PacientePrograma_Paciente_Programa ON dbo.PacientePrograma(PacienteId,ProgramaId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_PacientePrograma_Paciente_Programa' AND object_id=OBJECT_ID('dbo.PacientePrograma'))
+    CREATE UNIQUE INDEX UX_PacientePrograma_Paciente_Programa ON dbo.PacientePrograma(PacienteId,ProgramaId);
 GO
 
 /* Usuarios y auditoría. Autenticación se implementará en el backend con Identity. */
@@ -232,7 +234,8 @@ CREATE TABLE dbo.AtencionesUPCM (
     CONSTRAINT FK_AtencionesUPCM_Registro FOREIGN KEY(RegistroUPCMId) REFERENCES dbo.RegistroUPCM(RegistroUPCMId)
 );
 GO
-CREATE INDEX IX_AtencionesUPCM_Registro_Fecha ON dbo.AtencionesUPCM(RegistroUPCMId,FechaAtencion);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_AtencionesUPCM_Registro_Fecha' AND object_id=OBJECT_ID('dbo.AtencionesUPCM'))
+    CREATE INDEX IX_AtencionesUPCM_Registro_Fecha ON dbo.AtencionesUPCM(RegistroUPCMId,FechaAtencion);
 GO
 IF OBJECT_ID('dbo.SeguimientosUPCM','U') IS NULL
 CREATE TABLE dbo.SeguimientosUPCM (
@@ -263,7 +266,8 @@ CREATE TABLE dbo.SeguimientosUPCM (
     CONSTRAINT FK_SeguimientosUPCM_Registro FOREIGN KEY(RegistroUPCMId) REFERENCES dbo.RegistroUPCM(RegistroUPCMId)
 );
 GO
-CREATE INDEX IX_SeguimientosUPCM_Registro_Fecha ON dbo.SeguimientosUPCM(RegistroUPCMId,FechaControl);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_SeguimientosUPCM_Registro_Fecha' AND object_id=OBJECT_ID('dbo.SeguimientosUPCM'))
+    CREATE INDEX IX_SeguimientosUPCM_Registro_Fecha ON dbo.SeguimientosUPCM(RegistroUPCMId,FechaControl);
 GO
 
 /* Importaciones: trazabilidad y staging para revisar antes de confirmar. */
