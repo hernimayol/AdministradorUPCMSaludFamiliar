@@ -2,6 +2,10 @@
    Version: 0.1 - estructura base, sin importar datos clínicos.
    Ejecutar en una base nueva llamada ISSUNNE.
 */
+/* Necesarios para los índices filtrados. SSMS los activa por defecto; sqlcmd y otras herramientas no. */
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 IF DB_ID(N'ISSUNNE') IS NULL
     CREATE DATABASE ISSUNNE;
 GO

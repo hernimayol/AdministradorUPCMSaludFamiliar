@@ -5,6 +5,7 @@ Backend inicial ASP.NET Core Web API para .NET 10 y SQL Server.
 ## Requisitos
 - .NET 10 SDK
 - SQL Server iniciado y base `ISSUNNE` creada ejecutando `database/scripts/001_ISSUNNE_Initial.sql`
+- Tablas de autenticación creadas ejecutando `database/scripts/002_ISSUNNE_Identity.sql` (después del 001)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -13,6 +14,29 @@ Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos fre
 - `NOMBREPC\\SQLEXPRESS`
 
 Para autenticación SQL, reemplazar `Trusted_Connection=True` por `User Id=...;Password=...`. No guardar credenciales reales en archivos que se compartan.
+
+## Configurar autenticación (una sola vez por PC)
+La clave de firma de los tokens y el primer administrador **no van en `appsettings.json`**: se guardan con
+user-secrets, que quedan en tu usuario de Windows y nunca se suben al repositorio. Desde esta carpeta:
+
+```powershell
+# Clave para firmar los tokens JWT (mínimo 32 caracteres, aleatoria)
+dotnet user-secrets set "Jwt:Key" "<pegar una clave aleatoria de 64 caracteres>"
+
+# Primer administrador: la API lo crea al iniciar si todavía no existe ninguno
+dotnet user-secrets set "AdminInicial:Email" "admin@issunne.local"
+dotnet user-secrets set "AdminInicial:Nombre" "Administrador"
+dotnet user-secrets set "AdminInicial:Password" "<contraseña segura>"
+```
+
+Para generar una clave aleatoria en Git Bash: `openssl rand -base64 48`.
+
+Una vez creado el administrador se puede borrar la contraseña inicial con
+`dotnet user-secrets remove "AdminInicial:Password"`. En un servidor, usar variables de entorno
+(`Jwt__Key`, `AdminInicial__Email`, etc.) en lugar de user-secrets.
+
+Reglas de contraseña: mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.
+Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
 
 ## Ejecutar
 Desde esta carpeta:
@@ -24,12 +48,38 @@ dotnet run --urls http://localhost:5080
 
 Abrir `http://localhost:5080/swagger` en entorno Development. Estado: `http://localhost:5080/api/health`.
 
-## Endpoints iniciales
-- `GET /api/pacientes?dni=...`
-- `GET /api/pacientes?nombre=...`
-- `GET /api/pacientes/{id}`
-- `POST /api/pacientes`
+En Swagger: ejecutar `POST /api/auth/login`, copiar el `token` de la respuesta, tocar **Authorize** y pegarlo.
+
+## Roles
+
+| Rol | Acceso |
+|---|---|
+| `ADMINISTRADOR` | Gestión de usuarios (`/api/usuarios`). No ve pacientes salvo que también tenga un rol de programa. |
+| `SALUD_FAMILIAR` | Pacientes del programa Salud Familiar. |
+| `UPCM` | Pacientes del programa UPCM. |
+
+Un usuario puede tener varios roles. Cada usuario ve solo los pacientes de sus programas, y de cada paciente
+solo los vínculos con esos programas.
+
+## Endpoints
+
+Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y health.
+
+| Método y ruta | Rol | Descripción |
+|---|---|---|
+| `POST /api/auth/login` | — | Devuelve el token (válido 60 minutos) y los datos del usuario |
+| `GET /api/auth/yo` | cualquiera | Datos del usuario que inició sesión |
+| `GET /api/usuarios` | ADMINISTRADOR | Lista de usuarios |
+| `POST /api/usuarios` | ADMINISTRADOR | Alta de usuario con sus roles |
+| `PUT /api/usuarios/{id}/roles` | ADMINISTRADOR | Reemplaza los roles del usuario |
+| `PUT /api/usuarios/{id}/estado` | ADMINISTRADOR | Activa o desactiva un usuario |
+| `GET /api/pacientes?dni=...` / `?nombre=...` | SALUD_FAMILIAR o UPCM | Búsqueda |
+| `GET /api/pacientes/{id}` | SALUD_FAMILIAR o UPCM | Detalle |
+| `POST /api/pacientes` | SALUD_FAMILIAR o UPCM | Alta, solo en los programas del usuario |
+| `GET /api/health` | — | Estado de la API |
+
+Al desactivar un usuario o cambiar sus roles, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
 
 El endpoint de alta crea la persona y sus vínculos a programas dentro de la misma operación. Si el DNI se marca como validado, se controla su unicidad. Si no está validado, se permite conservarlo para revisión; no se debe interpretar como identidad confirmada.
 
-Esta versión todavía no implementa autenticación, autorización, auditoría automática ni alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones y validar el entorno.
+Esta versión todavía no implementa auditoría automática ni alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
