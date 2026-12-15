@@ -19,7 +19,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [ ] Importador histórico Excel con previsualización.
 - [x] Frontend Angular: inicio de sesión, menú por rol y acceso a pantallas.
 - [x] Frontend Angular: búsqueda, detalle y alta de pacientes.
-- [ ] Frontend Angular: gestión de usuarios.
+- [x] Frontend Angular: gestión de usuarios.
 - [ ] Exportaciones e indicadores.
 
 ## Importante
