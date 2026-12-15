@@ -26,7 +26,7 @@ Una fila por paciente.
 | DNI | dni | | `Pacientes` |
 | ID paciente | ID | ID paciente | `RegistroUPCM.IdPacienteOrigen` |
 | Nombre, Apellido | nombre, apellido | Nombre Completo | `Pacientes` |
-| Fecha de nacimiento | fecha_nacimiento (solo abril) | | `Pacientes` |
+| Fecha de nacimiento | | | `Pacientes` |
 | Sexo | sexo | Sexo | `Pacientes` |
 | Teléfono | telefono, Contacto | | `Pacientes` |
 | Fecha de ingreso | | Fecha ingreso | `RegistroUPCM` |
@@ -36,8 +36,7 @@ Una fila por paciente.
 | Diagnósticos | | Diagnósticos CV/metabólicos | `RegistroUPCM` |
 | HTA, DM2, Dislipemia, Obesidad, Tabaquismo, ERC, ECV previa | | Las mismas | `FactoresRiesgoUPCM` |
 | Otros factores de riesgo | Factores_de_riesgo | | `FactoresRiesgoUPCM` |
-| Riesgo CV inicial | categoria (solo abril) | Riesgo CV inicial | `RegistroUPCM` |
-| Riesgo CV % | riesgo_porcentaje% (solo abril) | | **Falta la columna** |
+| Riesgo CV inicial | | Riesgo CV inicial | `RegistroUPCM` |
 | Peso, talla, cintura, PAS, PAD, HbA1c, LDL y TG iniciales | | Las mismas | `RegistroUPCM` |
 
 ## Hoja 2: Seguimiento UPCM
@@ -73,7 +72,7 @@ Una fila por paciente, con las columnas de la planilla actual.
 | Motivo, antecedentes, enfermedad crónica, coordinación interdisciplinaria | `RegistroSaludFamiliar` |
 | Fecha de consulta inicial, grupo de riesgo (A-D), historia clínica, vacunación, evaluación familiar | `RegistroSaludFamiliar` |
 | Fecha y registro del plan de cuidados, derivaciones, observaciones | `RegistroSaludFamiliar` |
-| Grupo familiar | **Falta la columna** |
+| Grupo familiar | `RegistroSaludFamiliar` (columna nueva) |
 | Laboratorio, electrocardiograma, mamografía, eco doppler, radiografías, otros | `GastosSaludFamiliar`, un gasto por categoría |
 
 ## Lo que calcula el sistema
@@ -98,4 +97,8 @@ No se importa, porque sale de los demás datos. En la exportación sí aparece:
 
 Las filas con problemas no se descartan: quedan observadas para corregirlas. Por ejemplo, un DNI repetido con otro nombre, una fecha inválida o un importe que no es un número.
 
-Para unir las planillas actuales de UPCM se usa el ID **junto con el nombre**. La hoja de abril tiene otra numeración, así que se une solo por nombre y DNI.
+Para unir las planillas actuales de UPCM se usa el ID **junto con el nombre**. **Abril no se importa**: fue un mes de prueba, con otra numeración.
+
+Las metas arrancan con los valores de la planilla, pero se van a poder cambiar desde el sistema.
+
+Cómo quedó implementado: [feat-importar_exportar_backend.md](feat-importar_exportar_backend.md).

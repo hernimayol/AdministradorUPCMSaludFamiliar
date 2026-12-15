@@ -8,7 +8,8 @@ namespace ISSUNNE.Api.Data;
 
 /// <summary>
 /// Arma los registros de auditoría a partir de los cambios que se están por guardar.
-/// Incluye todas las tablas, también las que se agreguen más adelante.
+/// Incluye todas las tablas, también las que se agreguen más adelante, menos las filas de una importación:
+/// son una copia para revisar. Lo que se carga a partir de ellas sí queda registrado.
 /// </summary>
 public static class Auditor
 {
@@ -31,7 +32,7 @@ public static class Auditor
     public static List<Cambio> Detectar(ChangeTracker cambios)
     {
         var resultado = new List<Cambio>();
-        foreach (var entrada in cambios.Entries().Where(e => e.Entity is not RegistroAuditoria))
+        foreach (var entrada in cambios.Entries().Where(e => e.Entity is not (RegistroAuditoria or FilaImportacion)))
         {
             switch (entrada.State)
             {
