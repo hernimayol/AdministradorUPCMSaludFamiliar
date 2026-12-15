@@ -1,0 +1,163 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { routes } from '../../app.routes';
+import { authInterceptor } from '../../core/auth/auth.interceptor';
+import { Rol } from '../../core/auth/auth.models';
+import { FechaPipe, hoy } from '../../shared/fechas';
+import { Paciente } from './pacientes.models';
+
+const PACIENTE: Paciente = {
+  pacienteId: 7,
+  dni: '30111222',
+  dniValidado: false,
+  nombre: 'Ana',
+  apellido: 'Prueba',
+  fechaNacimiento: '1980-03-01T00:00:00',
+  sexo: null,
+  telefono: null,
+  email: null,
+  programas: [
+    { codigo: 'UPCM', nombre: 'UPCM', estado: 'ACTIVO', fechaIngreso: '2026-12-01T00:00:00' },
+  ],
+};
+
+describe('Pacientes', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  const raiz = () => harness.fixture.nativeElement as HTMLElement;
+  const url = () => TestBed.inject(Router).url;
+
+  async function abrir(ruta: string, roles: Rol[] = ['UPCM']) {
+    sessionStorage.setItem(
+      'issunne.sesion',
+      JSON.stringify({
+        token: 't',
+        expira: new Date(Date.now() + 3_600_000).toISOString(),
+        usuario: { usuarioId: 1, nombre: 'Ana', email: 'a@b.local', activo: true, roles },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(ruta);
+  }
+
+  function escribir(id: string, valor: string) {
+    const campo = raiz().querySelector<HTMLInputElement>(`#${id}`)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+  }
+
+  async function enviar() {
+    raiz()
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    await harness.fixture.whenStable();
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it.each([
+    ['30.111.222', 'dni', '30.111.222'],
+    [' Prueba ', 'nombre', 'Prueba'],
+  ])('busca "%s" por %s', async (texto, campo, valor) => {
+    await abrir('/pacientes');
+    http.expectOne('/api/pacientes').flush([]);
+    escribir('texto', texto);
+    await enviar();
+    const pedido = http.expectOne((r) => r.url === '/api/pacientes');
+    expect(pedido.request.params.keys()).toEqual([campo]);
+    expect(pedido.request.params.get(campo)).toBe(valor);
+    expect(url()).toBe('/pacientes');
+    pedido.flush([PACIENTE]);
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('tbody')!.textContent).toContain('Prueba, Ana');
+    expect(raiz().querySelector('tbody')!.textContent).toContain('Sin validar');
+  });
+
+  it('conserva la búsqueda al volver del detalle', async () => {
+    await abrir('/pacientes');
+    http.expectOne('/api/pacientes').flush([]);
+    escribir('texto', 'Prueba');
+    await enviar();
+    http.expectOne('/api/pacientes?nombre=Prueba').flush([PACIENTE]);
+    await harness.navigateByUrl('/pacientes/7');
+    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    await harness.navigateByUrl('/pacientes');
+    http.expectOne('/api/pacientes?nombre=Prueba');
+    expect(raiz().querySelector<HTMLInputElement>('#texto')!.value).toBe('Prueba');
+  });
+
+  it('el detalle de un paciente ajeno avisa que no está en sus programas', async () => {
+    await abrir('/pacientes/99');
+    http.expectOne('/api/pacientes/99').flush(null, { status: 404, statusText: 'Not Found' });
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('en tus programas');
+  });
+
+  it('el alta envía los datos y muestra el paciente', async () => {
+    await abrir('/pacientes/nuevo');
+    escribir('nombre', ' Ana ');
+    escribir('dni', '30.111.222');
+    await enviar();
+    const pedido = http.expectOne('/api/pacientes');
+    expect(pedido.request.body).toEqual({
+      nombre: 'Ana',
+      apellido: null,
+      dni: '30.111.222',
+      dniValidado: false,
+      fechaNacimiento: null,
+      sexo: null,
+      telefono: null,
+      email: null,
+      observacionesIdentidad: null,
+      programas: ['UPCM'],
+      fechaIngreso: hoy(),
+    });
+    pedido.flush(PACIENTE);
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
+    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    await harness.fixture.whenStable();
+    expect(raiz().textContent).toContain('se registró correctamente');
+    expect(raiz().textContent).toContain('01/03/1980');
+  });
+
+  it('no envía un alta incompleta', async () => {
+    await abrir('/pacientes/nuevo', ['UPCM', 'SALUD_FAMILIAR']);
+    escribir('dni', '12345');
+    raiz().querySelector<HTMLInputElement>('#dniValidado')!.click();
+    await enviar();
+    http.expectNone('/api/pacientes');
+    const invalidos = [...raiz().querySelectorAll('.is-invalid')].map((e) => e.id);
+    expect(invalidos).toEqual(['nombre', 'dni', 'programa-SALUD_FAMILIAR', 'programa-UPCM']);
+  });
+
+  it('un DNI repetido muestra el aviso y conserva lo cargado', async () => {
+    await abrir('/pacientes/nuevo');
+    escribir('nombre', 'Ana');
+    await enviar();
+    http
+      .expectOne('/api/pacientes')
+      .flush({ mensaje: 'Ya existe' }, { status: 409, statusText: 'Conflict' });
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('otro programa');
+    expect(raiz().querySelector<HTMLInputElement>('#nombre')!.value).toBe('Ana');
+  });
+
+  it('muestra las fechas sin correrlas por la zona horaria', () => {
+    const pipe = new FechaPipe();
+    expect(pipe.transform('2026-12-15T00:00:00-03:00')).toBe('15/12/2026');
+    expect(pipe.transform('2026-12-15T00:00:00Z')).toBe('15/12/2026');
+    expect(pipe.transform(null)).toBe('—');
+  });
+});

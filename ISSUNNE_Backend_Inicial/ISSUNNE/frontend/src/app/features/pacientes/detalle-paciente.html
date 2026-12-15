@@ -1,0 +1,62 @@
+<a class="d-inline-block mt-4" routerLink="/pacientes">← Volver a pacientes</a>
+
+@if (error(); as mensaje) {
+  <div class="alert alert-danger mt-3" role="alert">{{ mensaje }}</div>
+} @else if (paciente(); as p) {
+  @if (recienCreado) {
+    <div class="alert alert-success mt-3" role="status">El paciente se registró correctamente.</div>
+  }
+  <h1 class="mt-2 mb-4">{{ nombreCompleto(p) }}</h1>
+
+  <div class="row">
+    <section class="col-lg-6" aria-labelledby="titulo-datos">
+      <div class="card mb-4">
+        <h2 id="titulo-datos" class="card-header h6 mb-0">Datos personales</h2>
+        <dl class="card-body row mb-0">
+          <dt class="col-sm-5">DNI</dt>
+          <dd class="col-sm-7">
+            {{ p.dni ?? '—' }}
+            @if (p.dni) {
+              @if (p.dniValidado) {
+                <span class="badge bg-success ms-1">Validado</span>
+              } @else {
+                <span class="badge bg-warning text-dark ms-1">Sin validar</span>
+              }
+            }
+          </dd>
+          <dt class="col-sm-5">Fecha de nacimiento</dt>
+          <dd class="col-sm-7">{{ p.fechaNacimiento | fecha }}</dd>
+          <dt class="col-sm-5">Sexo</dt>
+          <dd class="col-sm-7">{{ p.sexo || '—' }}</dd>
+          <dt class="col-sm-5">Teléfono</dt>
+          <dd class="col-sm-7">{{ p.telefono || '—' }}</dd>
+          <dt class="col-sm-5">Email</dt>
+          <dd class="col-sm-7 text-break">{{ p.email || '—' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="col-lg-6" aria-labelledby="titulo-programas">
+      <div class="card mb-4">
+        <h2 id="titulo-programas" class="card-header h6 mb-0">Programas</h2>
+        <ul class="list-group list-group-flush">
+          @for (programa of p.programas; track programa.codigo) {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                {{ programa.nombre }}
+                <div class="small text-muted">Ingreso: {{ programa.fechaIngreso | fecha }}</div>
+              </div>
+              <span
+                class="badge"
+                [class]="programa.estado === 'ACTIVO' ? 'bg-success' : 'bg-secondary'"
+                >{{ programa.estado }}</span
+              >
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+} @else {
+  <p class="text-muted mt-3" role="status">Cargando…</p>
+}
