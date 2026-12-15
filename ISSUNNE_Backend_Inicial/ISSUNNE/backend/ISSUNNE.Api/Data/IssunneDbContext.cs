@@ -5,12 +5,42 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Data;
 
-public class IssunneDbContext(DbContextOptions<IssunneDbContext> options)
+public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpContextAccessor http)
     : IdentityDbContext<Usuario, IdentityRole<long>, long>(options)
 {
     public DbSet<Paciente> Pacientes => Set<Paciente>();
     public DbSet<Programa> Programas => Set<Programa>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
+    public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
+
+    /// <summary>
+    /// Guarda los cambios y su auditoría en la misma transacción: si falla una parte, no queda ninguna.
+    /// No pasan por acá ExecuteUpdate, ExecuteDelete ni el SQL directo: no usarlos para modificar datos.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var cambios = Auditor.Detectar(ChangeTracker);
+        if (cambios.Count == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        // Si quien llama ya abrió una transacción, se usa esa y la confirma quien llama.
+        await using var transaccion = Database.CurrentTransaction is null
+            ? await Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        var filas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        long? usuarioId = long.TryParse(http.HttpContext?.User.FindFirst("sub")?.Value, out var id) ? id : null;
+        Auditoria.AddRange(cambios.Select(c => Auditor.Registrar(c, usuarioId)));
+        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        if (transaccion is not null)
+            await transaccion.CommitAsync(cancellationToken);
+        return filas;
+    }
+
+    /// <summary>No se usa, para que ningún cambio quede sin auditar.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new NotSupportedException("Usá SaveChangesAsync, que registra la auditoría.");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -51,6 +81,17 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options)
             entity.HasIndex(x => new { x.PacienteId, x.ProgramaId }).IsUnique();
             entity.HasOne(x => x.Paciente).WithMany(x => x.Programas).HasForeignKey(x => x.PacienteId);
             entity.HasOne(x => x.Programa).WithMany(x => x.Pacientes).HasForeignKey(x => x.ProgramaId);
+        });
+
+        modelBuilder.Entity<RegistroAuditoria>(entity =>
+        {
+            entity.ToTable("Auditoria");
+            entity.HasKey(x => x.AuditoriaId);
+            entity.Property(x => x.Entidad).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.EntidadId).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Accion).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
         });
     }
 

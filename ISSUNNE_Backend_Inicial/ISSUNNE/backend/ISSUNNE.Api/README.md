@@ -88,6 +88,25 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
 
+## Auditoría
+
+Cada alta, modificación o baja queda registrada en la tabla `Auditoria`: qué usuario la hizo, cuándo (hora UTC) y
+qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, para todas las tablas.
+
+- Para modificar datos usar siempre `SaveChangesAsync`. `ExecuteUpdate`, `ExecuteDelete` y el SQL directo no quedan registrados.
+- De las contraseñas se registra que cambiaron, nunca el valor.
+- Todavía no se registra quién **consulta** un paciente, ni hay una pantalla para ver los registros.
+
+Por ejemplo, para ver lo último que pasó:
+
+```sql
+SELECT TOP 50 a.Fecha, u.Nombre AS Usuario, a.Accion, a.Entidad, a.EntidadId, a.Detalle
+FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.UsuarioId = a.UsuarioId
+ORDER BY a.AuditoriaId DESC;
+```
+
+## Alta de pacientes
+
 El endpoint de alta crea la persona y sus vínculos a programas dentro de la misma operación. Si el DNI se marca como validado, se controla su unicidad. Si no está validado, se permite conservarlo para revisión; no se debe interpretar como identidad confirmada.
 
-Esta versión todavía no implementa auditoría automática ni alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
+Esta versión todavía no implementa alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.

@@ -16,7 +16,8 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Alta de paciente y vinculación independiente a Salud Familiar y/o UPCM.
 - [x] Autenticación (Identity + JWT) y autorización por roles y programa.
 - [x] API: cambio obligatorio de la contraseña inicial o restablecida.
-- [ ] Auditoría automática.
+- [x] Auditoría automática de altas, modificaciones y bajas.
+- [ ] Registro de quién consulta cada paciente.
 - [ ] Altas de atenciones y seguimientos por programa.
 - [ ] Importador histórico Excel con previsualización.
 - [x] Frontend Angular: inicio de sesión, menú por rol y acceso a pantallas.
