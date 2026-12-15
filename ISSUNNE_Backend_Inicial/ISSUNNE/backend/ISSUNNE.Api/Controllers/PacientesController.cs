@@ -1,14 +1,21 @@
+using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Controllers;
 
+/// <summary>
+/// Pacientes. Requiere un rol de programa (SALUD_FAMILIAR y/o UPCM): cada usuario
+/// ve y da de alta solo pacientes de sus programas.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = Roles.CualquierPrograma)]
 public class PacientesController(IssunneDbContext db) : ControllerBase
 {
     private static readonly Dictionary<string, string> ProgramasPermitidos = new(StringComparer.OrdinalIgnoreCase)
@@ -24,7 +31,7 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<PacienteResponse>>> Buscar(
         [FromQuery] string? dni, [FromQuery] string? nombre, CancellationToken cancellationToken)
     {
-        var query = db.Pacientes.AsNoTracking().Include(p => p.Programas).ThenInclude(pp => pp.Programa).AsQueryable();
+        var query = PacientesVisibles();
         if (!string.IsNullOrWhiteSpace(dni))
         {
             var dniNormalizado = NormalizarDni(dni);
@@ -43,8 +50,7 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     [HttpGet("{id:long}")]
     public async Task<ActionResult<PacienteResponse>> Obtener(long id, CancellationToken cancellationToken)
     {
-        var paciente = await db.Pacientes.AsNoTracking().Include(p => p.Programas)
-            .ThenInclude(pp => pp.Programa).FirstOrDefaultAsync(p => p.PacienteId == id, cancellationToken);
+        var paciente = await PacientesVisibles().FirstOrDefaultAsync(p => p.PacienteId == id, cancellationToken);
         return paciente is null ? NotFound(new { mensaje = "No se encontró el paciente." }) : Ok(Mapear(paciente));
     }
 
@@ -68,6 +74,10 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             return BadRequest(new { mensaje = "El paciente debe pertenecer al menos a un programa (SALUD_FAMILIAR y/o UPCM)." });
         if (codigos.Any(x => !ProgramasPermitidos.ContainsKey(x)))
             return BadRequest(new { mensaje = "Programa inválido. Los códigos permitidos son SALUD_FAMILIAR y UPCM." });
+        var programasUsuario = Roles.ProgramasDe(User);
+        if (codigos.Any(x => !programasUsuario.Contains(x)))
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { mensaje = "No tenés permiso para registrar pacientes en alguno de los programas indicados." });
 
         var programas = await db.Programas.Where(p => codigos.Contains(p.Codigo) && p.Activo).ToListAsync(cancellationToken);
         if (programas.Count != codigos.Count)
@@ -111,6 +121,19 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
 
         await db.Entry(paciente).Collection(p => p.Programas).Query().Include(pp => pp.Programa).LoadAsync(cancellationToken);
         return CreatedAtAction(nameof(Obtener), new { id = paciente.PacienteId }, Mapear(paciente));
+    }
+
+    /// <summary>
+    /// Pacientes que pertenecen a al menos uno de los programas del usuario. Solo se cargan
+    /// los vínculos de esos programas: un usuario de UPCM no ve si el paciente está en Salud Familiar.
+    /// </summary>
+    private IQueryable<Paciente> PacientesVisibles()
+    {
+        var programas = Roles.ProgramasDe(User).ToList();
+        return db.Pacientes.AsNoTracking()
+            .Where(p => p.Programas.Any(pp => programas.Contains(pp.Programa.Codigo)))
+            .Include(p => p.Programas.Where(pp => programas.Contains(pp.Programa.Codigo)))
+            .ThenInclude(pp => pp.Programa);
     }
 
     /// <summary>Deja solo los dígitos del DNI. Devuelve null si no queda ninguno.</summary>

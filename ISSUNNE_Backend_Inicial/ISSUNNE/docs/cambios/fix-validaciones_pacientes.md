@@ -92,8 +92,9 @@ No hay cambios en la base de datos.
 - `dotnet build` compila sin errores ni advertencias.
 - Con la API levantada, cada pedido inválido devuelve el error esperado: DNI `abc` validado, DNI de 5 dígitos validado, `programas` vacío, `programas` en blanco y búsqueda `?dni=abc`.
 
-**Pendientes (necesitan SQL Server con `001_ISSUNNE_Initial.sql` ejecutado):**
-- [ ] Alta correcta: devuelve 201 y `PacientePrograma.FechaIngreso` queda con la fecha del día.
-- [ ] Alta con `fechaIngreso` explícita: se guarda esa fecha.
-- [ ] Segunda alta con el mismo DNI validado: devuelve 409.
-- [ ] Alta con DNI no validado y formato libre (por ejemplo `"30.123.456"`): se guarda normalizado (`30123456`).
+**Con SQL Server (15/12/2026, en `feat/autenticacion` ya unida con esta rama, sobre una base temporal):**
+- [x] Alta correcta: devuelve 201 y `PacientePrograma.FechaIngreso` queda con la fecha del día.
+- [x] Alta con `fechaIngreso` explícita: se guarda esa fecha.
+- [x] Segunda alta con el mismo DNI validado: devuelve 409.
+- [x] Alta con DNI no validado y formato libre (por ejemplo `"30.123.456"`): se guarda normalizado (`30123456`).
+- [x] Altas simultáneas: con una transacción abierta que ya insertó el DNI, la consulta previa no lo ve, el índice `UX_Pacientes_DNI_Validado` rechaza el alta y la API devuelve 409. Queda un solo paciente.
