@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { NOMBRES_ROL } from '../../core/auth/auth.models';
 import { mensajeDeError } from '../../shared/errores';
 import { FechaPipe } from '../../shared/fechas';
 import { nombreCompleto, Paciente } from './pacientes.models';
@@ -21,8 +22,9 @@ export class DetallePaciente implements OnInit {
   protected readonly paciente = signal<Paciente | null>(null);
   protected readonly error = signal<string | null>(null);
   /** El alta navega hasta acá con este dato para mostrar la confirmación. */
-  protected readonly recienCreado =
-    inject(Router).currentNavigation()?.extras.state?.['creado'] === true;
+  protected readonly aviso: string | null =
+    inject(Router).currentNavigation()?.extras.state?.['aviso'] ?? null;
+  protected readonly nombresSede = NOMBRES_ROL;
   protected readonly nombreCompleto = nombreCompleto;
 
   ngOnInit(): void {
@@ -30,7 +32,7 @@ export class DetallePaciente implements OnInit {
       next: (paciente) => this.paciente.set(paciente),
       error: (e: HttpErrorResponse) =>
         this.error.set(
-          e.status === 404 ? 'No se encontró el paciente en tus programas.' : mensajeDeError(e),
+          e.status === 404 ? 'No se encontró el paciente en tu sede.' : mensajeDeError(e),
         ),
     });
   }

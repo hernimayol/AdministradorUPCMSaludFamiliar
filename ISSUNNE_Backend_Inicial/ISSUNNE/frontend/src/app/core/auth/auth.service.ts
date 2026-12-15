@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
-import { Rol, Sesion, Usuario } from './auth.models';
+import { Rol, Sede, SEDES, Sesion, Usuario } from './auth.models';
 
 const CLAVE_SESION = 'issunne.sesion';
 
@@ -18,6 +18,12 @@ export class AuthService {
 
   private readonly sesion = signal<Sesion | null>(leerSesion());
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
+  /** Sedes cuyos pacientes puede ver. El administrador general ve todas. */
+  readonly sedes = computed<readonly Sede[]>(() =>
+    this.tieneAlgunRol(['ADMINISTRADOR'])
+      ? SEDES
+      : SEDES.filter((sede) => this.tieneAlgunRol([sede])),
+  );
 
   /** Token vigente, o null si no hay sesión o ya venció. */
   token(): string | null {
