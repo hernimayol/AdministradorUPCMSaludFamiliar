@@ -69,16 +69,18 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 |---|---|---|
 | `POST /api/auth/login` | — | Devuelve el token (válido 60 minutos) y los datos del usuario |
 | `GET /api/auth/yo` | cualquiera | Datos del usuario que inició sesión |
+| `PUT /api/auth/password` | cualquiera | Cambia la propia contraseña, indicando la actual. Devuelve un token nuevo |
 | `GET /api/usuarios` | ADMINISTRADOR | Lista de usuarios |
 | `POST /api/usuarios` | ADMINISTRADOR | Alta de usuario con sus roles |
 | `PUT /api/usuarios/{id}/roles` | ADMINISTRADOR | Reemplaza los roles del usuario |
 | `PUT /api/usuarios/{id}/estado` | ADMINISTRADOR | Activa o desactiva un usuario |
+| `PUT /api/usuarios/{id}/password` | ADMINISTRADOR | Restablece la contraseña de otro usuario y desbloquea su cuenta |
 | `GET /api/pacientes?dni=...` / `?nombre=...` | SALUD_FAMILIAR o UPCM | Búsqueda |
 | `GET /api/pacientes/{id}` | SALUD_FAMILIAR o UPCM | Detalle |
 | `POST /api/pacientes` | SALUD_FAMILIAR o UPCM | Alta, solo en los programas del usuario |
 | `GET /api/health` | — | Estado de la API |
 
-Al desactivar un usuario o cambiar sus roles, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
+Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
 
 El endpoint de alta crea la persona y sus vínculos a programas dentro de la misma operación. Si el DNI se marca como validado, se controla su unicidad. Si no está validado, se permite conservarlo para revisión; no se debe interpretar como identidad confirmada.
 
