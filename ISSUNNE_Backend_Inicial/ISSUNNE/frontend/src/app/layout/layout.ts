@@ -16,6 +16,7 @@ const MENU: OpcionMenu[] = [
   { texto: 'Inicio', ruta: '/' },
   { texto: 'Pacientes', ruta: '/pacientes', roles: ['SALUD_FAMILIAR', 'UPCM'] },
   { texto: 'Usuarios', ruta: '/usuarios', roles: ['ADMINISTRADOR'] },
+  { texto: 'Mi contraseña', ruta: '/mi-contrasena' },
 ];
 
 /** Estructura de las pantallas con sesión iniciada: barra superior y menú lateral (SB Admin). */

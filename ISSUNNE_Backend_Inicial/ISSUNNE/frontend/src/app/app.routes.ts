@@ -21,6 +21,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'mi-contrasena',
+        title: 'Mi contraseña | ISSUNNE',
+        loadComponent: () =>
+          import('./features/mi-contrasena/mi-contrasena').then((m) => m.MiContrasena),
+      },
+      {
         path: 'pacientes',
         canActivate: [conRol('SALUD_FAMILIAR', 'UPCM')],
         children: [

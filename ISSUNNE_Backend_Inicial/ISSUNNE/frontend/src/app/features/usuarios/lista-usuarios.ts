@@ -1,23 +1,25 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize, Observable } from 'rxjs';
+import { finalize, map, Observable } from 'rxjs';
 
 import { NOMBRES_ROL, Rol, Usuario } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { ClaveNueva, claveValida } from '../../shared/clave-nueva';
 import { SelectorRoles } from './selector-roles';
 import { mensajeDeErrorDeUsuario, UsuariosService } from './usuarios.service';
 
 /** Qué se está por cambiar, y de qué usuario. Se muestra debajo de su fila. */
 interface Panel {
   usuarioId: number;
-  tipo: 'roles' | 'estado';
+  tipo: 'roles' | 'estado' | 'clave';
 }
 
 @Component({
   selector: 'app-lista-usuarios',
-  imports: [NgTemplateOutlet, RouterLink, SelectorRoles],
+  imports: [ClaveNueva, NgTemplateOutlet, ReactiveFormsModule, RouterLink, SelectorRoles],
   templateUrl: './lista-usuarios.html',
 })
 export class ListaUsuarios {
@@ -34,6 +36,7 @@ export class ListaUsuarios {
 
   protected readonly panel = signal<Panel | null>(null);
   protected readonly roles = signal<Rol[]>([]);
+  protected readonly formClave = inject(NonNullableFormBuilder).group({ clave: ['', claveValida] });
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -64,6 +67,7 @@ export class ListaUsuarios {
     this.error.set(null);
     this.aviso.set(null);
     this.roles.set(usuario.roles);
+    this.formClave.reset();
     this.panel.set(this.abierto(usuario, tipo) ? null : { usuarioId: usuario.usuarioId, tipo });
   }
 
@@ -80,6 +84,21 @@ export class ListaUsuarios {
     this.guardar(
       this.servicio.cambiarEstado(usuario.usuarioId, !usuario.activo),
       usuario.activo ? `Se desactivó a ${usuario.nombre}.` : `Se activó a ${usuario.nombre}.`,
+    );
+  }
+
+  protected guardarClave(usuario: Usuario): void {
+    if (this.formClave.invalid) {
+      this.formClave.markAllAsTouched();
+      this.error.set('La contraseña no cumple los requisitos.');
+      return;
+    }
+    this.guardar(
+      this.servicio
+        .restablecerClave(usuario.usuarioId, this.formClave.getRawValue().clave)
+        .pipe(map(() => usuario)),
+      `Se restableció la contraseña de ${usuario.nombre}. Pasásela en privado.`,
+      () => this.formClave.reset(),
     );
   }
 
