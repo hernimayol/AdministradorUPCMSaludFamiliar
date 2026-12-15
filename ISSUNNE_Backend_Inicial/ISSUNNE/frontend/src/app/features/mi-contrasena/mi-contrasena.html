@@ -1,9 +1,17 @@
 <h1 class="mt-4 mb-1">Mi contraseña</h1>
-<p class="text-muted">Al cambiarla seguís con la sesión iniciada en esta pestaña.</p>
+@if (auth.usuario()?.debeCambiarPassword) {
+  <div class="alert alert-warning mt-3">
+    Tu contraseña es provisoria. Para empezar a usar el sistema, elegí una que solo conozcas vos.
+  </div>
+} @else {
+  <p class="text-muted">Al cambiarla seguís con la sesión iniciada en esta pestaña.</p>
+}
 
 <div role="status">
   @if (aviso(); as mensaje) {
-    <div class="alert alert-success">{{ mensaje }}</div>
+    <div class="alert alert-success">
+      {{ mensaje }} <a class="alert-link" routerLink="/">Ir al inicio</a>
+    </div>
   }
 </div>
 

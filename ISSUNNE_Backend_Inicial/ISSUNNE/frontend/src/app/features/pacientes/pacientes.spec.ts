@@ -37,7 +37,14 @@ describe('Pacientes', () => {
       JSON.stringify({
         token: 't',
         expira: new Date(Date.now() + 3_600_000).toISOString(),
-        usuario: { usuarioId: 1, nombre: 'Ana', email: 'a@b.local', activo: true, roles },
+        usuario: {
+          usuarioId: 1,
+          nombre: 'Ana',
+          email: 'a@b.local',
+          activo: true,
+          debeCambiarPassword: false,
+          roles,
+        },
       }),
     );
     TestBed.configureTestingModule({

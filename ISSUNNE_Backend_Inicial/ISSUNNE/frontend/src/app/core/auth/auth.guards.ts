@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 
 import { Rol } from './auth.models';
 import { AuthService } from './auth.service';
@@ -13,6 +13,12 @@ export const conSesion: CanActivateFn = (_ruta, estado) =>
 /** Para el login: si ya hay sesión, va al inicio. */
 export const sinSesion: CanActivateFn = () =>
   inject(AuthService).token() ? inject(Router).createUrlTree(['/']) : true;
+
+/** Mientras la contraseña sea provisoria, lleva a cambiarla desde cualquier pantalla. */
+export const conClavePropia: CanActivateChildFn = (_ruta, estado) =>
+  inject(AuthService).usuario()?.debeCambiarPassword && estado.url !== '/mi-contrasena'
+    ? inject(Router).createUrlTree(['/mi-contrasena'])
+    : true;
 
 /**
  * Exige alguno de los roles. Solo evita mostrar pantallas que no corresponden:

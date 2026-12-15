@@ -14,7 +14,14 @@ function sesion(roles: Rol[], minutos = 60): Sesion {
   return {
     token: 'token-de-prueba',
     expira: new Date(Date.now() + minutos * 60_000).toISOString(),
-    usuario: { usuarioId: 1, nombre: 'Ana', email: 'ana@prueba.local', activo: true, roles },
+    usuario: {
+      usuarioId: 1,
+      nombre: 'Ana',
+      email: 'ana@prueba.local',
+      activo: true,
+      debeCambiarPassword: false,
+      roles,
+    },
   };
 }
 
