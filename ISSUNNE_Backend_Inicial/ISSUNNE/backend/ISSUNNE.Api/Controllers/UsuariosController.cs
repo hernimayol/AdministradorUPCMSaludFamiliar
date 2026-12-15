@@ -38,6 +38,7 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
             Email = request.Email.Trim(),
             UserName = request.Email.Trim(),
             Activo = true,
+            DebeCambiarPassword = true, // la contraseña inicial la conoce el administrador
             FechaAlta = DateTime.UtcNow
         };
 
@@ -100,7 +101,7 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
 
     /// <summary>
     /// Restablece la contraseña de otro usuario que la olvidó. Cierra sus sesiones y,
-    /// si la cuenta estaba bloqueada por intentos fallidos, la desbloquea.
+    /// si la cuenta estaba bloqueada por intentos fallidos, la desbloquea. Al entrar va a tener que cambiarla.
     /// </summary>
     [HttpPut("{id:long}/password")]
     public async Task<IActionResult> RestablecerPassword(long id, RestablecerPasswordRequest request)
@@ -112,7 +113,8 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
         if (usuario is null)
             return NotFound(new { mensaje = "No se encontró el usuario." });
 
-        // El reset de Identity valida los requisitos y renueva el sello de seguridad en un solo paso.
+        // El reset de Identity valida los requisitos, renueva el sello de seguridad y guarda la marca en un solo paso.
+        usuario.DebeCambiarPassword = true;
         var token = await userManager.GeneratePasswordResetTokenAsync(usuario);
         var resultado = await userManager.ResetPasswordAsync(usuario, token, request.PasswordNueva);
         if (!resultado.Succeeded)
