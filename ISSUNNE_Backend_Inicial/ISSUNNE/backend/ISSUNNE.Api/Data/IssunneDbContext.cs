@@ -57,7 +57,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options)
     /// <summary>
     /// Identity usa la tabla dbo.Usuarios del esquema inicial (así Auditoria e Importaciones
     /// siguen apuntando a ella) y nombres de tabla en español para el resto.
-    /// Las tablas se crean con database/scripts/002_ISSUNNE_Identity.sql.
+    /// Las tablas se crean con database/scripts/002_ISSUNNE_Identity.sql (y 003 para DebeCambiarPassword).
     /// </summary>
     private static void ConfigurarIdentity(ModelBuilder modelBuilder)
     {

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
@@ -70,6 +71,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var sello = context.Principal?.FindFirst(TokenService.ClaimSelloSeguridad)?.Value;
                 if (usuario is null || !usuario.Activo || usuario.SecurityStamp != sello)
                     context.Fail("La sesión ya no es válida. Iniciá sesión nuevamente.");
+                else if (usuario.DebeCambiarPassword)
+                    (context.Principal!.Identity as ClaimsIdentity)!.AddClaim(new Claim(PasswordPendiente.Claim, "1"));
             }
         };
     });
@@ -107,6 +110,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AngularLocal");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UsePasswordPendiente();
 app.MapControllers();
 app.MapGet("/api/health", () => Results.Ok(new { estado = "OK", aplicacion = "ISSUNNE API" }));
 
@@ -117,7 +121,7 @@ try
 catch (Exception ex)
 {
     // Si la base no está disponible la API arranca igual, para que /api/health responda.
-    app.Logger.LogError(ex, "No se pudieron crear los roles o el administrador inicial. ¿Está creada la base y ejecutado 002_ISSUNNE_Identity.sql?");
+    app.Logger.LogError(ex, "No se pudieron crear los roles o el administrador inicial. ¿Está creada la base y ejecutados los scripts de database/scripts, en orden?");
 }
 
 app.Run();

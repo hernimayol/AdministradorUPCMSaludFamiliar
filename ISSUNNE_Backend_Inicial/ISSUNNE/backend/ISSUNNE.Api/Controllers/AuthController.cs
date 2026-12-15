@@ -44,6 +44,7 @@ public class AuthController(
     /// <summary>Datos del usuario que inició sesión.</summary>
     [HttpGet("yo")]
     [Authorize]
+    [PermitirPasswordPendiente]
     public async Task<ActionResult<UsuarioResponse>> Yo()
     {
         var usuario = await userManager.FindByIdAsync(User.FindFirstValue("sub") ?? string.Empty);
@@ -58,6 +59,7 @@ public class AuthController(
     /// </summary>
     [HttpPut("password")]
     [Authorize]
+    [PermitirPasswordPendiente]
     public async Task<ActionResult<LoginResponse>> CambiarPassword(CambiarPasswordRequest request)
     {
         var usuario = await userManager.FindByIdAsync(User.FindFirstValue("sub") ?? string.Empty);
@@ -75,6 +77,8 @@ public class AuthController(
             return BadRequest(new { mensaje = "La contraseña nueva tiene que ser distinta de la actual." });
 
         // Renueva el sello de seguridad, y con eso invalida todos los tokens anteriores.
+        // La marca se guarda en la misma operación, y solo si la contraseña nueva es válida.
+        usuario.DebeCambiarPassword = false;
         var resultado = await userManager.ChangePasswordAsync(usuario, request.PasswordActual, request.PasswordNueva);
         if (!resultado.Succeeded)
             return BadRequest(new
@@ -89,5 +93,5 @@ public class AuthController(
     }
 
     internal static UsuarioResponse Mapear(Usuario u, IEnumerable<string> roles) =>
-        new(u.Id, u.Nombre, u.Email ?? string.Empty, u.Activo, roles.Order().ToList());
+        new(u.Id, u.Nombre, u.Email ?? string.Empty, u.Activo, u.DebeCambiarPassword, roles.Order().ToList());
 }

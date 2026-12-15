@@ -36,7 +36,7 @@ Content-Type: application/json
 GET {{ISSUNNE.Api_HostAddress}}/api/usuarios
 Authorization: Bearer {{token}}
 
-### Cambiar la propia contraseña (después hay que usar el token que devuelve)
+### Cambiar la propia contraseña (obligatorio la primera vez; después hay que usar el token que devuelve)
 PUT {{ISSUNNE.Api_HostAddress}}/api/auth/password
 Authorization: Bearer {{token}}
 Content-Type: application/json

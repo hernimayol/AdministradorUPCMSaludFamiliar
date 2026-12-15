@@ -6,6 +6,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - .NET 9 SDK
 - SQL Server iniciado y base `ISSUNNE` creada ejecutando `database/scripts/001_ISSUNNE_Initial.sql`
 - Tablas de autenticación creadas ejecutando `database/scripts/002_ISSUNNE_Identity.sql` (después del 001)
+- Columna para el cambio de contraseña obligatorio, ejecutando `database/scripts/003_ISSUNNE_CambioPassword.sql` (después del 002)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -38,6 +39,10 @@ Una vez creado el administrador se puede borrar la contraseña inicial con
 Reglas de contraseña: mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.
 Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
 
+La contraseña inicial y la restablecida por un administrador son provisorias: hasta que el usuario la cambie con
+`PUT /api/auth/password`, los demás endpoints responden 403 con `"codigo": "DEBE_CAMBIAR_PASSWORD"`.
+Vale también para el administrador inicial.
+
 ## Ejecutar
 Desde esta carpeta:
 
@@ -49,6 +54,7 @@ dotnet run --urls http://localhost:5080
 Abrir `http://localhost:5080/swagger` en entorno Development. Estado: `http://localhost:5080/api/health`.
 
 En Swagger: ejecutar `POST /api/auth/login`, copiar el `token` de la respuesta, tocar **Authorize** y pegarlo.
+La primera vez hay que cambiar la contraseña con `PUT /api/auth/password` y pegar el token nuevo que devuelve.
 
 ## Roles
 
