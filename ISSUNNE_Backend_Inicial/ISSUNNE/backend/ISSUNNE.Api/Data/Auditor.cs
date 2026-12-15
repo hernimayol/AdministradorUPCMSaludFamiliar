@@ -70,6 +70,17 @@ public static class Auditor
         Detalle = JsonSerializer.Serialize(cambio.Detalle ?? Valores(cambio.Entrada), Json)
     };
 
+    public static RegistroAuditoria Consulta(
+        string accion, string entidad, string entidadId, object? detalle, long? usuarioId) => new()
+    {
+        UsuarioId = usuarioId,
+        Entidad = entidad,
+        EntidadId = entidadId,
+        Accion = accion,
+        Fecha = DateTime.UtcNow,
+        Detalle = detalle is null ? null : JsonSerializer.Serialize(detalle, Json)
+    };
+
     private static Dictionary<string, object?> Valores(EntityEntry entrada) =>
         Auditables(entrada).Where(p => p.CurrentValue is not null).ToDictionary(Columna, p => Mostrar(p, p.CurrentValue));
 

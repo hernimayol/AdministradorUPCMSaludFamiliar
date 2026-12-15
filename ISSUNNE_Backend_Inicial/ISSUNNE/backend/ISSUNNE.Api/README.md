@@ -95,13 +95,29 @@ qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, 
 
 - Para modificar datos usar siempre `SaveChangesAsync`. `ExecuteUpdate`, `ExecuteDelete` y el SQL directo no quedan registrados.
 - De las contraseñas se registra que cambiaron, nunca el valor.
-- Todavía no se registra quién **consulta** un paciente, ni hay una pantalla para ver los registros.
+- También se registra quién **consulta** pacientes: `CONSULTA` al abrir una ficha y `BUSQUEDA` al buscar, con lo que
+  se buscó y los pacientes que aparecieron. Los endpoints nuevos que muestren pacientes tienen que llamar a
+  `RegistrarConsultaAsync`: a diferencia de los cambios, las consultas no se registran solas.
+- Todavía no hay una pantalla para ver los registros.
 
 Por ejemplo, para ver lo último que pasó:
 
 ```sql
 SELECT TOP 50 a.Fecha, u.Nombre AS Usuario, a.Accion, a.Entidad, a.EntidadId, a.Detalle
 FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.UsuarioId = a.UsuarioId
+ORDER BY a.AuditoriaId DESC;
+```
+
+Y para ver quién vio a un paciente, en su ficha o en una búsqueda:
+
+```sql
+DECLARE @PacienteId BIGINT = 1;
+SELECT a.Fecha, u.Nombre AS Usuario, a.Accion
+FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.UsuarioId = a.UsuarioId
+WHERE a.Entidad = 'Pacientes'
+  AND ((a.Accion = 'CONSULTA' AND a.EntidadId = CONVERT(NVARCHAR(80), @PacienteId))
+    OR (a.Accion = 'BUSQUEDA' AND EXISTS (
+        SELECT 1 FROM OPENJSON(a.Detalle, '$.pacientes') p WHERE p.value = CONVERT(NVARCHAR(80), @PacienteId))))
 ORDER BY a.AuditoriaId DESC;
 ```
 
