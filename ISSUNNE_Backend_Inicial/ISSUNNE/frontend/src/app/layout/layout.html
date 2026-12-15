@@ -1,0 +1,53 @@
+<nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark" aria-label="Barra superior">
+  <a class="navbar-brand ps-3" routerLink="/">ISSUNNE</a>
+  <button
+    type="button"
+    class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0 text-white text-decoration-none"
+    aria-label="Mostrar u ocultar el menú"
+    aria-controls="layoutSidenav_nav"
+    (click)="alternarMenu()"
+  >
+    ☰
+  </button>
+  <div class="ms-auto me-3 d-flex align-items-center gap-3">
+    <span class="text-white d-none d-md-inline">{{ auth.usuario()?.nombre }}</span>
+    <button
+      type="button"
+      class="btn btn-outline-light btn-sm text-nowrap"
+      (click)="auth.cerrarSesion()"
+    >
+      Cerrar sesión
+    </button>
+  </div>
+</nav>
+
+<div id="layoutSidenav">
+  <div id="layoutSidenav_nav">
+    <nav class="sb-sidenav sb-sidenav-dark" aria-label="Menú principal">
+      <div class="sb-sidenav-menu">
+        <div class="nav pt-3">
+          @for (opcion of menu(); track opcion.ruta) {
+            <a
+              class="nav-link"
+              [routerLink]="opcion.ruta"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: opcion.ruta === '/' }"
+              ariaCurrentWhenActive="page"
+              (click)="alElegirOpcion()"
+              >{{ opcion.texto }}</a
+            >
+          }
+        </div>
+      </div>
+      <div class="sb-sidenav-footer">
+        <div class="small">Acceso:</div>
+        {{ roles() }}
+      </div>
+    </nav>
+  </div>
+  <div id="layoutSidenav_content">
+    <main class="container-fluid px-4">
+      <router-outlet />
+    </main>
+  </div>
+</div>
