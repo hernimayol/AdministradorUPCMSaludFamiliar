@@ -68,7 +68,7 @@ describe('Sesión y acceso', () => {
   });
 
   it('una sesión vencida no sirve', async () => {
-    await abrir('/', sesion(['UPCM'], -1));
+    await abrir('/', sesion(['CORRIENTES'], -1));
     expect(url()).toContain('/login');
   });
 
@@ -76,14 +76,14 @@ describe('Sesión y acceso', () => {
     const harness = await abrir('/login?volver=%2Fpacientes');
     const pedido = await completarLogin(harness);
     expect(pedido.request.headers.has('Authorization')).toBe(false);
-    pedido.flush(sesion(['UPCM']));
+    pedido.flush(sesion(['CORRIENTES']));
     await vi.waitFor(() => expect(url()).toBe('/pacientes'));
     expect(sessionStorage.getItem(CLAVE)).toContain('token-de-prueba');
   });
 
   it('no acepta volver a otro sitio', async () => {
     const harness = await abrir('/login?volver=%2F%2Fotro-sitio.com');
-    (await completarLogin(harness)).flush(sesion(['UPCM']));
+    (await completarLogin(harness)).flush(sesion(['CORRIENTES']));
     await vi.waitFor(() => expect(url()).toBe('/'));
   });
 
@@ -100,7 +100,7 @@ describe('Sesión y acceso', () => {
   });
 
   it('envía el token a la API y, si responde 401, vuelve al login', async () => {
-    await abrir('/pacientes', sesion(['UPCM']));
+    await abrir('/pacientes', sesion(['CORRIENTES']));
     const pedido = http.expectOne('/api/auth/yo');
     expect(pedido.request.headers.get('Authorization')).toBe('Bearer token-de-prueba');
     pedido.flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -109,17 +109,17 @@ describe('Sesión y acceso', () => {
   });
 
   it.each<[Rol, string, string]>([
-    ['UPCM', '/usuarios', '/'],
-    ['ADMINISTRADOR', '/pacientes', '/'],
+    ['CORRIENTES', '/usuarios', '/'],
+    ['ADMINISTRADOR', '/pacientes', '/pacientes'],
     ['ADMINISTRADOR', '/usuarios', '/usuarios'],
-    ['SALUD_FAMILIAR', '/pacientes', '/pacientes'],
+    ['CHACO', '/pacientes', '/pacientes'],
   ])('%s abre %s y termina en %s', async (rol, ruta, destino) => {
     await abrir(ruta, sesion([rol]));
     expect(url()).toBe(destino);
   });
 
   it('el menú muestra solo las opciones del rol', async () => {
-    const harness = await abrir('/', sesion(['UPCM']));
+    const harness = await abrir('/', sesion(['CORRIENTES']));
     const opciones = [
       ...harness.fixture.nativeElement.querySelectorAll('.sb-sidenav .nav-link'),
     ].map((enlace) => enlace.textContent.trim());

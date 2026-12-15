@@ -22,7 +22,7 @@ const ANA: Usuario = {
   email: 'ana@prueba.local',
   activo: true,
   debeCambiarPassword: false,
-  roles: ['UPCM'],
+  roles: ['CORRIENTES'],
 };
 
 describe('Usuarios', () => {
@@ -83,22 +83,22 @@ describe('Usuarios', () => {
     await abrirLista();
     await clic(boton('Cambiar roles de Ana'));
     expect(boton('Guardar roles')!.disabled).toBe(true);
-    await clic(raiz().querySelector<HTMLElement>('#rol-2-SALUD_FAMILIAR'));
+    await clic(raiz().querySelector<HTMLElement>('#rol-2-CHACO'));
     await clic(boton('Guardar roles'));
     const pedido = http.expectOne('/api/usuarios/2/roles');
     expect(pedido.request.method).toBe('PUT');
-    expect(pedido.request.body).toEqual({ roles: ['UPCM', 'SALUD_FAMILIAR'] });
-    pedido.flush({ ...ANA, roles: ['SALUD_FAMILIAR', 'UPCM'] });
+    expect(pedido.request.body).toEqual({ roles: ['CORRIENTES', 'CHACO'] });
+    pedido.flush({ ...ANA, roles: ['CHACO', 'CORRIENTES'] });
     await harness.fixture.whenStable();
     expect(raiz().querySelector('[role=status]')!.textContent).toContain('roles de Ana');
-    expect(raiz().querySelector('tbody')!.textContent).toContain('Salud Familiar');
+    expect(raiz().querySelector('tbody')!.textContent).toContain('Chaco');
     expect(url()).toBe('/usuarios');
   });
 
   it('no deja guardar sin roles', async () => {
     await abrirLista();
     await clic(boton('Cambiar roles de Ana'));
-    await clic(raiz().querySelector<HTMLElement>('#rol-2-UPCM'));
+    await clic(raiz().querySelector<HTMLElement>('#rol-2-CORRIENTES'));
     expect(boton('Guardar roles')!.disabled).toBe(true);
   });
 
@@ -107,9 +107,11 @@ describe('Usuarios', () => {
     expect(boton('Desactivar a Admin')).toBeUndefined();
     await clic(boton('Cambiar roles de Admin'));
     expect(raiz().querySelector<HTMLInputElement>('#rol-1-ADMINISTRADOR')!.disabled).toBe(true);
-    await clic(raiz().querySelector<HTMLElement>('#rol-1-UPCM'));
+    await clic(raiz().querySelector<HTMLElement>('#rol-1-CORRIENTES'));
     await clic(boton('Guardar roles'));
-    http.expectOne('/api/usuarios/1/roles').flush({ ...ADMIN, roles: ['ADMINISTRADOR', 'UPCM'] });
+    http
+      .expectOne('/api/usuarios/1/roles')
+      .flush({ ...ADMIN, roles: ['ADMINISTRADOR', 'CORRIENTES'] });
     await vi.waitFor(() => expect(url()).toContain('/login'));
     expect(sessionStorage.length).toBe(0);
   });
@@ -156,14 +158,14 @@ describe('Usuarios', () => {
     escribir('nombre', ' Sol ');
     escribir('email', 'sol@prueba.local');
     escribir('password', 'Prueba-Clave-1');
-    await clic(raiz().querySelector<HTMLElement>('#rol-UPCM'));
+    await clic(raiz().querySelector<HTMLElement>('#rol-CORRIENTES'));
     await clic(boton('Crear usuario'));
     const pedido = http.expectOne('/api/usuarios');
     expect(pedido.request.body).toEqual({
       nombre: 'Sol',
       email: 'sol@prueba.local',
       password: 'Prueba-Clave-1',
-      roles: ['UPCM'],
+      roles: ['CORRIENTES'],
     });
     pedido.flush({ ...ANA, usuarioId: 3, nombre: 'Sol' });
     await vi.waitFor(() => expect(url()).toBe('/usuarios'));
@@ -178,7 +180,7 @@ describe('Usuarios', () => {
       escribir('nombre', 'Sol');
       escribir('email', 'sol@prueba.local');
       escribir('password', clave);
-      await clic(raiz().querySelector<HTMLElement>('#rol-UPCM'));
+      await clic(raiz().querySelector<HTMLElement>('#rol-CORRIENTES'));
       await clic(boton('Crear usuario'));
       http.expectNone('/api/usuarios');
       expect(raiz().querySelector('#password')!.classList).toContain('is-invalid');
@@ -190,7 +192,7 @@ describe('Usuarios', () => {
     escribir('nombre', 'Ana');
     escribir('email', 'ana@prueba.local');
     escribir('password', 'Prueba-Clave-1');
-    await clic(raiz().querySelector<HTMLElement>('#rol-UPCM'));
+    await clic(raiz().querySelector<HTMLElement>('#rol-CORRIENTES'));
     await clic(boton('Crear usuario'));
     http.expectOne('/api/usuarios').flush(
       {

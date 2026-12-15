@@ -5,8 +5,9 @@ import { RouterLink } from '@angular/router';
 import { catchError, EMPTY, startWith, Subject, switchMap, tap } from 'rxjs';
 
 import { NOMBRES_ROL } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { mensajeDeError } from '../../shared/errores';
-import { nombreCompleto, Paciente } from './pacientes.models';
+import { nombreCompleto, NOMBRES_PROGRAMA, Paciente, porSede } from './pacientes.models';
 import { MAXIMO_RESULTADOS, PacientesService } from './pacientes.service';
 
 @Component({
@@ -25,8 +26,11 @@ export class BuscarPacientes {
 
   protected readonly maximo = MAXIMO_RESULTADOS;
   protected readonly nombreCompleto = nombreCompleto;
-  /** Nombres cortos: los completos no entran en la tabla en un celular. */
-  protected readonly nombres = NOMBRES_ROL;
+  protected readonly porSede = porSede;
+  protected readonly nombresPrograma = NOMBRES_PROGRAMA;
+  protected readonly nombresSede = NOMBRES_ROL;
+  /** Con una sola sede, no hace falta indicarla en cada paciente. */
+  protected readonly variasSedes = inject(AuthService).sedes().length > 1;
 
   constructor() {
     this.busquedas

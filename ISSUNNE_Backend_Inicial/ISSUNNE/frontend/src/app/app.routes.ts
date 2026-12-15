@@ -29,7 +29,7 @@ export const routes: Routes = [
       },
       {
         path: 'pacientes',
-        canActivate: [conRol('SALUD_FAMILIAR', 'UPCM')],
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
         children: [
           {
             path: '',

@@ -28,6 +28,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: búsqueda, detalle y alta de pacientes.
 - [x] Frontend Angular: gestión de usuarios.
 - [x] Frontend Angular: cambio y restablecimiento de contraseñas.
+- [x] Frontend Angular: sedes Corrientes y Chaco.
 - [ ] Metas editables, indicadores y gráficos de gastos.
 
 ## Importante

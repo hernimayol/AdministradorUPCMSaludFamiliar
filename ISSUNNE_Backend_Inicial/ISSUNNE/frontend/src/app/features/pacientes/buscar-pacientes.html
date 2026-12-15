@@ -32,7 +32,11 @@
     <p class="text-muted">Buscando…</p>
   } @else if (pacientes(); as lista) {
     @if (lista.length === 0) {
-      <p class="text-muted">No se encontraron pacientes en tus programas.</p>
+      <p class="text-muted">
+        {{
+          variasSedes ? 'No se encontraron pacientes.' : 'No se encontraron pacientes en tu sede.'
+        }}
+      </p>
     } @else {
       @if (lista.length >= maximo) {
         <div class="alert alert-info">
@@ -67,8 +71,17 @@
                   }
                 </td>
                 <td>
-                  @for (programa of p.programas; track programa.codigo) {
-                    <span class="badge bg-secondary me-1">{{ nombres[programa.codigo] }}</span>
+                  @for (grupo of porSede(p); track grupo.sede) {
+                    <div>
+                      @if (variasSedes) {
+                        <span class="small text-muted me-1">{{ nombresSede[grupo.sede] }}</span>
+                      }
+                      @for (programa of grupo.programas; track programa.codigo) {
+                        <span class="badge bg-secondary me-1">{{
+                          nombresPrograma[programa.codigo]
+                        }}</span>
+                      }
+                    </div>
                   }
                 </td>
               </tr>

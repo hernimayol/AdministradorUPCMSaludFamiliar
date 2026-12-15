@@ -3,9 +3,9 @@ import { Component, input, model } from '@angular/core';
 import { NOMBRES_ROL, Rol } from '../../core/auth/auth.models';
 
 const OPCIONES: { rol: Rol; detalle: string }[] = [
-  { rol: 'ADMINISTRADOR', detalle: 'Gestiona usuarios. No ve pacientes si no tiene otro rol.' },
-  { rol: 'SALUD_FAMILIAR', detalle: 'Ve y registra pacientes de Salud Familiar.' },
-  { rol: 'UPCM', detalle: 'Ve y registra pacientes de UPCM.' },
+  { rol: 'ADMINISTRADOR', detalle: 'Ve las dos sedes y gestiona usuarios.' },
+  { rol: 'CORRIENTES', detalle: 'Ve y registra pacientes de Corrientes.' },
+  { rol: 'CHACO', detalle: 'Ve y registra pacientes de Chaco.' },
 ];
 
 /** Casillas para elegir los roles de un usuario. */
@@ -33,6 +33,9 @@ const OPCIONES: { rol: Rol; detalle: string }[] = [
           </div>
         </div>
       }
+      <p class="form-text">
+        Para ver las dos sedes sin gestionar usuarios, marcá Corrientes y Chaco.
+      </p>
     </fieldset>
   `,
 })
