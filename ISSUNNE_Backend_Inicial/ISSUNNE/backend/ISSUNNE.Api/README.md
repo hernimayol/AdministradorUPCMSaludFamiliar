@@ -8,6 +8,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - Tablas de autenticación creadas ejecutando `database/scripts/002_ISSUNNE_Identity.sql` (después del 001)
 - Columna para el cambio de contraseña obligatorio, ejecutando `database/scripts/003_ISSUNNE_CambioPassword.sql` (después del 002)
 - Sedes Corrientes y Chaco, ejecutando `database/scripts/004_ISSUNNE_Sedes.sql` (después del 003)
+- Importación de planillas, ejecutando `database/scripts/005_ISSUNNE_Importacion.sql` (después del 004)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -90,6 +91,12 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/pacientes?dni=...` / `?nombre=...` | cualquiera | Búsqueda, en las sedes del usuario |
 | `GET /api/pacientes/{id}` | cualquiera | Detalle |
 | `POST /api/pacientes` | cualquiera | Alta, solo en las sedes del usuario |
+| `POST /api/importaciones` | cualquiera | Sube y revisa un Excel. Todavía no carga pacientes |
+| `GET /api/importaciones` / `/{id}` | cualquiera | Lista y detalle, en las sedes del usuario |
+| `PUT /api/importaciones/{id}/filas/{filaId}` | cualquiera | Corrige o excluye una fila |
+| `POST /api/importaciones/{id}/confirmar` / `/cancelar` | cualquiera | Carga las filas aceptadas, o descarta todo |
+| `GET /api/planillas/vacia` | cualquiera | Planilla vacía para completar |
+| `GET /api/planillas/exportar?sede=` | cualquiera | Datos de una sede en el mismo formato |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
@@ -97,7 +104,8 @@ Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens
 ## Auditoría
 
 Cada alta, modificación o baja queda registrada en la tabla `Auditoria`: qué usuario la hizo, cuándo (hora UTC) y
-qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, para todas las tablas.
+qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, para todas las tablas
+(menos las filas de una importación, que son una copia para revisar).
 
 - Para modificar datos usar siempre `SaveChangesAsync`. `ExecuteUpdate`, `ExecuteDelete` y el SQL directo no quedan registrados.
 - De las contraseñas se registra que cambiaron, nunca el valor.
@@ -135,4 +143,12 @@ Con más de una sede hay que indicar `sede` (`CORRIENTES` o `CHACO`). Si el DNI 
 responde 409 con `"codigo": "DNI_YA_REGISTRADO"`. Para agregar a esa persona los programas que le faltan en la sede,
 repetir el pedido con `"vincularExistente": true`: se conservan los datos que ya tenía, no los del pedido.
 
-Esta versión todavía no implementa alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
+## Importar y exportar
+
+Las columnas están definidas en un solo lugar, `Planillas/Catalogo.cs`: con esa lista se leen los archivos, se exporta y
+se genera la planilla vacía. Para agregar una columna se suma ahí, y antes en la base y en el modelo si es un dato nuevo.
+
+La revisión y la confirmación usan el mismo código (`Planillas/Importador.cs`): la primera descarta el resultado y la
+segunda lo guarda. Las reglas están explicadas en `docs/cambios/feat-importar_exportar_backend.md`.
+
+Las atenciones y los seguimientos por ahora solo se cargan importando. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.

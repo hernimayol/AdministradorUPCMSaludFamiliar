@@ -48,6 +48,7 @@ if (Encoding.UTF8.GetByteCount(jwt.Key) < 32)
         "nunca la guardes en appsettings.json.");
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Seccion));
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<ISSUNNE.Api.Planillas.Importador>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
