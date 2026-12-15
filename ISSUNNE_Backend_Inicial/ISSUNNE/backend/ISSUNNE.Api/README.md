@@ -1,9 +1,9 @@
 # ISSUNNE.Api
 
-Backend inicial ASP.NET Core Web API para .NET 10 y SQL Server.
+Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 
 ## Requisitos
-- .NET 10 SDK
+- .NET 9 SDK
 - SQL Server iniciado y base `ISSUNNE` creada ejecutando `database/scripts/001_ISSUNNE_Initial.sql`
 - Tablas de autenticación creadas ejecutando `database/scripts/002_ISSUNNE_Identity.sql` (después del 001)
 
