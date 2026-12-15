@@ -10,6 +10,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
 {
     public DbSet<Paciente> Pacientes => Set<Paciente>();
     public DbSet<Programa> Programas => Set<Programa>();
+    public DbSet<Sede> Sedes => Set<Sede>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
 
@@ -90,9 +91,19 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.Estado).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(x => x.CodigoOrigen).HasMaxLength(100);
             entity.Property(x => x.Observaciones).HasMaxLength(1000);
-            entity.HasIndex(x => new { x.PacienteId, x.ProgramaId }).IsUnique();
+            entity.HasIndex(x => new { x.PacienteId, x.ProgramaId, x.SedeId }).IsUnique();
             entity.HasOne(x => x.Paciente).WithMany(x => x.Programas).HasForeignKey(x => x.PacienteId);
             entity.HasOne(x => x.Programa).WithMany(x => x.Pacientes).HasForeignKey(x => x.ProgramaId);
+            entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+        });
+
+        modelBuilder.Entity<Sede>(entity =>
+        {
+            entity.ToTable("Sedes");
+            entity.HasKey(x => x.SedeId);
+            entity.Property(x => x.Codigo).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Nombre).HasMaxLength(120).IsRequired();
+            entity.HasIndex(x => x.Codigo).IsUnique();
         });
 
         modelBuilder.Entity<RegistroAuditoria>(entity =>
