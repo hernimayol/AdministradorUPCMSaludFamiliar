@@ -47,11 +47,22 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
-        title: 'Usuarios | ISSUNNE',
         canActivate: [conRol('ADMINISTRADOR')],
-        data: { titulo: 'Usuarios' },
-        loadComponent: () =>
-          import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Usuarios | ISSUNNE',
+            loadComponent: () =>
+              import('./features/usuarios/lista-usuarios').then((m) => m.ListaUsuarios),
+          },
+          {
+            path: 'nuevo',
+            title: 'Nuevo usuario | ISSUNNE',
+            loadComponent: () =>
+              import('./features/usuarios/nuevo-usuario').then((m) => m.NuevoUsuario),
+          },
+        ],
       },
     ],
   },

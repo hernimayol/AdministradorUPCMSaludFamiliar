@@ -1,0 +1,99 @@
+<a class="d-inline-block mt-4" routerLink="/usuarios">← Volver a usuarios</a>
+<h1 class="mt-2 mb-1">Nuevo usuario</h1>
+<p class="text-muted">Todos los campos son obligatorios.</p>
+
+<form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+  <div class="card mb-4">
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="nombre">Nombre y apellido *</label>
+        <input
+          id="nombre"
+          class="form-control"
+          formControlName="nombre"
+          autocomplete="off"
+          maxlength="160"
+          [class.is-invalid]="invalido('nombre')"
+          [attr.aria-invalid]="invalido('nombre')"
+          aria-required="true"
+          aria-describedby="nombre-error"
+        />
+        <div id="nombre-error" class="invalid-feedback">Ingresá al menos 2 letras.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="email">Email *</label>
+        <input
+          id="email"
+          type="email"
+          class="form-control"
+          formControlName="email"
+          autocomplete="off"
+          maxlength="254"
+          [class.is-invalid]="invalido('email')"
+          [attr.aria-invalid]="invalido('email')"
+          aria-required="true"
+          aria-describedby="email-ayuda email-error"
+        />
+        <div id="email-error" class="invalid-feedback">
+          Ingresá un email válido, sin acentos ni ñ.
+        </div>
+        <div id="email-ayuda" class="form-text">Lo va a usar para iniciar sesión.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="password">Contraseña inicial *</label>
+        <div class="input-group">
+          <input
+            id="password"
+            class="form-control"
+            formControlName="password"
+            autocomplete="new-password"
+            [type]="verClave() ? 'text' : 'password'"
+            [class.is-invalid]="invalido('password')"
+            [attr.aria-invalid]="invalido('password')"
+            aria-required="true"
+            aria-describedby="password-requisitos"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [attr.aria-pressed]="verClave()"
+            aria-label="Mostrar la contraseña"
+            (click)="verClave.set(!verClave())"
+          >
+            {{ verClave() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+        <div id="password-requisitos" class="form-text">
+          Tiene que tener:
+          <ul class="list-unstyled mb-0">
+            @for (r of requisitos; track r.texto) {
+              <li [class.text-success]="r.cumple(clave())">
+                <span aria-hidden="true">{{ r.cumple(clave()) ? '✓' : '○' }}</span>
+                {{ r.texto }}
+                @if (r.cumple(clave())) {
+                  <span class="visually-hidden">(cumplido)</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <app-selector-roles prefijo="rol" [(roles)]="roles" />
+        @if (intentado() && roles().length === 0) {
+          <div id="roles-error" class="text-danger small">Elegí al menos un rol.</div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as mensaje) {
+    <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+  }
+  <div class="d-flex gap-2 mb-4">
+    <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Crear usuario' }}
+    </button>
+    <a class="btn btn-outline-secondary" routerLink="/usuarios">Cancelar</a>
+  </div>
+</form>
