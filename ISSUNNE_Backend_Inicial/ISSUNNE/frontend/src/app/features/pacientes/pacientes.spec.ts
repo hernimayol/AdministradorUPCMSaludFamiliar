@@ -21,7 +21,13 @@ const PACIENTE: Paciente = {
   telefono: null,
   email: null,
   programas: [
-    { codigo: 'UPCM', nombre: 'UPCM', estado: 'ACTIVO', fechaIngreso: '2026-12-01T00:00:00' },
+    {
+      codigo: 'UPCM',
+      nombre: 'UPCM',
+      sede: 'CORRIENTES',
+      estado: 'ACTIVO',
+      fechaIngreso: '2026-12-01T00:00:00',
+    },
   ],
 };
 
@@ -31,7 +37,7 @@ describe('Pacientes', () => {
   const raiz = () => harness.fixture.nativeElement as HTMLElement;
   const url = () => TestBed.inject(Router).url;
 
-  async function abrir(ruta: string, roles: Rol[] = ['UPCM']) {
+  async function abrir(ruta: string, roles: Rol[] = ['CORRIENTES']) {
     sessionStorage.setItem(
       'issunne.sesion',
       JSON.stringify({
@@ -63,6 +69,10 @@ describe('Pacientes', () => {
     const campo = raiz().querySelector<HTMLInputElement>(`#${id}`)!;
     campo.value = valor;
     campo.dispatchEvent(new Event('input'));
+  }
+
+  function marcar(id: string) {
+    raiz().querySelector<HTMLInputElement>(`#${id}`)!.click();
   }
 
   async function enviar() {
@@ -105,17 +115,18 @@ describe('Pacientes', () => {
     expect(raiz().querySelector<HTMLInputElement>('#texto')!.value).toBe('Prueba');
   });
 
-  it('el detalle de un paciente ajeno avisa que no está en sus programas', async () => {
+  it('el detalle de un paciente ajeno avisa que no está en su sede', async () => {
     await abrir('/pacientes/99');
     http.expectOne('/api/pacientes/99').flush(null, { status: 404, statusText: 'Not Found' });
     await harness.fixture.whenStable();
-    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('en tus programas');
+    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('en tu sede');
   });
 
   it('el alta envía los datos y muestra el paciente', async () => {
     await abrir('/pacientes/nuevo');
     escribir('nombre', ' Ana ');
     escribir('dni', '30.111.222');
+    marcar('programa-UPCM');
     await enviar();
     const pedido = http.expectOne('/api/pacientes');
     expect(pedido.request.body).toEqual({
@@ -129,6 +140,8 @@ describe('Pacientes', () => {
       email: null,
       observacionesIdentidad: null,
       programas: ['UPCM'],
+      sede: 'CORRIENTES',
+      vincularExistente: false,
       fechaIngreso: hoy(),
     });
     pedido.flush(PACIENTE);
@@ -140,25 +153,87 @@ describe('Pacientes', () => {
   });
 
   it('no envía un alta incompleta', async () => {
-    await abrir('/pacientes/nuevo', ['UPCM', 'SALUD_FAMILIAR']);
+    await abrir('/pacientes/nuevo', ['CORRIENTES', 'CHACO']);
     escribir('dni', '12345');
     raiz().querySelector<HTMLInputElement>('#dniValidado')!.click();
     await enviar();
     http.expectNone('/api/pacientes');
     const invalidos = [...raiz().querySelectorAll('.is-invalid')].map((e) => e.id);
-    expect(invalidos).toEqual(['nombre', 'dni', 'programa-SALUD_FAMILIAR', 'programa-UPCM']);
+    expect(invalidos).toEqual([
+      'nombre',
+      'dni',
+      'sede',
+      'programa-SALUD_FAMILIAR',
+      'programa-UPCM',
+    ]);
   });
 
   it('un DNI repetido muestra el aviso y conserva lo cargado', async () => {
     await abrir('/pacientes/nuevo');
     escribir('nombre', 'Ana');
+    marcar('programa-UPCM');
     await enviar();
     http
       .expectOne('/api/pacientes')
       .flush({ mensaje: 'Ya existe' }, { status: 409, statusText: 'Conflict' });
     await harness.fixture.whenStable();
-    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('otro programa');
+    expect(raiz().querySelector('[role=alert]')!.textContent).toContain('Ya existe');
     expect(raiz().querySelector<HTMLInputElement>('#nombre')!.value).toBe('Ana');
+  });
+
+  it('si el DNI ya está en otra sede, pregunta antes de agregarlo', async () => {
+    await abrir('/pacientes/nuevo', ['CHACO']);
+    escribir('nombre', 'Ana');
+    escribir('dni', '30111222');
+    marcar('dniValidado');
+    marcar('programa-UPCM');
+    const responder = async () => {
+      const pedido = http.expectOne('/api/pacientes');
+      pedido.flush(
+        { mensaje: 'Ya hay una persona registrada.', codigo: 'DNI_YA_REGISTRADO' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await harness.fixture.whenStable();
+      return pedido.request.body;
+    };
+    const confirmar = () => raiz().querySelector<HTMLButtonElement>('.alert-warning button');
+
+    await enviar();
+    expect((await responder()).vincularExistente).toBe(false);
+    expect(raiz().querySelector('.alert-warning')!.textContent).toContain('Ya hay una persona');
+
+    // Si cambia el DNI, la pregunta ya no vale.
+    escribir('dni', '30111223');
+    await harness.fixture.whenStable();
+    expect(confirmar()).toBeNull();
+
+    await enviar();
+    await responder();
+    confirmar()!.click();
+    const pedido = http.expectOne('/api/pacientes');
+    expect(pedido.request.body).toMatchObject({
+      dni: '30111223',
+      sede: 'CHACO',
+      vincularExistente: true,
+    });
+    pedido.flush(PACIENTE);
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
+    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('[role=status]')!.textContent).toContain('Se agregó al paciente');
+  });
+
+  it.each<[Rol[], boolean]>([
+    [['CORRIENTES'], false],
+    [['CORRIENTES', 'CHACO'], true],
+    [['ADMINISTRADOR'], true],
+  ])('con los roles %s, elige y ve la sede: %s', async (roles, ve) => {
+    await abrir('/pacientes/nuevo', roles);
+    expect(raiz().querySelector('#sede') !== null).toBe(ve);
+    await harness.navigateByUrl('/pacientes');
+    http.expectOne('/api/pacientes').flush([PACIENTE]);
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('tbody')!.textContent!.includes('Corrientes')).toBe(ve);
   });
 
   it('muestra las fechas sin correrlas por la zona horaria', () => {
