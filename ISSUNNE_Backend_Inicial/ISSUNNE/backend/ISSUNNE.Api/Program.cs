@@ -6,6 +6,7 @@ using ISSUNNE.Api.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -14,8 +15,12 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("ISSUNNE")
     ?? throw new InvalidOperationException("No se encontró ConnectionStrings:ISSUNNE en la configuración.");
 
+builder.Services.AddHttpContextAccessor(); // la auditoría registra qué usuario hizo cada cambio
 builder.Services.AddDbContext<IssunneDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString)
+        // Con MultipleActiveResultSets, EF avisa en cada transacción que no puede deshacer solo una parte.
+        // No hace falta: ante un error, el guardado con auditoría deshace la transacción completa.
+        .ConfigureWarnings(w => w.Ignore(SqlServerEventId.SavepointsDisabledBecauseOfMARS)));
 
 // ---- Identity: usuarios, contraseñas, roles y bloqueo por intentos fallidos ----
 builder.Services.AddIdentityCore<Usuario>(options =>
