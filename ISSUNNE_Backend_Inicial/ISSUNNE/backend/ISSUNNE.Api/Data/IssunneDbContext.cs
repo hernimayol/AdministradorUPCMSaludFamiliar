@@ -5,12 +5,55 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Data;
 
-public class IssunneDbContext(DbContextOptions<IssunneDbContext> options)
+public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpContextAccessor http)
     : IdentityDbContext<Usuario, IdentityRole<long>, long>(options)
 {
     public DbSet<Paciente> Pacientes => Set<Paciente>();
     public DbSet<Programa> Programas => Set<Programa>();
+    public DbSet<Sede> Sedes => Set<Sede>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
+    public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
+
+    /// <summary>
+    /// Guarda los cambios y su auditoría en la misma transacción: si falla una parte, no queda ninguna.
+    /// No pasan por acá ExecuteUpdate, ExecuteDelete ni el SQL directo: no usarlos para modificar datos.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var cambios = Auditor.Detectar(ChangeTracker);
+        if (cambios.Count == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        // Si quien llama ya abrió una transacción, se usa esa y la confirma quien llama.
+        await using var transaccion = Database.CurrentTransaction is null
+            ? await Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        var filas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        Auditoria.AddRange(cambios.Select(c => Auditor.Registrar(c, UsuarioActualId)));
+        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        if (transaccion is not null)
+            await transaccion.CommitAsync(cancellationToken);
+        return filas;
+    }
+
+    /// <summary>
+    /// Registra que el usuario vio datos. Hay que llamarlo antes de responder: si falla, los datos no se muestran.
+    /// </summary>
+    public Task RegistrarConsultaAsync(
+        string accion, string entidad, string entidadId, object? detalle, CancellationToken cancellationToken)
+    {
+        Auditoria.Add(Auditor.Consulta(accion, entidad, entidadId, detalle, UsuarioActualId));
+        return SaveChangesAsync(cancellationToken);
+    }
+
+    private long? UsuarioActualId =>
+        long.TryParse(http.HttpContext?.User.FindFirst("sub")?.Value, out var id) ? id : null;
+
+    /// <summary>No se usa, para que ningún cambio quede sin auditar.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new NotSupportedException("Usá SaveChangesAsync, que registra la auditoría.");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,9 +91,30 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options)
             entity.Property(x => x.Estado).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(x => x.CodigoOrigen).HasMaxLength(100);
             entity.Property(x => x.Observaciones).HasMaxLength(1000);
-            entity.HasIndex(x => new { x.PacienteId, x.ProgramaId }).IsUnique();
+            entity.HasIndex(x => new { x.PacienteId, x.ProgramaId, x.SedeId }).IsUnique();
             entity.HasOne(x => x.Paciente).WithMany(x => x.Programas).HasForeignKey(x => x.PacienteId);
             entity.HasOne(x => x.Programa).WithMany(x => x.Pacientes).HasForeignKey(x => x.ProgramaId);
+            entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+        });
+
+        modelBuilder.Entity<Sede>(entity =>
+        {
+            entity.ToTable("Sedes");
+            entity.HasKey(x => x.SedeId);
+            entity.Property(x => x.Codigo).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Nombre).HasMaxLength(120).IsRequired();
+            entity.HasIndex(x => x.Codigo).IsUnique();
+        });
+
+        modelBuilder.Entity<RegistroAuditoria>(entity =>
+        {
+            entity.ToTable("Auditoria");
+            entity.HasKey(x => x.AuditoriaId);
+            entity.Property(x => x.Entidad).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.EntidadId).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Accion).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
         });
     }
 

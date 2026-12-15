@@ -7,6 +7,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - SQL Server iniciado y base `ISSUNNE` creada ejecutando `database/scripts/001_ISSUNNE_Initial.sql`
 - Tablas de autenticación creadas ejecutando `database/scripts/002_ISSUNNE_Identity.sql` (después del 001)
 - Columna para el cambio de contraseña obligatorio, ejecutando `database/scripts/003_ISSUNNE_CambioPassword.sql` (después del 002)
+- Sedes Corrientes y Chaco, ejecutando `database/scripts/004_ISSUNNE_Sedes.sql` (después del 003)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -60,12 +61,17 @@ La primera vez hay que cambiar la contraseña con `PUT /api/auth/password` y peg
 
 | Rol | Acceso |
 |---|---|
-| `ADMINISTRADOR` | Gestión de usuarios (`/api/usuarios`). No ve pacientes salvo que también tenga un rol de programa. |
-| `SALUD_FAMILIAR` | Pacientes del programa Salud Familiar. |
-| `UPCM` | Pacientes del programa UPCM. |
+| `ADMINISTRADOR` | Administrador general: gestiona usuarios (`/api/usuarios`) y ve los pacientes de las dos sedes. |
+| `CORRIENTES` | Administrador de la sede Corrientes: pacientes de esa sede. |
+| `CHACO` | Administrador de la sede Chaco: pacientes de esa sede. |
 
-Un usuario puede tener varios roles. Cada usuario ve solo los pacientes de sus programas, y de cada paciente
-solo los vínculos con esos programas.
+Todos trabajan con los dos programas (Salud Familiar y UPCM). Para que alguien vea las dos sedes sin gestionar
+usuarios, se le dan los roles `CORRIENTES` y `CHACO`.
+
+Una persona puede atenderse en las dos sedes: es un solo paciente, con un vínculo por programa y sede. Cada sede ve
+solo sus vínculos. Los datos personales (nombre, DNI, teléfono) son compartidos.
+
+Los roles por programa (`SALUD_FAMILIAR` y `UPCM`) están comentados en `Auth/Roles.cs`: hoy no se usan.
 
 ## Endpoints
 
@@ -81,13 +87,52 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/usuarios/{id}/roles` | ADMINISTRADOR | Reemplaza los roles del usuario |
 | `PUT /api/usuarios/{id}/estado` | ADMINISTRADOR | Activa o desactiva un usuario |
 | `PUT /api/usuarios/{id}/password` | ADMINISTRADOR | Restablece la contraseña de otro usuario y desbloquea su cuenta |
-| `GET /api/pacientes?dni=...` / `?nombre=...` | SALUD_FAMILIAR o UPCM | Búsqueda |
-| `GET /api/pacientes/{id}` | SALUD_FAMILIAR o UPCM | Detalle |
-| `POST /api/pacientes` | SALUD_FAMILIAR o UPCM | Alta, solo en los programas del usuario |
+| `GET /api/pacientes?dni=...` / `?nombre=...` | cualquiera | Búsqueda, en las sedes del usuario |
+| `GET /api/pacientes/{id}` | cualquiera | Detalle |
+| `POST /api/pacientes` | cualquiera | Alta, solo en las sedes del usuario |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
 
+## Auditoría
+
+Cada alta, modificación o baja queda registrada en la tabla `Auditoria`: qué usuario la hizo, cuándo (hora UTC) y
+qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, para todas las tablas.
+
+- Para modificar datos usar siempre `SaveChangesAsync`. `ExecuteUpdate`, `ExecuteDelete` y el SQL directo no quedan registrados.
+- De las contraseñas se registra que cambiaron, nunca el valor.
+- También se registra quién **consulta** pacientes: `CONSULTA` al abrir una ficha y `BUSQUEDA` al buscar, con lo que
+  se buscó y los pacientes que aparecieron. Los endpoints nuevos que muestren pacientes tienen que llamar a
+  `RegistrarConsultaAsync`: a diferencia de los cambios, las consultas no se registran solas.
+- Todavía no hay una pantalla para ver los registros.
+
+Por ejemplo, para ver lo último que pasó:
+
+```sql
+SELECT TOP 50 a.Fecha, u.Nombre AS Usuario, a.Accion, a.Entidad, a.EntidadId, a.Detalle
+FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.UsuarioId = a.UsuarioId
+ORDER BY a.AuditoriaId DESC;
+```
+
+Y para ver quién vio a un paciente, en su ficha o en una búsqueda:
+
+```sql
+DECLARE @PacienteId BIGINT = 1;
+SELECT a.Fecha, u.Nombre AS Usuario, a.Accion
+FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.UsuarioId = a.UsuarioId
+WHERE a.Entidad = 'Pacientes'
+  AND ((a.Accion = 'CONSULTA' AND a.EntidadId = CONVERT(NVARCHAR(80), @PacienteId))
+    OR (a.Accion = 'BUSQUEDA' AND EXISTS (
+        SELECT 1 FROM OPENJSON(a.Detalle, '$.pacientes') p WHERE p.value = CONVERT(NVARCHAR(80), @PacienteId))))
+ORDER BY a.AuditoriaId DESC;
+```
+
+## Alta de pacientes
+
 El endpoint de alta crea la persona y sus vínculos a programas dentro de la misma operación. Si el DNI se marca como validado, se controla su unicidad. Si no está validado, se permite conservarlo para revisión; no se debe interpretar como identidad confirmada.
 
-Esta versión todavía no implementa auditoría automática ni alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
+Con más de una sede hay que indicar `sede` (`CORRIENTES` o `CHACO`). Si el DNI validado ya está registrado, la API
+responde 409 con `"codigo": "DNI_YA_REGISTRADO"`. Para agregar a esa persona los programas que le faltan en la sede,
+repetir el pedido con `"vincularExistente": true`: se conservan los datos que ya tenía, no los del pedido.
+
+Esta versión todavía no implementa alta de atenciones/seguimientos. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
