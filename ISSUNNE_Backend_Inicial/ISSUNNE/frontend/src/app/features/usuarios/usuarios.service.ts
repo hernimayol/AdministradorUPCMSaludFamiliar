@@ -32,6 +32,11 @@ export class UsuariosService {
   cambiarEstado(id: number, activo: boolean): Observable<Usuario> {
     return this.http.put<Usuario>(`/api/usuarios/${id}/estado`, { activo });
   }
+
+  /** La API cierra las sesiones de ese usuario y desbloquea la cuenta. No la activa. */
+  restablecerClave(id: number, passwordNueva: string): Observable<void> {
+    return this.http.put<void>(`/api/usuarios/${id}/password`, { passwordNueva });
+  }
 }
 
 /** Los detalles de Identity llegan en inglés: se traducen los que puede provocar el formulario. */

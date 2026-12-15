@@ -40,43 +40,11 @@
         <div id="email-ayuda" class="form-text">Lo va a usar para iniciar sesión.</div>
       </div>
       <div class="col-md-6">
-        <label class="form-label" for="password">Contraseña inicial *</label>
-        <div class="input-group">
-          <input
-            id="password"
-            class="form-control"
-            formControlName="password"
-            autocomplete="new-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="invalido('password')"
-            [attr.aria-invalid]="invalido('password')"
-            aria-required="true"
-            aria-describedby="password-requisitos"
-          />
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            [attr.aria-pressed]="verClave()"
-            aria-label="Mostrar la contraseña"
-            (click)="verClave.set(!verClave())"
-          >
-            {{ verClave() ? 'Ocultar' : 'Mostrar' }}
-          </button>
-        </div>
-        <div id="password-requisitos" class="form-text">
-          Tiene que tener:
-          <ul class="list-unstyled mb-0">
-            @for (r of requisitos; track r.texto) {
-              <li [class.text-success]="r.cumple(clave())">
-                <span aria-hidden="true">{{ r.cumple(clave()) ? '✓' : '○' }}</span>
-                {{ r.texto }}
-                @if (r.cumple(clave())) {
-                  <span class="visually-hidden">(cumplido)</span>
-                }
-              </li>
-            }
-          </ul>
-        </div>
+        <app-clave-nueva
+          idCampo="password"
+          etiqueta="Contraseña inicial"
+          [control]="form.controls.password"
+        />
       </div>
       <div class="col-md-6">
         <app-selector-roles prefijo="rol" [(roles)]="roles" />

@@ -1,0 +1,68 @@
+<h1 class="mt-4 mb-1">Mi contraseña</h1>
+<p class="text-muted">Al cambiarla seguís con la sesión iniciada en esta pestaña.</p>
+
+<div role="status">
+  @if (aviso(); as mensaje) {
+    <div class="alert alert-success">{{ mensaje }}</div>
+  }
+</div>
+
+<form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+  <!-- Para que el navegador sepa de qué cuenta es la contraseña que guarda. -->
+  <input type="text" hidden autocomplete="username" [value]="auth.usuario()?.email" />
+
+  <div class="card mb-4">
+    <div class="card-body row g-3">
+      <div class="col-12">
+        <div class="row">
+          <div class="col-md-6">
+            <label class="form-label" for="actual">Contraseña actual *</label>
+            <input
+              id="actual"
+              type="password"
+              class="form-control"
+              formControlName="actual"
+              autocomplete="current-password"
+              [class.is-invalid]="invalido('actual')"
+              [attr.aria-invalid]="invalido('actual')"
+              aria-required="true"
+              aria-describedby="actual-error"
+            />
+            <div id="actual-error" class="invalid-feedback">Ingresá tu contraseña actual.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <app-clave-nueva
+          idCampo="nueva"
+          etiqueta="Contraseña nueva"
+          [control]="form.controls.nueva"
+        />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="repetida">Repetí la contraseña nueva *</label>
+        <input
+          id="repetida"
+          type="password"
+          class="form-control"
+          formControlName="repetida"
+          autocomplete="new-password"
+          [class.is-invalid]="invalido('repetida')"
+          [attr.aria-invalid]="invalido('repetida')"
+          aria-required="true"
+          aria-describedby="repetida-error"
+        />
+        <div id="repetida-error" class="invalid-feedback">
+          {{ noCoincide() ? 'Las contraseñas no coinciden.' : 'Repetí la contraseña nueva.' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as mensaje) {
+    <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+  }
+  <button type="submit" class="btn btn-primary mb-4" [disabled]="guardando()">
+    {{ guardando() ? 'Guardando…' : 'Cambiar contraseña' }}
+  </button>
+</form>
