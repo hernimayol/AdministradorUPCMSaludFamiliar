@@ -31,7 +31,8 @@ builder.Services.AddIdentityCore<Usuario>(options =>
     })
     .AddRoles<IdentityRole<long>>()
     .AddEntityFrameworkStores<IssunneDbContext>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddDefaultTokenProviders(); // para restablecer contraseñas
 
 // ---- JWT ----
 var jwt = builder.Configuration.GetSection(JwtOptions.Seccion).Get<JwtOptions>() ?? new JwtOptions();

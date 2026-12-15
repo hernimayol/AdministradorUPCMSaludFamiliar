@@ -36,6 +36,25 @@ Content-Type: application/json
 GET {{ISSUNNE.Api_HostAddress}}/api/usuarios
 Authorization: Bearer {{token}}
 
+### Cambiar la propia contraseña (después hay que usar el token que devuelve)
+PUT {{ISSUNNE.Api_HostAddress}}/api/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "passwordActual": "<contraseña actual>",
+  "passwordNueva": "<contraseña nueva>"
+}
+
+### Restablecer la contraseña de otro usuario (solo ADMINISTRADOR)
+PUT {{ISSUNNE.Api_HostAddress}}/api/usuarios/2/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "passwordNueva": "<contraseña nueva>"
+}
+
 ### Buscar por DNI (requiere rol SALUD_FAMILIAR o UPCM: iniciar sesión con ese usuario)
 GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456
 Authorization: Bearer {{token}}

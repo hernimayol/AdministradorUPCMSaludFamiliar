@@ -98,6 +98,36 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
         return Ok(AuthController.Mapear(usuario, await userManager.GetRolesAsync(usuario)));
     }
 
+    /// <summary>
+    /// Restablece la contraseña de otro usuario que la olvidó. Cierra sus sesiones y,
+    /// si la cuenta estaba bloqueada por intentos fallidos, la desbloquea.
+    /// </summary>
+    [HttpPut("{id:long}/password")]
+    public async Task<IActionResult> RestablecerPassword(long id, RestablecerPasswordRequest request)
+    {
+        // La propia se cambia en /api/auth/password, que pide la contraseña actual.
+        if (EsUsuarioActual(id))
+            return BadRequest(new { mensaje = "Para cambiar tu propia contraseña tenés que indicar la actual." });
+        var usuario = await userManager.FindByIdAsync(id.ToString());
+        if (usuario is null)
+            return NotFound(new { mensaje = "No se encontró el usuario." });
+
+        // El reset de Identity valida los requisitos y renueva el sello de seguridad en un solo paso.
+        var token = await userManager.GeneratePasswordResetTokenAsync(usuario);
+        var resultado = await userManager.ResetPasswordAsync(usuario, token, request.PasswordNueva);
+        if (!resultado.Succeeded)
+            return BadRequest(new
+            {
+                mensaje = "La contraseña nueva no cumple los requisitos.",
+                errores = resultado.Errors.Select(e => e.Description)
+            });
+
+        resultado = await userManager.SetLockoutEndDateAsync(usuario, null);
+        if (resultado.Succeeded)
+            resultado = await userManager.ResetAccessFailedCountAsync(usuario);
+        return resultado.Succeeded ? NoContent() : ErroresIdentity(resultado);
+    }
+
     private bool EsUsuarioActual(long id) => User.FindFirstValue("sub") == id.ToString();
 
     private static List<string> NormalizarRoles(IEnumerable<string> roles, out string? error)
