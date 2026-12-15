@@ -11,6 +11,8 @@ export interface Usuario {
   nombre: string;
   email: string;
   activo: boolean;
+  /** Su contraseña la puso un administrador: hasta que la cambie, la API no le permite nada más. */
+  debeCambiarPassword: boolean;
   roles: Rol[];
 }
 

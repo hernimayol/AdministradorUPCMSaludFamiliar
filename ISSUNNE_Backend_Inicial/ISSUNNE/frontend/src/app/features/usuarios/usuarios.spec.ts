@@ -13,6 +13,7 @@ const ADMIN: Usuario = {
   nombre: 'Admin',
   email: 'admin@prueba.local',
   activo: true,
+  debeCambiarPassword: false,
   roles: ['ADMINISTRADOR'],
 };
 const ANA: Usuario = {
@@ -20,6 +21,7 @@ const ANA: Usuario = {
   nombre: 'Ana',
   email: 'ana@prueba.local',
   activo: true,
+  debeCambiarPassword: false,
   roles: ['UPCM'],
 };
 

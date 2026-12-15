@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { conRol, conSesion, sinSesion } from './core/auth/auth.guards';
+import { conClavePropia, conRol, conSesion, sinSesion } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -12,6 +12,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [conSesion],
+    canActivateChild: [conClavePropia],
     loadComponent: () => import('./layout/layout').then((m) => m.Layout),
     children: [
       {

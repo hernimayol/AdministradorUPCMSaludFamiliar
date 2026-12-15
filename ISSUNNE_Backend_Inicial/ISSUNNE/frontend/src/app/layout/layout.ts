@@ -32,7 +32,12 @@ export class Layout {
   protected readonly menuAlternado = signal(false);
 
   protected readonly menu = computed(() =>
-    MENU.filter((opcion) => !opcion.roles || this.auth.tieneAlgunRol(opcion.roles)),
+    MENU.filter((opcion) =>
+      // Con la contraseña provisoria no se puede abrir nada más.
+      this.auth.usuario()?.debeCambiarPassword
+        ? opcion.ruta === '/mi-contrasena'
+        : !opcion.roles || this.auth.tieneAlgunRol(opcion.roles),
+    ),
   );
   protected readonly roles = computed(() =>
     (this.auth.usuario()?.roles ?? []).map((rol) => NOMBRES_ROL[rol] ?? rol).join(', '),

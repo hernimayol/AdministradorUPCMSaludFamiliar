@@ -8,11 +8,18 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../core/auth/auth.interceptor';
 import { Rol, Sesion } from '../../core/auth/auth.models';
 
-function sesion(token: string, rol: Rol = 'UPCM'): Sesion {
+function sesion(token: string, rol: Rol = 'UPCM', provisoria = false): Sesion {
   return {
     token,
     expira: new Date(Date.now() + 3_600_000).toISOString(),
-    usuario: { usuarioId: 1, nombre: 'Ana', email: 'ana@prueba.local', activo: true, roles: [rol] },
+    usuario: {
+      usuarioId: 1,
+      nombre: 'Ana',
+      email: 'ana@prueba.local',
+      activo: true,
+      debeCambiarPassword: provisoria,
+      roles: [rol],
+    },
   };
 }
 
@@ -22,10 +29,12 @@ describe('Mi contraseña', () => {
   const raiz = () => harness.fixture.nativeElement as HTMLElement;
   const url = () => TestBed.inject(Router).url;
   const alerta = () => raiz().querySelector('[role=alert]')?.textContent ?? '';
+  const menu = () =>
+    [...raiz().querySelectorAll('.sb-sidenav .nav-link')].map((e) => e.textContent?.trim());
   const campo = (id: string) => raiz().querySelector<HTMLInputElement>(`#${id}`)!;
 
-  async function abrir(rol?: Rol) {
-    sessionStorage.setItem('issunne.sesion', JSON.stringify(sesion('viejo', rol)));
+  async function abrir(rol?: Rol, provisoria = false, ruta = '/mi-contrasena') {
+    sessionStorage.setItem('issunne.sesion', JSON.stringify(sesion('viejo', rol, provisoria)));
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -35,7 +44,7 @@ describe('Mi contraseña', () => {
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/mi-contrasena');
+    await harness.navigateByUrl(ruta);
   }
 
   async function enviar(actual: string, nueva: string, repetida: string) {
@@ -52,6 +61,29 @@ describe('Mi contraseña', () => {
   it.each<Rol>(['ADMINISTRADOR', 'SALUD_FAMILIAR', 'UPCM'])('%s puede abrirla', async (rol) => {
     await abrir(rol);
     expect(url()).toBe('/mi-contrasena');
+  });
+
+  it.each<[Rol, string]>([
+    ['UPCM', '/'],
+    ['UPCM', '/pacientes'],
+    ['UPCM', '/pacientes/5'],
+    ['ADMINISTRADOR', '/usuarios/nuevo'],
+  ])('con la contraseña provisoria, %s abre %s y termina acá', async (rol, ruta) => {
+    await abrir(rol, true, ruta);
+    expect(url()).toBe('/mi-contrasena');
+    expect(menu()).toEqual(['Mi contraseña']);
+    expect(raiz().textContent).toContain('Tu contraseña es provisoria');
+  });
+
+  it('al cambiar la provisoria se habilita el resto', async () => {
+    await abrir('UPCM', true);
+    await enviar('Provisoria-1', 'Nueva-Clave-2', 'Nueva-Clave-2');
+    http.expectOne('/api/auth/password').flush(sesion('nuevo'));
+    await harness.fixture.whenStable();
+    expect(raiz().textContent).not.toContain('Tu contraseña es provisoria');
+    expect(menu()).toEqual(['Inicio', 'Pacientes', 'Mi contraseña']);
+    await harness.navigateByUrl('/pacientes');
+    expect(url()).toBe('/pacientes');
   });
 
   it('cambia la contraseña y sigue con la sesión nueva', async () => {
