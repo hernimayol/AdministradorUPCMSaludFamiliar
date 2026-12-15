@@ -52,6 +52,42 @@ public class AuthController(
         return Ok(Mapear(usuario, await userManager.GetRolesAsync(usuario)));
     }
 
+    /// <summary>
+    /// Cambia la contraseña del usuario que inició sesión. Cierra sus otras sesiones y
+    /// devuelve un token nuevo para seguir en esta.
+    /// </summary>
+    [HttpPut("password")]
+    [Authorize]
+    public async Task<ActionResult<LoginResponse>> CambiarPassword(CambiarPasswordRequest request)
+    {
+        var usuario = await userManager.FindByIdAsync(User.FindFirstValue("sub") ?? string.Empty);
+        if (usuario is null)
+            return Unauthorized();
+
+        // Cuenta los intentos fallidos igual que el login: con una sesión ajena abierta no se puede
+        // adivinar la contraseña. Responde 400 y no 401, porque la sesión sigue siendo válida.
+        var actual = await signInManager.CheckPasswordSignInAsync(usuario, request.PasswordActual, lockoutOnFailure: true);
+        if (actual.IsLockedOut)
+            return BadRequest(new { mensaje = "La cuenta está bloqueada temporalmente por intentos fallidos. Probá más tarde." });
+        if (!actual.Succeeded)
+            return BadRequest(new { mensaje = "La contraseña actual no es correcta." });
+        if (request.PasswordNueva == request.PasswordActual)
+            return BadRequest(new { mensaje = "La contraseña nueva tiene que ser distinta de la actual." });
+
+        // Renueva el sello de seguridad, y con eso invalida todos los tokens anteriores.
+        var resultado = await userManager.ChangePasswordAsync(usuario, request.PasswordActual, request.PasswordNueva);
+        if (!resultado.Succeeded)
+            return BadRequest(new
+            {
+                mensaje = "La contraseña nueva no cumple los requisitos.",
+                errores = resultado.Errors.Select(e => e.Description)
+            });
+
+        var roles = await userManager.GetRolesAsync(usuario);
+        var (token, expira) = tokenService.CrearToken(usuario, roles);
+        return Ok(new LoginResponse(token, expira, Mapear(usuario, roles)));
+    }
+
     internal static UsuarioResponse Mapear(Usuario u, IEnumerable<string> roles) =>
         new(u.Id, u.Nombre, u.Email ?? string.Empty, u.Activo, roles.Order().ToList());
 }

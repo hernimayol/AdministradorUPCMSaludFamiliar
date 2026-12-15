@@ -28,6 +28,22 @@ public class CambiarRolesRequest
     public List<string> Roles { get; set; } = new();
 }
 
+public class CambiarPasswordRequest
+{
+    [Required(ErrorMessage = "Indicá la contraseña actual.")]
+    public string PasswordActual { get; set; } = string.Empty;
+    /// <summary>Mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.</summary>
+    [Required(ErrorMessage = "Indicá la contraseña nueva.")]
+    public string PasswordNueva { get; set; } = string.Empty;
+}
+
+public class RestablecerPasswordRequest
+{
+    /// <summary>Mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.</summary>
+    [Required(ErrorMessage = "Indicá la contraseña nueva.")]
+    public string PasswordNueva { get; set; } = string.Empty;
+}
+
 public class CambiarEstadoRequest
 {
     public bool Activo { get; set; }
