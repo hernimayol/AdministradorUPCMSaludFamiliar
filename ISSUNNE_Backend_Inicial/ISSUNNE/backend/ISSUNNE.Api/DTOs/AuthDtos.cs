@@ -10,7 +10,13 @@ public class LoginRequest
 
 public record LoginResponse(string Token, DateTime Expira, UsuarioResponse Usuario);
 
-public record UsuarioResponse(long UsuarioId, string Nombre, string Email, bool Activo, IReadOnlyList<string> Roles);
+public record UsuarioResponse(
+    long UsuarioId,
+    string Nombre,
+    string Email,
+    bool Activo,
+    bool DebeCambiarPassword,
+    IReadOnlyList<string> Roles);
 
 public class CrearUsuarioRequest
 {

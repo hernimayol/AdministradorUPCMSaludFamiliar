@@ -5,6 +5,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 ## Componentes
 - `database/scripts/001_ISSUNNE_Initial.sql`: esquema inicial de SQL Server.
 - `database/scripts/002_ISSUNNE_Identity.sql`: tablas de usuarios, roles y autenticación (ejecutar después del 001).
+- `database/scripts/003_ISSUNNE_CambioPassword.sql`: cambio de contraseña obligatorio (ejecutar después del 002).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -14,6 +15,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Búsqueda de pacientes por DNI o nombre.
 - [x] Alta de paciente y vinculación independiente a Salud Familiar y/o UPCM.
 - [x] Autenticación (Identity + JWT) y autorización por roles y programa.
+- [x] API: cambio obligatorio de la contraseña inicial o restablecida.
 - [ ] Auditoría automática.
 - [ ] Altas de atenciones y seguimientos por programa.
 - [ ] Importador histórico Excel con previsualización.

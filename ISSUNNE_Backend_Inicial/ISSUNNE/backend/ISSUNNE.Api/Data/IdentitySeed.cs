@@ -38,6 +38,7 @@ public static class IdentitySeed
             Email = email,
             UserName = email,
             Activo = true,
+            DebeCambiarPassword = true, // la inicial queda escrita en la configuración
             FechaAlta = DateTime.UtcNow
         };
         var resultado = await userManager.CreateAsync(admin, password);

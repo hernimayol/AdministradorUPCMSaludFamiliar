@@ -10,5 +10,7 @@ public class Usuario : IdentityUser<long>
 {
     public string Nombre { get; set; } = string.Empty;
     public bool Activo { get; set; } = true;
+    /// <summary>La contraseña la puso otra persona (alta o restablecimiento) y el usuario todavía no la cambió.</summary>
+    public bool DebeCambiarPassword { get; set; }
     public DateTime FechaAlta { get; set; }
 }
