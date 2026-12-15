@@ -69,6 +69,15 @@
                 @if (!esActual(u)) {
                   <button
                     type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    [attr.aria-expanded]="abierto(u, 'clave')"
+                    [attr.aria-label]="'Restablecer la contraseña de ' + u.nombre"
+                    (click)="alternar(u, 'clave')"
+                  >
+                    Contraseña
+                  </button>
+                  <button
+                    type="button"
                     class="btn btn-sm"
                     [class]="u.activo ? 'btn-outline-danger' : 'btn-outline-success'"
                     [attr.aria-expanded]="abierto(u, 'estado')"
@@ -81,7 +90,7 @@
               </div>
             </td>
           </tr>
-          @if (abierto(u, 'roles') || abierto(u, 'estado')) {
+          @if (panel()?.usuarioId === u.usuarioId) {
             <tr class="table-light">
               <td colspan="4" class="p-3">
                 @if (abierto(u, 'roles')) {
@@ -97,6 +106,28 @@
                       Al guardar vas a tener que iniciar sesión de nuevo.
                     } @else {
                       Si {{ u.nombre }} tiene la sesión abierta, va a tener que iniciarla de nuevo.
+                    }
+                  </p>
+                } @else if (abierto(u, 'clave')) {
+                  <form
+                    id="form-clave"
+                    class="mb-3"
+                    [formGroup]="formClave"
+                    (ngSubmit)="guardarClave(u)"
+                    novalidate
+                  >
+                    <app-clave-nueva
+                      idCampo="clave"
+                      [etiqueta]="'Contraseña nueva de ' + u.nombre"
+                      [control]="formClave.controls.clave"
+                    />
+                  </form>
+                  <p class="mb-3">
+                    @if (u.activo) {
+                      Si {{ u.nombre }} tiene la sesión abierta, va a tener que iniciarla con la
+                      contraseña nueva.
+                    } @else {
+                      {{ u.nombre }} va a seguir sin poder entrar hasta que lo actives.
                     }
                   </p>
                 } @else if (u.activo) {
@@ -122,6 +153,15 @@
                       (click)="guardarRoles(u)"
                     >
                       Guardar roles
+                    </button>
+                  } @else if (abierto(u, 'clave')) {
+                    <button
+                      type="submit"
+                      form="form-clave"
+                      class="btn btn-primary"
+                      [disabled]="guardando()"
+                    >
+                      Restablecer contraseña
                     </button>
                   } @else {
                     <button

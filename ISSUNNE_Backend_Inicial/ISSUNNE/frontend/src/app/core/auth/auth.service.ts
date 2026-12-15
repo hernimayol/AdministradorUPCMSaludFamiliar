@@ -45,6 +45,13 @@ export class AuthService {
     );
   }
 
+  /** La API invalida todas las sesiones del usuario y devuelve una nueva para seguir trabajando. */
+  cambiarClave(passwordActual: string, passwordNueva: string): Observable<Sesion> {
+    return this.http
+      .put<Sesion>('/api/auth/password', { passwordActual, passwordNueva })
+      .pipe(tap((sesion) => this.guardar(sesion)));
+  }
+
   cerrarSesion(): void {
     this.borrar();
     void this.router.navigate(['/login']);

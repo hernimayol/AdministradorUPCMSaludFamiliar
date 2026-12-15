@@ -125,6 +125,30 @@ describe('Usuarios', () => {
     expect(boton('Activar a Ana')).toBeDefined();
   });
 
+  it('restablece la contraseña de otro usuario', async () => {
+    await abrirLista();
+    expect(boton('Restablecer la contraseña de Admin')).toBeUndefined();
+    await clic(boton('Restablecer la contraseña de Ana'));
+    escribir('clave', 'debil');
+    await clic(boton('Restablecer contraseña'));
+    http.expectNone('/api/usuarios/2/password');
+    expect(raiz().querySelector('#clave')!.classList).toContain('is-invalid');
+
+    escribir('clave', 'Nueva-Clave-2');
+    await clic(boton('Restablecer contraseña'));
+    const pedido = http.expectOne('/api/usuarios/2/password');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({ passwordNueva: 'Nueva-Clave-2' });
+    pedido.flush(null, { status: 204, statusText: 'No Content' });
+    await harness.fixture.whenStable();
+    expect(raiz().querySelector('[role=status]')!.textContent).toContain('contraseña de Ana');
+    expect(raiz().querySelector('tbody')!.textContent).toContain('ana@prueba.local');
+
+    // Al volver a abrirlo no queda la contraseña anterior.
+    await clic(boton('Restablecer la contraseña de Ana'));
+    expect(raiz().querySelector<HTMLInputElement>('#clave')!.value).toBe('');
+  });
+
   it('crea un usuario y vuelve a la lista con el aviso', async () => {
     await abrir('/usuarios/nuevo');
     escribir('nombre', ' Sol ');
