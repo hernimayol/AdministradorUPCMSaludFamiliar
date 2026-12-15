@@ -27,9 +27,9 @@ Content-Type: application/json
 
 {
   "nombre": "Usuario De Prueba",
-  "email": "prueba.sf@issunne.local",
+  "email": "prueba.corrientes@issunne.local",
   "password": "Prueba-SF-2026!",
-  "roles": ["SALUD_FAMILIAR"]
+  "roles": ["CORRIENTES"]
 }
 
 ### Listar usuarios (solo ADMINISTRADOR)
@@ -55,7 +55,7 @@ Content-Type: application/json
   "passwordNueva": "<contraseña nueva>"
 }
 
-### Buscar por DNI (requiere rol SALUD_FAMILIAR o UPCM: iniciar sesión con ese usuario)
+### Buscar por DNI (cada usuario encuentra solo los de su sede)
 GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456
 Authorization: Bearer {{token}}
 
@@ -69,5 +69,6 @@ Content-Type: application/json
   "apellido": "De Prueba",
   "dni": "30123456",
   "dniValidado": true,
-  "programas": ["SALUD_FAMILIAR"]
+  "programas": ["SALUD_FAMILIAR"],
+  "sede": "CORRIENTES"
 }

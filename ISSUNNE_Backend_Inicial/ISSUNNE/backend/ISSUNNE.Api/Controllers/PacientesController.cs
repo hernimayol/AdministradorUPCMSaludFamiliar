@@ -10,12 +10,12 @@ using Microsoft.EntityFrameworkCore;
 namespace ISSUNNE.Api.Controllers;
 
 /// <summary>
-/// Pacientes. Requiere un rol de programa (SALUD_FAMILIAR y/o UPCM): cada usuario
-/// ve y da de alta solo pacientes de sus programas.
+/// Pacientes. Cada administrador de sede ve y da de alta solo pacientes de su sede, en los dos programas.
+/// El administrador general (y quien tenga los dos roles de sede) trabaja con ambas.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = Roles.CualquierPrograma)]
+[Authorize(Roles = Roles.CualquierSede)]
 public class PacientesController(IssunneDbContext db) : ControllerBase
 {
     private static readonly Dictionary<string, string> ProgramasPermitidos = new(StringComparer.OrdinalIgnoreCase)
@@ -71,9 +71,6 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
         if (request.DNIValidado && dni!.Length is < 7 or > 8)
             return BadRequest(new { mensaje = "Un DNI validado debe tener 7 u 8 dígitos." });
 
-        if (request.DNIValidado && await db.Pacientes.AnyAsync(p => p.DNI == dni && p.DNIValidado, cancellationToken))
-            return Conflict(new { mensaje = MensajeDniDuplicado });
-
         var codigos = request.Programas
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim().ToUpperInvariant()).Distinct().ToList();
@@ -81,14 +78,36 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             return BadRequest(new { mensaje = "El paciente debe pertenecer al menos a un programa (SALUD_FAMILIAR y/o UPCM)." });
         if (codigos.Any(x => !ProgramasPermitidos.ContainsKey(x)))
             return BadRequest(new { mensaje = "Programa inválido. Los códigos permitidos son SALUD_FAMILIAR y UPCM." });
-        var programasUsuario = Roles.ProgramasDe(User);
-        if (codigos.Any(x => !programasUsuario.Contains(x)))
+        // Control por programa: sin uso mientras todos los usuarios sean administradores (ver Roles.cs).
+        // var programasUsuario = Roles.ProgramasDe(User);
+        // if (codigos.Any(x => !programasUsuario.Contains(x)))
+        //     return StatusCode(StatusCodes.Status403Forbidden,
+        //         new { mensaje = "No tenés permiso para registrar pacientes en alguno de los programas indicados." });
+
+        var sedesUsuario = Roles.SedesDe(User);
+        var codigoSede = string.IsNullOrWhiteSpace(request.Sede)
+            ? (sedesUsuario.Count == 1 ? sedesUsuario.Single() : null)
+            : request.Sede.Trim().ToUpperInvariant();
+        if (codigoSede is null || !Roles.DeSede.Contains(codigoSede))
+            return BadRequest(new { mensaje = "Indicá la sede: CORRIENTES o CHACO." });
+        if (!sedesUsuario.Contains(codigoSede))
             return StatusCode(StatusCodes.Status403Forbidden,
-                new { mensaje = "No tenés permiso para registrar pacientes en alguno de los programas indicados." });
+                new { mensaje = "No tenés permiso para registrar pacientes en esa sede." });
 
         var programas = await db.Programas.Where(p => codigos.Contains(p.Codigo) && p.Activo).ToListAsync(cancellationToken);
         if (programas.Count != codigos.Count)
             return BadRequest(new { mensaje = "No se encontraron todos los programas solicitados en la base de datos." });
+
+        var sede = await db.Sedes.FirstOrDefaultAsync(s => s.Codigo == codigoSede && s.Activo, cancellationToken);
+        if (sede is null)
+            return BadRequest(new { mensaje = "No se encontró la sede en la base de datos." });
+
+        var fechaIngreso = request.FechaIngreso?.Date ?? DateTime.Today;
+        var existente = request.DNIValidado
+            ? await db.Pacientes.Include(p => p.Programas).FirstOrDefaultAsync(p => p.DNI == dni && p.DNIValidado, cancellationToken)
+            : null;
+        if (existente is not null)
+            return await VincularExistente(existente, programas, sede, fechaIngreso, request.VincularExistente, cancellationToken);
 
         var paciente = new Paciente
         {
@@ -105,14 +124,8 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             Activo = true
         };
 
-        var fechaIngreso = request.FechaIngreso?.Date ?? DateTime.Today;
         foreach (var programa in programas)
-            paciente.Programas.Add(new PacientePrograma
-            {
-                ProgramaId = programa.ProgramaId,
-                Estado = "ACTIVO",
-                FechaIngreso = fechaIngreso
-            });
+            paciente.Programas.Add(NuevoVinculo(programa, sede, fechaIngreso));
 
         db.Pacientes.Add(paciente);
         try
@@ -126,21 +139,65 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             return Conflict(new { mensaje = MensajeDniDuplicado });
         }
 
-        await db.Entry(paciente).Collection(p => p.Programas).Query().Include(pp => pp.Programa).LoadAsync(cancellationToken);
-        return CreatedAtAction(nameof(Obtener), new { id = paciente.PacienteId }, Mapear(paciente));
+        return CreatedAtAction(nameof(Obtener), new { id = paciente.PacienteId },
+            Mapear(await PacientesVisibles().SingleAsync(p => p.PacienteId == paciente.PacienteId, cancellationToken)));
     }
 
     /// <summary>
-    /// Pacientes que pertenecen a al menos uno de los programas del usuario. Solo se cargan
-    /// los vínculos de esos programas: un usuario de UPCM no ve si el paciente está en Salud Familiar.
+    /// El DNI validado ya está registrado: una persona puede atenderse en las dos sedes y en los dos programas.
+    /// Se agregan los programas que le falten en la sede, con confirmación previa del usuario.
+    /// </summary>
+    private async Task<ActionResult<PacienteResponse>> VincularExistente(Paciente existente, List<Programa> programas,
+        Sede sede, DateTime fechaIngreso, bool confirmado, CancellationToken cancellationToken)
+    {
+        var faltantes = programas.Where(p => !existente.Programas
+            .Any(pp => pp.ProgramaId == p.ProgramaId && pp.SedeId == sede.SedeId)).ToList();
+        if (faltantes.Count == 0)
+            return Conflict(new { mensaje = MensajeDniDuplicado });
+        if (!confirmado)
+            // Sin datos de la persona: puede ser de una sede que el usuario no ve.
+            return Conflict(new
+            {
+                mensaje = $"Ya hay una persona registrada con ese DNI. Podés agregarla a {string.Join(" y ", faltantes.Select(p => p.Nombre))} " +
+                          $"en la sede {sede.Nombre}: se conservan los datos que ya tiene.",
+                codigo = "DNI_YA_REGISTRADO"
+            });
+
+        foreach (var programa in faltantes)
+            existente.Programas.Add(NuevoVinculo(programa, sede, fechaIngreso));
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return Conflict(new { mensaje = MensajeDniDuplicado }); // otro usuario lo agregó al mismo tiempo
+        }
+
+        // La respuesta muestra datos que esta sede quizás nunca había visto.
+        await db.RegistrarConsultaAsync("CONSULTA", "Pacientes", existente.PacienteId.ToString(), null, cancellationToken);
+        return Ok(Mapear(await PacientesVisibles().SingleAsync(p => p.PacienteId == existente.PacienteId, cancellationToken)));
+    }
+
+    private static PacientePrograma NuevoVinculo(Programa programa, Sede sede, DateTime fechaIngreso) => new()
+    {
+        ProgramaId = programa.ProgramaId,
+        SedeId = sede.SedeId,
+        Estado = "ACTIVO",
+        FechaIngreso = fechaIngreso
+    };
+
+    /// <summary>
+    /// Pacientes que se atienden en alguna de las sedes del usuario. Solo se cargan los vínculos
+    /// de esas sedes: Corrientes no ve si el paciente también se atiende en Chaco.
     /// </summary>
     private IQueryable<Paciente> PacientesVisibles()
     {
-        var programas = Roles.ProgramasDe(User).ToList();
+        var sedes = Roles.SedesDe(User).ToList();
         return db.Pacientes.AsNoTracking()
-            .Where(p => p.Programas.Any(pp => programas.Contains(pp.Programa.Codigo)))
-            .Include(p => p.Programas.Where(pp => programas.Contains(pp.Programa.Codigo)))
-            .ThenInclude(pp => pp.Programa);
+            .Where(p => p.Programas.Any(pp => sedes.Contains(pp.Sede.Codigo)))
+            .Include(p => p.Programas.Where(pp => sedes.Contains(pp.Sede.Codigo))).ThenInclude(pp => pp.Programa)
+            .Include(p => p.Programas.Where(pp => sedes.Contains(pp.Sede.Codigo))).ThenInclude(pp => pp.Sede);
     }
 
     /// <summary>Deja solo los dígitos del DNI. Devuelve null si no queda ninguno.</summary>
@@ -154,5 +211,5 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
         p.PacienteId, p.DNI, p.DNIValidado, p.Nombre, p.Apellido, p.FechaNacimiento,
         p.Sexo, p.Telefono, p.Email,
         p.Programas.Select(pp => new ProgramaPacienteResponse(
-            pp.Programa.Codigo, pp.Programa.Nombre, pp.Estado, pp.FechaIngreso)).ToList());
+            pp.Programa.Codigo, pp.Programa.Nombre, pp.Sede.Codigo, pp.Estado, pp.FechaIngreso)).ToList());
 }
