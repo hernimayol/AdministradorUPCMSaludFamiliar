@@ -1,0 +1,54 @@
+@ISSUNNE.Api_HostAddress = http://localhost:5080
+
+### Estado de la API
+GET {{ISSUNNE.Api_HostAddress}}/api/health
+
+### Iniciar sesión (usar el administrador inicial configurado con user-secrets)
+# @name login
+POST {{ISSUNNE.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@issunne.local",
+  "password": "<contraseña>"
+}
+
+### El token del pedido anterior se reutiliza en los siguientes
+@token = {{login.response.body.$.token}}
+
+### Usuario actual
+GET {{ISSUNNE.Api_HostAddress}}/api/auth/yo
+Authorization: Bearer {{token}}
+
+### Crear usuario (solo ADMINISTRADOR)
+POST {{ISSUNNE.Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Usuario De Prueba",
+  "email": "prueba.sf@issunne.local",
+  "password": "Prueba-SF-2026!",
+  "roles": ["SALUD_FAMILIAR"]
+}
+
+### Listar usuarios (solo ADMINISTRADOR)
+GET {{ISSUNNE.Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+
+### Buscar por DNI (requiere rol SALUD_FAMILIAR o UPCM: iniciar sesión con ese usuario)
+GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456
+Authorization: Bearer {{token}}
+
+### Crear paciente (usar datos ficticios para probar)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Paciente",
+  "apellido": "De Prueba",
+  "dni": "30123456",
+  "dniValidado": true,
+  "programas": ["SALUD_FAMILIAR"]
+}
