@@ -32,9 +32,10 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
         [FromQuery] string? dni, [FromQuery] string? nombre, CancellationToken cancellationToken)
     {
         var query = PacientesVisibles();
+        string? dniNormalizado = null;
         if (!string.IsNullOrWhiteSpace(dni))
         {
-            var dniNormalizado = NormalizarDni(dni);
+            dniNormalizado = NormalizarDni(dni);
             if (dniNormalizado is null)
                 return BadRequest(new { mensaje = "El DNI de búsqueda debe contener números." });
             query = query.Where(p => p.DNI == dniNormalizado);
@@ -44,6 +45,9 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
 
         var pacientes = await query.OrderBy(p => p.Apellido).ThenBy(p => p.Nombre)
             .Take(100).ToListAsync(cancellationToken);
+        // La lista ya muestra datos personales: queda registrado qué se buscó y qué pacientes se vieron.
+        await db.RegistrarConsultaAsync("BUSQUEDA", "Pacientes", "-",
+            new { dni = dniNormalizado, nombre, pacientes = pacientes.Select(p => p.PacienteId) }, cancellationToken);
         return Ok(pacientes.Select(Mapear));
     }
 
@@ -51,7 +55,10 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     public async Task<ActionResult<PacienteResponse>> Obtener(long id, CancellationToken cancellationToken)
     {
         var paciente = await PacientesVisibles().FirstOrDefaultAsync(p => p.PacienteId == id, cancellationToken);
-        return paciente is null ? NotFound(new { mensaje = "No se encontró el paciente." }) : Ok(Mapear(paciente));
+        if (paciente is null)
+            return NotFound(new { mensaje = "No se encontró el paciente." });
+        await db.RegistrarConsultaAsync("CONSULTA", "Pacientes", id.ToString(), null, cancellationToken);
+        return Ok(Mapear(paciente));
     }
 
     [HttpPost]

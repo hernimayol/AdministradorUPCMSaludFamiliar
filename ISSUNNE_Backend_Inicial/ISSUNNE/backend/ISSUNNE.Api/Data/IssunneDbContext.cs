@@ -29,14 +29,26 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             : null;
 
         var filas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-        long? usuarioId = long.TryParse(http.HttpContext?.User.FindFirst("sub")?.Value, out var id) ? id : null;
-        Auditoria.AddRange(cambios.Select(c => Auditor.Registrar(c, usuarioId)));
+        Auditoria.AddRange(cambios.Select(c => Auditor.Registrar(c, UsuarioActualId)));
         await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         if (transaccion is not null)
             await transaccion.CommitAsync(cancellationToken);
         return filas;
     }
+
+    /// <summary>
+    /// Registra que el usuario vio datos. Hay que llamarlo antes de responder: si falla, los datos no se muestran.
+    /// </summary>
+    public Task RegistrarConsultaAsync(
+        string accion, string entidad, string entidadId, object? detalle, CancellationToken cancellationToken)
+    {
+        Auditoria.Add(Auditor.Consulta(accion, entidad, entidadId, detalle, UsuarioActualId));
+        return SaveChangesAsync(cancellationToken);
+    }
+
+    private long? UsuarioActualId =>
+        long.TryParse(http.HttpContext?.User.FindFirst("sub")?.Value, out var id) ? id : null;
 
     /// <summary>No se usa, para que ningún cambio quede sin auditar.</summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
