@@ -1,13 +1,19 @@
-import { Rol } from '../../core/auth/auth.models';
+import { Sede, SEDES } from '../../core/auth/auth.models';
 
-/** Los códigos de programa coinciden con los roles que dan acceso a ellos. */
-export type CodigoPrograma = Exclude<Rol, 'ADMINISTRADOR'>;
+export type CodigoPrograma = 'SALUD_FAMILIAR' | 'UPCM';
 
 export const PROGRAMAS: readonly CodigoPrograma[] = ['SALUD_FAMILIAR', 'UPCM'];
+
+/** Nombres cortos: los completos no entran en la tabla en un celular. */
+export const NOMBRES_PROGRAMA: Record<CodigoPrograma, string> = {
+  SALUD_FAMILIAR: 'Salud Familiar',
+  UPCM: 'UPCM',
+};
 
 export interface ProgramaPaciente {
   codigo: CodigoPrograma;
   nombre: string;
+  sede: Sede;
   estado: string;
   fechaIngreso: string | null;
 }
@@ -36,7 +42,18 @@ export interface CrearPaciente {
   email: string | null;
   observacionesIdentidad: string | null;
   programas: CodigoPrograma[];
+  sede: Sede;
+  /** Si el DNI validado ya está registrado, agrega a esa persona los programas en la sede. */
+  vincularExistente: boolean;
   fechaIngreso: string | null;
+}
+
+/** Los programas del paciente agrupados por sede. */
+export function porSede(p: Paciente): { sede: Sede; programas: ProgramaPaciente[] }[] {
+  return SEDES.map((sede) => ({
+    sede,
+    programas: p.programas.filter((programa) => programa.sede === sede),
+  })).filter((grupo) => grupo.programas.length > 0);
 }
 
 /** "Apellido, Nombre", o solo el nombre si no hay apellido. */

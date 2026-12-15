@@ -14,7 +14,7 @@ interface OpcionMenu {
 
 const MENU: OpcionMenu[] = [
   { texto: 'Inicio', ruta: '/' },
-  { texto: 'Pacientes', ruta: '/pacientes', roles: ['SALUD_FAMILIAR', 'UPCM'] },
+  { texto: 'Pacientes', ruta: '/pacientes', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   { texto: 'Usuarios', ruta: '/usuarios', roles: ['ADMINISTRADOR'] },
   { texto: 'Mi contraseña', ruta: '/mi-contrasena' },
 ];

@@ -10,12 +10,12 @@ import { AuthService } from '../../core/auth/auth.service';
     <h1 class="mt-4">Hola, {{ auth.usuario()?.nombre }}</h1>
     <p class="text-muted mb-4">Elegí una sección para empezar.</p>
     <div class="row">
-      @if (auth.tieneAlgunRol(['SALUD_FAMILIAR', 'UPCM'])) {
+      @if (auth.sedes().length > 0) {
         <div class="col-md-6 col-xl-4">
           <div class="card mb-4">
             <div class="card-body">
               <h2 class="h5">Pacientes</h2>
-              <p>Buscar y registrar pacientes de tus programas.</p>
+              <p>Buscar y registrar pacientes de Salud Familiar y UPCM.</p>
               <a class="btn btn-primary" routerLink="/pacientes">Ir a pacientes</a>
             </div>
           </div>

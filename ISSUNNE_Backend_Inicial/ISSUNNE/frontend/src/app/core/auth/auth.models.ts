@@ -1,9 +1,18 @@
-export type Rol = 'ADMINISTRADOR' | 'SALUD_FAMILIAR' | 'UPCM';
+export type Sede = 'CORRIENTES' | 'CHACO';
+
+export const SEDES: readonly Sede[] = ['CORRIENTES', 'CHACO'];
+
+/** Los códigos de sede coinciden con los roles que dan acceso a ellas. */
+export type Rol = 'ADMINISTRADOR' | Sede;
+// Roles por programa: sin uso mientras todos los usuarios sean administradores (ver Roles.cs en la API).
+// export type Rol = 'ADMINISTRADOR' | 'SALUD_FAMILIAR' | 'UPCM';
 
 export const NOMBRES_ROL: Record<Rol, string> = {
-  ADMINISTRADOR: 'Administrador',
-  SALUD_FAMILIAR: 'Salud Familiar',
-  UPCM: 'UPCM',
+  ADMINISTRADOR: 'Administrador general',
+  CORRIENTES: 'Corrientes',
+  CHACO: 'Chaco',
+  // SALUD_FAMILIAR: 'Salud Familiar',
+  // UPCM: 'UPCM',
 };
 
 export interface Usuario {
