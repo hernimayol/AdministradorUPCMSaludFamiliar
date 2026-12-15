@@ -6,6 +6,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/001_ISSUNNE_Initial.sql`: esquema inicial de SQL Server.
 - `database/scripts/002_ISSUNNE_Identity.sql`: tablas de usuarios, roles y autenticación (ejecutar después del 001).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
+- `frontend/`: aplicación web Angular.
 
 ## Estado de desarrollo
 - [x] Esquema inicial SQL Server.
@@ -16,10 +17,12 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [ ] Auditoría automática.
 - [ ] Altas de atenciones y seguimientos por programa.
 - [ ] Importador histórico Excel con previsualización.
-- [ ] Frontend Angular.
+- [x] Frontend Angular: inicio de sesión, menú por rol y acceso a pantallas.
+- [x] Frontend Angular: búsqueda, detalle y alta de pacientes.
+- [ ] Frontend Angular: gestión de usuarios.
 - [ ] Exportaciones e indicadores.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
 
-Consultar `backend/ISSUNNE.Api/README.md` para ejecutar el backend.
+Consultar `backend/ISSUNNE.Api/README.md` para ejecutar el backend y `frontend/README.md` para el frontend.
