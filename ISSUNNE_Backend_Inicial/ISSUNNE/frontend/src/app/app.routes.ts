@@ -22,11 +22,28 @@ export const routes: Routes = [
       },
       {
         path: 'pacientes',
-        title: 'Pacientes | ISSUNNE',
         canActivate: [conRol('SALUD_FAMILIAR', 'UPCM')],
-        data: { titulo: 'Pacientes' },
-        loadComponent: () =>
-          import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Pacientes | ISSUNNE',
+            loadComponent: () =>
+              import('./features/pacientes/buscar-pacientes').then((m) => m.BuscarPacientes),
+          },
+          {
+            path: 'nuevo',
+            title: 'Nuevo paciente | ISSUNNE',
+            loadComponent: () =>
+              import('./features/pacientes/nuevo-paciente').then((m) => m.NuevoPaciente),
+          },
+          {
+            path: ':id',
+            title: 'Paciente | ISSUNNE',
+            loadComponent: () =>
+              import('./features/pacientes/detalle-paciente').then((m) => m.DetallePaciente),
+          },
+        ],
       },
       {
         path: 'usuarios',
