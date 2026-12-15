@@ -12,6 +12,8 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     public DbSet<Programa> Programas => Set<Programa>();
     public DbSet<Sede> Sedes => Set<Sede>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
+    public DbSet<Importacion> Importaciones => Set<Importacion>();
+    public DbSet<FilaImportacion> FilasImportacion => Set<FilaImportacion>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
 
     /// <summary>
@@ -59,6 +61,9 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     {
         base.OnModelCreating(modelBuilder);
         ConfigurarIdentity(modelBuilder);
+        ConfigurarUpcm(modelBuilder);
+        ConfigurarSaludFamiliar(modelBuilder);
+        ConfigurarImportaciones(modelBuilder);
 
         modelBuilder.Entity<Paciente>(entity =>
         {
@@ -95,6 +100,8 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.HasOne(x => x.Paciente).WithMany(x => x.Programas).HasForeignKey(x => x.PacienteId);
             entity.HasOne(x => x.Programa).WithMany(x => x.Pacientes).HasForeignKey(x => x.ProgramaId);
             entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+            entity.HasOne(x => x.RegistroUpcm).WithOne().HasForeignKey<RegistroUpcm>(x => x.PacienteProgramaId);
+            entity.HasOne(x => x.RegistroSaludFamiliar).WithOne().HasForeignKey<RegistroSaludFamiliar>(x => x.PacienteProgramaId);
         });
 
         modelBuilder.Entity<Sede>(entity =>
@@ -115,6 +122,130 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.Accion).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
             entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+        });
+    }
+
+    private static void ConfigurarUpcm(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<RegistroUpcm>(entity =>
+        {
+            entity.ToTable("RegistroUPCM");
+            entity.HasKey(x => x.RegistroUPCMId);
+            entity.Property(x => x.IdPacienteOrigen).HasMaxLength(100);
+            entity.Property(x => x.FechaIngreso).HasColumnType("date");
+            entity.Property(x => x.ObraSocialSector).HasMaxLength(160);
+            entity.Property(x => x.MotivoIngreso).HasMaxLength(500);
+            entity.Property(x => x.RiesgoCVInicial).HasMaxLength(80);
+            entity.Property(x => x.PesoInicialKg).HasPrecision(7, 2);
+            entity.Property(x => x.TallaInicialM).HasPrecision(4, 2);
+            entity.Property(x => x.CinturaInicialCm).HasPrecision(7, 2);
+            entity.Property(x => x.HbA1cInicial).HasPrecision(5, 2);
+            entity.Property(x => x.LDLInicial).HasPrecision(7, 2);
+            entity.Property(x => x.TrigliceridosIniciales).HasPrecision(7, 2);
+            entity.HasMany(x => x.Factores).WithOne().HasForeignKey(x => x.RegistroUPCMId);
+            entity.HasMany(x => x.Atenciones).WithOne().HasForeignKey(x => x.RegistroUPCMId);
+            entity.HasMany(x => x.Seguimientos).WithOne().HasForeignKey(x => x.RegistroUPCMId);
+        });
+        modelBuilder.Entity<FactorRiesgoUpcm>(entity =>
+        {
+            entity.ToTable("FactoresRiesgoUPCM");
+            entity.HasKey(x => x.FactorRiesgoId);
+            entity.Property(x => x.CodigoFactor).HasMaxLength(30).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Detalle).HasMaxLength(500);
+        });
+        modelBuilder.Entity<AtencionUpcm>(entity =>
+        {
+            entity.ToTable("AtencionesUPCM");
+            entity.HasKey(x => x.AtencionUPCMId);
+            entity.Property(x => x.FechaAtencion).HasColumnType("date");
+            entity.Property(x => x.CircuitoCompleto).HasMaxLength(80);
+            entity.Property(x => x.DerivacionesOtorgadas).HasMaxLength(500);
+            entity.Property(x => x.RealizoCircuitoMismoDia).HasMaxLength(100);
+            entity.Property(x => x.AsistioNutricion).HasMaxLength(80);
+            entity.Property(x => x.AsistioPsicologia).HasMaxLength(80);
+            entity.Property(x => x.DebeVolver).HasMaxLength(40);
+            entity.Property(x => x.DebeColocarseMapa24hs).HasMaxLength(40);
+            entity.Property(x => x.EstudiosRealizados).HasMaxLength(100);
+            entity.Property(x => x.VolvioDespuesEstudios).HasMaxLength(40);
+            entity.Property(x => x.MotivoAusenciaCancelacion).HasMaxLength(1000);
+            entity.Property(x => x.CalculoRiesgoRealizado).HasMaxLength(40);
+            entity.Property(x => x.FuenteHoja).HasMaxLength(80);
+        });
+        modelBuilder.Entity<SeguimientoUpcm>(entity =>
+        {
+            entity.ToTable("SeguimientosUPCM");
+            entity.HasKey(x => x.SeguimientoUPCMId);
+            entity.Property(x => x.FechaControl).HasColumnType("date");
+            entity.Property(x => x.ProximoControl).HasColumnType("date");
+            entity.Property(x => x.PesoKg).HasPrecision(7, 2);
+            entity.Property(x => x.CinturaCm).HasPrecision(7, 2);
+            entity.Property(x => x.HbA1c).HasPrecision(5, 2);
+            entity.Property(x => x.LDL).HasPrecision(7, 2);
+            entity.Property(x => x.Trigliceridos).HasPrecision(7, 2);
+            entity.Property(x => x.AdherenciaPorcentaje).HasPrecision(5, 2);
+            entity.Property(x => x.TabaquismoActual).HasMaxLength(40);
+            entity.Property(x => x.Hipoglucemias).HasMaxLength(500);
+            entity.Property(x => x.EventosCVInternaciones).HasMaxLength(1000);
+            entity.Property(x => x.EducacionRecibida).HasMaxLength(500);
+            entity.Property(x => x.EstadoGlobal).HasMaxLength(100);
+            entity.Property(x => x.FuenteHoja).HasMaxLength(80);
+        });
+    }
+
+    private static void ConfigurarSaludFamiliar(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<RegistroSaludFamiliar>(entity =>
+        {
+            entity.ToTable("RegistroSaludFamiliar");
+            entity.HasKey(x => x.RegistroSFId);
+            entity.Property(x => x.NumeroPacienteOrigen).HasMaxLength(100);
+            entity.Property(x => x.FechaRegistro).HasColumnType("date");
+            entity.Property(x => x.FechaAsignacionEquipo).HasColumnType("date");
+            entity.Property(x => x.FechaConsultaInicial).HasColumnType("date");
+            entity.Property(x => x.FechaPlanCuidados).HasColumnType("date");
+            entity.Property(x => x.TipoCircuito).HasMaxLength(100);
+            entity.Property(x => x.MedicoReferente).HasMaxLength(160);
+            entity.Property(x => x.LocalidadSector).HasMaxLength(160);
+            entity.Property(x => x.MotivoIncorporacion).HasMaxLength(500);
+            entity.Property(x => x.GrupoRiesgoInicial).HasMaxLength(30);
+            entity.Property(x => x.GrupoFamiliar).HasMaxLength(300);
+            entity.HasMany(x => x.Gastos).WithOne().HasForeignKey(x => x.RegistroSFId);
+        });
+        modelBuilder.Entity<GastoSaludFamiliar>(entity =>
+        {
+            entity.ToTable("GastosSaludFamiliar");
+            entity.HasKey(x => x.GastoId);
+            entity.Property(x => x.Fecha).HasColumnType("date");
+            entity.Property(x => x.Categoria).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Importe).HasPrecision(18, 2);
+            entity.Property(x => x.Observaciones).HasMaxLength(500);
+        });
+    }
+
+    private static void ConfigurarImportaciones(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Importacion>(entity =>
+        {
+            entity.ToTable("Importaciones");
+            entity.HasKey(x => x.ImportacionId);
+            entity.Property(x => x.NombreArchivo).HasMaxLength(260).IsRequired();
+            entity.Property(x => x.FechaImportacion).HasColumnType("datetime2(0)");
+            // Si dos personas confirman o cancelan a la vez, la segunda falla en lugar de cargar todo de nuevo.
+            entity.Property(x => x.Estado).HasMaxLength(20).IsUnicode(false).IsRequired().IsConcurrencyToken();
+            entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+            entity.HasMany(x => x.Filas).WithOne().HasForeignKey(x => x.ImportacionId);
+        });
+        modelBuilder.Entity<FilaImportacion>(entity =>
+        {
+            entity.ToTable("FilasImportacion");
+            entity.HasKey(x => x.FilaImportacionId);
+            entity.Property(x => x.Hoja).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.TipoHoja).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(x => x.DNIOrigen).HasMaxLength(40);
+            entity.Property(x => x.IdentificadorOrigen).HasMaxLength(100);
+            entity.Property(x => x.EstadoValidacion).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.HasOne(x => x.Paciente).WithMany().HasForeignKey(x => x.PacienteId);
         });
     }
 

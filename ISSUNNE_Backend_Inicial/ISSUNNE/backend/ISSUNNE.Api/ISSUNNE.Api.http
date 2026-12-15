@@ -72,3 +72,41 @@ Content-Type: application/json
   "programas": ["SALUD_FAMILIAR"],
   "sede": "CORRIENTES"
 }
+
+
+### Descargar la planilla vacía
+GET {{ISSUNNE.Api_HostAddress}}/api/planillas/vacia
+Authorization: Bearer {{token}}
+
+### Exportar una sede
+GET {{ISSUNNE.Api_HostAddress}}/api/planillas/exportar?sede=CORRIENTES
+Authorization: Bearer {{token}}
+
+### Importar: subir un archivo para revisarlo (usar datos ficticios para probar)
+POST {{ISSUNNE.Api_HostAddress}}/api/importaciones
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="sede"
+
+CORRIENTES
+--limite
+Content-Disposition: form-data; name="archivo"; filename="planilla.xlsx"
+
+< ./planilla.xlsx
+--limite--
+
+### Importar: corregir una fila
+PUT {{ISSUNNE.Api_HostAddress}}/api/importaciones/1/filas/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valores": { "dni": "30123456" },
+  "excluida": false
+}
+
+### Importar: cargar las filas aceptadas
+POST {{ISSUNNE.Api_HostAddress}}/api/importaciones/1/confirmar
+Authorization: Bearer {{token}}

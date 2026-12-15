@@ -14,4 +14,8 @@ public class PacientePrograma
     public Paciente Paciente { get; set; } = null!;
     public Programa Programa { get; set; } = null!;
     public Sede Sede { get; set; } = null!;
+    /// <summary>Solo si el programa es UPCM.</summary>
+    public RegistroUpcm? RegistroUpcm { get; set; }
+    /// <summary>Solo si el programa es Salud Familiar.</summary>
+    public RegistroSaludFamiliar? RegistroSaludFamiliar { get; set; }
 }
