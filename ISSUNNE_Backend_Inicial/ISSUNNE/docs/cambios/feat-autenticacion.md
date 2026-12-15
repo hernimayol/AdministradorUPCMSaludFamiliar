@@ -145,7 +145,7 @@ Se ejecutaron sobre una base de prueba temporal (`ISSUNNE_PRUEBA_CLAUDE`, ya eli
 
 ## Pendientes y avisos
 
-- **Conflicto esperado al unir con `fix/validaciones_pacientes`:** el único archivo en conflicto es `PacientesController.cs` (comprobado simulando el merge con `git merge-tree`). El README del backend también cambia en las dos ramas, pero Git lo une solo. Quien mergee la segunda debe conservar las validaciones del fix y también `[Authorize]`, `PacientesVisibles()` y el control 403 por programa.
+- **Unión con `fix/validaciones_pacientes` (15/12/2026):** resuelta en esta rama. El único conflicto fue `PacientesController.cs`; se conservaron las validaciones del fix y el acceso por programa. Se probaron juntas sobre una base temporal: altas, búsquedas, DNI duplicado y permisos por rol.
 - Un paciente que está solo en un programa no se puede sumar a otro desde el otro programa: el usuario no lo ve, y el alta da 409 por DNI duplicado. Hace falta un endpoint para vincular un paciente existente a otro programa (pendiente).
 - No hay renovación de token (refresh token): al vencer los 60 minutos hay que iniciar sesión de nuevo.
 - Falta que un usuario pueda cambiar su propia contraseña y que un administrador pueda restablecerla.
