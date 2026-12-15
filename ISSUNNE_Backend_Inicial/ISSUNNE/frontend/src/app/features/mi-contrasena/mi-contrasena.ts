@@ -7,6 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -16,7 +17,7 @@ import { mensajeDeError } from '../../shared/errores';
 /** Cada usuario cambia su propia contraseña, sin importar el rol. */
 @Component({
   selector: 'app-mi-contrasena',
-  imports: [ClaveNueva, ReactiveFormsModule],
+  imports: [ClaveNueva, ReactiveFormsModule, RouterLink],
   templateUrl: './mi-contrasena.html',
 })
 export class MiContrasena {
