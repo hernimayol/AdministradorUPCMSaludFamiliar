@@ -8,7 +8,7 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../core/auth/auth.interceptor';
 import { Rol, Sesion } from '../../core/auth/auth.models';
 
-function sesion(token: string, rol: Rol = 'UPCM', provisoria = false): Sesion {
+function sesion(token: string, rol: Rol = 'CORRIENTES', provisoria = false): Sesion {
   return {
     token,
     expira: new Date(Date.now() + 3_600_000).toISOString(),
@@ -58,15 +58,15 @@ describe('Mi contraseña', () => {
 
   beforeEach(() => sessionStorage.clear());
 
-  it.each<Rol>(['ADMINISTRADOR', 'SALUD_FAMILIAR', 'UPCM'])('%s puede abrirla', async (rol) => {
+  it.each<Rol>(['ADMINISTRADOR', 'CHACO', 'CORRIENTES'])('%s puede abrirla', async (rol) => {
     await abrir(rol);
     expect(url()).toBe('/mi-contrasena');
   });
 
   it.each<[Rol, string]>([
-    ['UPCM', '/'],
-    ['UPCM', '/pacientes'],
-    ['UPCM', '/pacientes/5'],
+    ['CORRIENTES', '/'],
+    ['CORRIENTES', '/pacientes'],
+    ['CORRIENTES', '/pacientes/5'],
     ['ADMINISTRADOR', '/usuarios/nuevo'],
   ])('con la contraseña provisoria, %s abre %s y termina acá', async (rol, ruta) => {
     await abrir(rol, true, ruta);
@@ -76,7 +76,7 @@ describe('Mi contraseña', () => {
   });
 
   it('al cambiar la provisoria se habilita el resto', async () => {
-    await abrir('UPCM', true);
+    await abrir('CORRIENTES', true);
     await enviar('Provisoria-1', 'Nueva-Clave-2', 'Nueva-Clave-2');
     http.expectOne('/api/auth/password').flush(sesion('nuevo'));
     await harness.fixture.whenStable();

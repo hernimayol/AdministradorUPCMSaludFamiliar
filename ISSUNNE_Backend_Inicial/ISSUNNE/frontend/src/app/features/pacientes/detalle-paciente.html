@@ -3,8 +3,8 @@
 @if (error(); as mensaje) {
   <div class="alert alert-danger mt-3" role="alert">{{ mensaje }}</div>
 } @else if (paciente(); as p) {
-  @if (recienCreado) {
-    <div class="alert alert-success mt-3" role="status">El paciente se registró correctamente.</div>
+  @if (aviso) {
+    <div class="alert alert-success mt-3" role="status">{{ aviso }}</div>
   }
   <h1 class="mt-2 mb-4">{{ nombreCompleto(p) }}</h1>
 
@@ -40,11 +40,14 @@
       <div class="card mb-4">
         <h2 id="titulo-programas" class="card-header h6 mb-0">Programas</h2>
         <ul class="list-group list-group-flush">
-          @for (programa of p.programas; track programa.codigo) {
+          @for (programa of p.programas; track programa.sede + programa.codigo) {
             <li class="list-group-item d-flex justify-content-between align-items-center">
               <div>
                 {{ programa.nombre }}
-                <div class="small text-muted">Ingreso: {{ programa.fechaIngreso | fecha }}</div>
+                <div class="small text-muted">
+                  Sede {{ nombresSede[programa.sede] }} · Ingreso:
+                  {{ programa.fechaIngreso | fecha }}
+                </div>
               </div>
               <span
                 class="badge"
