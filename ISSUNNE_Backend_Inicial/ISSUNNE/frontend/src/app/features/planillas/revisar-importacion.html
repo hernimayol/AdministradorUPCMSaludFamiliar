@@ -1,0 +1,310 @@
+<a class="d-inline-block mt-4" routerLink="/planillas">← Volver a importar y exportar</a>
+
+@if (errorDeCarga(); as mensaje) {
+  <div class="alert alert-danger mt-3" role="alert">{{ mensaje }}</div>
+} @else if (importacion(); as i) {
+  <h1 class="h2 mt-2 mb-1 text-break">{{ i.resumen.nombreArchivo }}</h1>
+  <p class="text-muted">
+    Sede {{ nombresSede[i.resumen.sede] }} · {{ nombresEstado[i.resumen.estado] }}
+  </p>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <p class="mb-2">
+        {{ pendiente() ? 'Listas para cargar:' : 'Filas cargadas:' }}
+        <strong>{{ i.resumen.filasAceptadas }} de {{ i.resumen.totalFilas }}</strong
+        >.
+        @if (i.resumen.filasObservadas > 0) {
+          Con problemas: <strong>{{ i.resumen.filasObservadas }}</strong>.
+        }
+      </p>
+      <div class="mb-3">
+        @for (a of acciones(); track a.accion) {
+          <span class="badge bg-light text-dark border me-1"
+            >{{ nombresAccion[a.accion] }}: {{ a.cantidad }}</span
+          >
+        }
+      </div>
+
+      @if (i.hojasIgnoradas.length > 0) {
+        <p class="small text-muted mb-1">
+          Hojas que no se importan, porque no tienen las columnas esperadas:
+          @for (h of i.hojasIgnoradas; track h.nombre) {
+            {{ h.nombre }}{{ $last ? '.' : ', ' }}
+          }
+        </p>
+      }
+      @for (h of i.hojas; track h.nombre) {
+        @if (h.columnasIgnoradas.length > 0) {
+          <p class="small text-muted mb-1">
+            Columnas de {{ h.nombre }} que el sistema no conoce y no se cargan:
+            {{ h.columnasIgnoradas.join(', ') }}.
+          </p>
+        }
+      }
+
+      @if (pendiente()) {
+        @if (pregunta() === 'confirmar') {
+          <div class="alert alert-warning mt-3 mb-0">
+            <p>
+              ¿Cargar {{ i.resumen.filasAceptadas }}
+              {{ i.resumen.filasAceptadas === 1 ? 'fila' : 'filas' }} en la sede
+              {{ nombresSede[i.resumen.sede] }}? No se puede deshacer.
+            </p>
+            @if (i.resumen.filasObservadas > 0) {
+              <p>
+                Las filas con problemas no se cargan. Después vas a poder corregirlas en el Excel y
+                subirlo de nuevo: lo que ya está cargado no se duplica.
+              </p>
+            }
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="guardando()"
+                (click)="confirmar(i.resumen.importacionId)"
+              >
+                {{ guardando() ? 'Cargando…' : 'Sí, cargar' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                [disabled]="guardando()"
+                (click)="preguntar(null)"
+              >
+                Seguir revisando
+              </button>
+            </div>
+          </div>
+        } @else if (pregunta() === 'cancelar') {
+          <div class="alert alert-warning mt-3 mb-0">
+            <p>
+              ¿Cancelar esta importación? No se carga ningún paciente y se pierden las correcciones
+              que hiciste.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-danger"
+                [disabled]="guardando()"
+                (click)="cancelar(i.resumen.importacionId)"
+              >
+                Sí, cancelar la importación
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                [disabled]="guardando()"
+                (click)="preguntar(null)"
+              >
+                Seguir revisando
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="guardando() || i.resumen.filasAceptadas === 0"
+              (click)="preguntar('confirmar')"
+            >
+              Cargar las filas listas
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-danger"
+              [disabled]="guardando()"
+              (click)="preguntar('cancelar')"
+            >
+              Cancelar importación
+            </button>
+          </div>
+        }
+      }
+      <!-- Con una fila abierta, el error se muestra en su formulario. -->
+      @if (abierta() === null && error()) {
+        <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() }}</div>
+      }
+    </div>
+  </div>
+
+  <div role="status">
+    @if (aviso(); as mensaje) {
+      <div class="alert alert-success">{{ mensaje }}</div>
+    }
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Qué filas mostrar">
+    @for (f of filtros(); track f.filtro) {
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class]="filtro() === f.filtro ? 'btn-secondary' : 'btn-outline-secondary'"
+        [attr.aria-pressed]="filtro() === f.filtro"
+        (click)="elegirFiltro(f.filtro)"
+      >
+        {{ f.texto }} ({{ f.cantidad }})
+      </button>
+    }
+  </div>
+
+  <ul class="list-group mb-3">
+    @for (fila of visibles(); track fila.filaId) {
+      <li class="list-group-item py-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <div class="fw-bold text-break">
+              @if (fila.pacienteId) {
+                <a [routerLink]="['/pacientes', fila.pacienteId]">{{ personaDe(fila) }}</a>
+              } @else {
+                {{ personaDe(fila) }}
+              }
+            </div>
+            <div class="small text-muted">
+              {{ fila.hoja }}, fila {{ fila.numero }}
+              @if (fila.valores['dni']) {
+                · DNI {{ fila.valores['dni'] }}
+              }
+              @if (fila.valores['id']) {
+                · ID {{ fila.valores['id'] }}
+              }
+              @if (fila.valores['fecha']) {
+                · {{ mostrarValor(fila.valores['fecha']) }}
+              }
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-start gap-2">
+            @switch (fila.estado) {
+              @case ('ACEPTADA') {
+                <span class="badge bg-success">{{
+                  fila.accion ? nombresAccion[fila.accion] : 'Lista'
+                }}</span>
+              }
+              @case ('OBSERVADA') {
+                <span class="badge bg-danger">{{
+                  pendiente() ? 'Con problemas' : 'No se cargó'
+                }}</span>
+              }
+              @case ('RECHAZADA') {
+                <span class="badge bg-secondary">Excluida</span>
+              }
+            }
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              [attr.aria-expanded]="abierta() === fila.filaId"
+              [attr.aria-label]="
+                (pendiente() ? 'Corregir ' : 'Ver datos de ') + fila.hoja + ', fila ' + fila.numero
+              "
+              [disabled]="guardando()"
+              (click)="alternar(fila)"
+            >
+              {{ pendiente() ? 'Corregir' : 'Ver datos' }}
+            </button>
+            @if (pendiente()) {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [attr.aria-label]="
+                  (fila.estado === 'RECHAZADA' ? 'Incluir ' : 'Excluir ') +
+                  fila.hoja +
+                  ', fila ' +
+                  fila.numero
+                "
+                [disabled]="guardando()"
+                (click)="excluir(fila, fila.estado !== 'RECHAZADA')"
+              >
+                {{ fila.estado === 'RECHAZADA' ? 'Incluir' : 'Excluir' }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (fila.mensajes.length > 0) {
+          <ul class="list-unstyled small mb-0 mt-2">
+            @for (m of fila.mensajes; track $index) {
+              <li [class]="m.error ? 'text-danger' : 'text-muted'">
+                <strong>{{ m.error ? 'Problema:' : 'Aviso:' }}</strong> {{ m.texto }}
+              </li>
+            }
+          </ul>
+        }
+
+        @if (abierta() === fila.filaId) {
+          @if (pendiente()) {
+            <form
+              class="border-top mt-3 pt-3"
+              [formGroup]="form"
+              (ngSubmit)="guardar(fila)"
+              novalidate
+            >
+              <div class="row g-3">
+                @for (c of columnas(fila); track c.clave) {
+                  <div class="col-md-6 col-xl-4">
+                    <label class="form-label small mb-1" [attr.for]="'col-' + c.clave">
+                      {{ c.titulo }}
+                      @if (fila.corregidas.includes(c.clave)) {
+                        <span class="badge bg-info text-dark">Corregido</span>
+                      }
+                    </label>
+                    <input
+                      class="form-control form-control-sm"
+                      autocomplete="off"
+                      [id]="'col-' + c.clave"
+                      [formControlName]="c.clave"
+                      [attr.list]="c.opciones.length ? 'opciones-' + c.clave : null"
+                      [class.is-invalid]="conError(fila, c)"
+                      [attr.aria-invalid]="conError(fila, c)"
+                    />
+                    @if (c.opciones.length) {
+                      <datalist [id]="'opciones-' + c.clave">
+                        @for (opcion of c.opciones; track opcion) {
+                          <option [value]="opcion"></option>
+                        }
+                      </datalist>
+                    }
+                  </div>
+                }
+              </div>
+              @if (error(); as mensaje) {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">{{ mensaje }}</div>
+              }
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="guardando()">
+                  {{ guardando() ? 'Guardando…' : 'Guardar corrección' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  [disabled]="guardando()"
+                  (click)="cerrar()"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <dl class="row small border-top mt-3 pt-3 mb-0">
+              @for (c of columnas(fila); track c.clave) {
+                @if (fila.valores[c.clave]) {
+                  <dt class="col-sm-5 col-xl-3">{{ c.titulo }}</dt>
+                  <dd class="col-sm-7 col-xl-9 text-break">
+                    {{ mostrarValor(fila.valores[c.clave]) }}
+                  </dd>
+                }
+              }
+            </dl>
+          }
+        }
+      </li>
+    }
+  </ul>
+  @if (filas().length > visibles().length) {
+    <button type="button" class="btn btn-outline-primary mb-4" (click)="mostrarMas()">
+      Mostrar más ({{ filas().length - visibles().length }} restantes)
+    </button>
+  }
+} @else {
+  <p class="text-muted mt-3" role="status">Cargando…</p>
+}
