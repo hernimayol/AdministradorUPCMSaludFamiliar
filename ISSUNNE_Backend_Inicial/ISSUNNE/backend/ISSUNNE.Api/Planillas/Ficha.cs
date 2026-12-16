@@ -1,0 +1,228 @@
+using ISSUNNE.Api.DTOs;
+using ISSUNNE.Api.Models;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+namespace ISSUNNE.Api.Planillas;
+
+/// <summary>
+/// La ficha de un paciente, con las mismas columnas que las planillas: una columna nueva en <see cref="Catalogo"/>
+/// aparece también acá. A diferencia de la importación, la carga a mano sí reemplaza los datos que ya había.
+/// </summary>
+public static class Ficha
+{
+    private static readonly HashSet<string> DePersona = ["dni", "nombre", "apellido", "nombreCompleto"];
+
+    private static IEnumerable<Columna> DelRegistro(Hoja hoja) => hoja.Columnas.Where(c => c.EnPlanilla
+        && (c.Destino is Destino.Registro or Destino.Factor || c.Clave == "id"));
+    private static IEnumerable<Columna> DeLaVisita => Catalogo.HojaSeguimientoUpcm.Columnas.Where(c => c.EnPlanilla
+        && c.Clave != "id" && !DePersona.Contains(c.Clave));
+
+    // ---- Lectura ----
+
+    public static ProgramaFichaResponse Leer(PacientePrograma vinculo)
+    {
+        var hoja = HojaDe(vinculo);
+        var registro = (object?)vinculo.RegistroUpcm ?? vinculo.RegistroSaludFamiliar;
+        var talla = vinculo.RegistroUpcm?.TallaInicialM;
+        var visitas = vinculo.RegistroUpcm is null ? [] : Visita.De(vinculo.RegistroUpcm);
+        var gastos = vinculo.RegistroSaludFamiliar?.Gastos.OrderBy(g => g.Fecha ?? DateTime.MaxValue).ThenBy(g => g.GastoId)
+            .Select(g => new GastoResponse(g.GastoId, g.Fecha, g.Categoria, g.Importe, g.Observaciones)).ToList() ?? [];
+
+        return new ProgramaFichaResponse(vinculo.PacienteProgramaId, vinculo.Programa.Codigo, vinculo.Programa.Nombre, vinculo.Sede.Codigo,
+            vinculo.Estado, vinculo.FechaIngreso,
+            Datos(DelRegistro(hoja), c => c.Destino == Destino.Factor ? Factor(vinculo.RegistroUpcm, c) : Exportador.Valor(vinculo, registro, null, c)),
+            Imc(vinculo.RegistroUpcm?.PesoInicialKg, talla),
+            visitas.Max(v => v.Orden) ?? 0, visitas.Count(v => !v.Cancelada), visitas.Count(v => v.Cancelada),
+            visitas.Select(v => new AtencionResponse(v.Id, v.Orden, v.Fecha, v.Cancelada,
+                Datos(DeLaVisita, c => Exportador.Valor(vinculo, registro, v, c)), Imc(v.Seguimiento?.PesoKg, talla))).ToList(),
+            gastos, gastos.Sum(g => g.Importe ?? 0));
+    }
+
+    /// <summary>Las fechas y los Sí/No salen como texto, con el mismo formato con el que se envían al guardar.</summary>
+    private static Dictionary<string, object> Datos(IEnumerable<Columna> columnas, Func<Columna, object?> leer) => columnas
+        .Select(c => (c.Clave, Valor: leer(c) switch { DateTime f => f.ToString("yyyy-MM-dd"), bool b => b ? "Sí" : "No", var otro => otro }))
+        .Where(d => d.Valor is not null).ToDictionary(d => d.Clave, d => d.Valor!);
+
+    /// <summary>Puede tener respuesta y detalle: "Sí: controlada con medicación".</summary>
+    private static string? Factor(RegistroUpcm? registro, Columna columna)
+    {
+        var factor = registro?.Factores.FirstOrDefault(f => f.CodigoFactor == columna.Propiedad);
+        var respuesta = factor?.Presente is { } presente ? (presente ? "Sí" : "No") : null;
+        return respuesta is not null && factor!.Detalle is not null ? $"{respuesta}: {factor.Detalle}" : respuesta ?? factor?.Detalle;
+    }
+
+    private static decimal? Imc(decimal? peso, decimal? talla) =>
+        peso is null || talla is null or 0 ? null : decimal.Round(peso.Value / (talla.Value * talla.Value), 1, MidpointRounding.AwayFromZero);
+
+    private static Hoja HojaDe(PacientePrograma vinculo) =>
+        vinculo.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa ? Catalogo.HojaSaludFamiliar : Catalogo.HojaRegistroUpcm;
+
+    // ---- Carga a mano. Devuelven los errores por dato: si hay alguno, no hay que guardar. ----
+
+    public static Dictionary<string, string> GuardarRegistro(IModel modelo, PacientePrograma vinculo, Dictionary<string, string?> valores)
+    {
+        var hoja = HojaDe(vinculo);
+        var (datos, errores) = Convertir(modelo, hoja, DelRegistro(hoja), valores);
+        if (errores.Count > 0) return errores;
+
+        object registro = hoja.Tipo == TipoHoja.SaludFamiliar
+            ? vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar()
+            : vinculo.RegistroUpcm ??= new RegistroUpcm();
+        foreach (var (columna, valor) in datos)
+        {
+            if (columna.Destino == Destino.Factor)
+                PonerFactor((RegistroUpcm)registro, columna, (string?)valor);
+            else if (columna.Clave == "id")
+                Poner(registro, registro is RegistroUpcm ? nameof(RegistroUpcm.IdPacienteOrigen) : nameof(RegistroSaludFamiliar.NumeroPacienteOrigen), valor);
+            else
+                Poner(registro, columna.Propiedad, valor);
+            // El detalle del paciente muestra la fecha del vínculo: tienen que coincidir.
+            if (columna.Clave is "fechaIngreso" or "fechaRegistro" && valor is DateTime fecha)
+                vinculo.FechaIngreso = fecha;
+        }
+        return errores;
+    }
+
+    /// <param name="visita">Null para cargar una nueva.</param>
+    public static (Dictionary<string, string> Errores, Visita? Visita) GuardarVisita(
+        IModel modelo, RegistroUpcm registro, Visita? visita, Dictionary<string, string?> valores)
+    {
+        var (datos, errores) = Convertir(modelo, Catalogo.HojaSeguimientoUpcm, DeLaVisita, valores);
+        if (errores.Count > 0) return (errores, null);
+
+        // Lo que no se envía queda como estaba.
+        object? Final(string clave, object? actual) =>
+            datos.Where(d => d.Columna.Clave == clave).Select(d => (object?[])[d.Valor]).FirstOrDefault() is { } enviado ? enviado[0] : actual;
+        var fecha = (DateTime?)Final("fecha", visita?.Fecha);
+        var numero = Final("numero", (decimal?)visita?.Numero) is decimal n ? (short?)n : null;
+        var cancelada = Final("cancelado", visita?.Cancelada) is true;
+        var motivo = Final("motivoAusencia", visita?.Atencion?.MotivoAusenciaCancelacion);
+        var conMediciones = DeLaVisita.Any(c => c.Destino == Destino.Seguimiento
+            && Final(c.Clave, visita?.Seguimiento?.GetType().GetProperty(c.Propiedad)!.GetValue(visita.Seguimiento)) is not null);
+
+        if (fecha is null)
+            errores["fecha"] = "Indicá la fecha.";
+        else if (Visita.De(registro).Any(v => v.Id != visita?.Id && v.Fecha == fecha && Visita.MismoNumero(v.Numero, numero)))
+            errores["fecha"] = "El paciente ya tiene una atención o un turno cancelado en esa fecha.";
+        if (cancelada && motivo is null)
+            errores["motivoAusencia"] = "Indicá el motivo de la cancelación.";
+        if (cancelada && conMediciones)
+            errores["cancelado"] = "Un turno cancelado no puede tener mediciones.";
+        // Con 0 la planilla indica un turno cancelado: al exportar e importar se contaría distinto.
+        if (!cancelada && numero == 0)
+            errores["numero"] = "El número de control 0 es para los turnos cancelados.";
+        if (errores.Count > 0) return (errores, null);
+
+        var atencion = visita?.Atencion;
+        if (atencion is null)
+            registro.Atenciones.Add(atencion = new AtencionUpcm());
+        var seguimiento = visita?.Seguimiento;
+        if (seguimiento is null && conMediciones)
+            registro.Seguimientos.Add(seguimiento = new SeguimientoUpcm());
+
+        // Antes de tocar nada: los dos textos se muestran juntos, y solo se reescriben si cambiaron.
+        foreach (var (clave, enAtencion, enSeguimiento) in (ReadOnlySpan<(string, string, string)>)[
+                     ("derivaciones", nameof(AtencionUpcm.DerivacionesOtorgadas), nameof(SeguimientoUpcm.Derivaciones)),
+                     ("observaciones", nameof(AtencionUpcm.Observaciones), nameof(SeguimientoUpcm.Observaciones))])
+        {
+            var actual = visita is null ? null : Exportador.Valor(null!, registro, visita, Catalogo.HojaSeguimientoUpcm.PorClave(clave)!);
+            var nuevo = Final(clave, actual);
+            if (Equals(nuevo, actual)) continue;
+            Poner(atencion, enAtencion, nuevo);
+            if (seguimiento is not null) Poner(seguimiento, enSeguimiento, null);
+        }
+
+        atencion.FechaAtencion = fecha;
+        atencion.NumeroAtencion = numero;
+        atencion.TurnoCancelado = cancelada;
+        if (seguimiento is not null)
+        {
+            seguimiento.FechaControl = fecha;
+            seguimiento.NumeroControl = numero;
+        }
+        foreach (var (columna, valor) in datos)
+            if (columna.Destino == Destino.Atencion)
+                Poner(atencion, columna.Propiedad, valor);
+            else if (columna.Destino == Destino.Seguimiento && seguimiento is not null)
+                Poner(seguimiento, columna.Propiedad, valor);
+        return (errores, new Visita(atencion, seguimiento));
+    }
+
+    private static (List<(Columna Columna, object? Valor)> Datos, Dictionary<string, string> Errores) Convertir(
+        IModel modelo, Hoja hoja, IEnumerable<Columna> permitidas, Dictionary<string, string?> valores)
+    {
+        var columnas = permitidas.ToDictionary(c => c.Clave);
+        var datos = new List<(Columna, object?)>();
+        var errores = new Dictionary<string, string>();
+        foreach (var (clave, escrito) in valores)
+        {
+            if (!columnas.TryGetValue(clave, out var columna))
+            {
+                errores[clave] = "Ese dato no existe en la ficha.";
+                continue;
+            }
+            // En los textos se respetan los renglones.
+            var texto = Valores.Limpiar(escrito) is null ? null : columna.Tipo == TipoDato.Texto ? escrito!.Trim() : Valores.Limpiar(escrito);
+            if (texto is null)
+            {
+                datos.Add((columna, null));
+                continue;
+            }
+            var (valor, error) = Conversor.Convertir(modelo, hoja, columna, texto);
+            if (error is not null)
+                errores[clave] = $"{columna.Titulo}: {error}.";
+            else
+                datos.Add((columna, columna.Destino == Destino.Factor ? texto : valor)); // el factor se separa al guardarlo
+        }
+        return (datos, errores);
+    }
+
+    private static void PonerFactor(RegistroUpcm registro, Columna columna, string? texto)
+    {
+        var factor = registro.Factores.FirstOrDefault(f => f.CodigoFactor == columna.Propiedad);
+        if (factor is null)
+        {
+            if (texto is null) return;
+            registro.Factores.Add(factor = new FactorRiesgoUpcm { CodigoFactor = columna.Propiedad });
+        }
+        bool? presente = null;
+        if (texto is not null && columna.Tipo == TipoDato.Factor)
+        {
+            var partes = texto.Split(':', 2);
+            presente = Valores.SiNo(partes[0]).Valor;
+            if (presente is not null)
+                texto = partes.Length == 2 ? Valores.Limpiar(partes[1]) : null;
+        }
+        factor.Presente = presente;
+        factor.Detalle = texto;
+    }
+
+    private static void Poner(object entidad, string propiedad, object? valor)
+    {
+        var info = entidad.GetType().GetProperty(propiedad)!;
+        info.SetValue(entidad, valor is null ? null : Convert.ChangeType(valor, Nullable.GetUnderlyingType(info.PropertyType) ?? info.PropertyType));
+    }
+
+    // ---- Columnas, para armar los formularios ----
+
+    public static ColumnasFichaResponse Columnas() => new(
+        Describir(DelRegistro(Catalogo.HojaRegistroUpcm)), Describir(DeLaVisita), Describir(DelRegistro(Catalogo.HojaSaludFamiliar)),
+        Describir(Catalogo.HojaSaludFamiliar.Columnas.Where(c => c.Destino == Destino.Gasto)));
+
+    public static bool EsCategoriaDeGasto(string codigo) =>
+        Catalogo.HojaSaludFamiliar.Columnas.Any(c => c.Destino == Destino.Gasto && c.Propiedad == codigo);
+
+    private static List<ColumnaFichaResponse> Describir(IEnumerable<Columna> columnas) => columnas.Select(c =>
+    {
+        var numero = c.Tipo is TipoDato.Entero or TipoDato.Decimal or TipoDato.Importe;
+        return new ColumnaFichaResponse(c.Clave, c.Titulo, c.Destino switch
+            {
+                Destino.Factor => "FACTOR",
+                Destino.Seguimiento => "MEDICION",
+                Destino.Gasto => "GASTO",
+                Destino.Registro => "REGISTRO",
+                _ => c.Clave == "id" ? "REGISTRO" : "ASISTENCIA"
+            }, c.Tipo.ToString().ToUpperInvariant(), c.Opciones, numero ? c.Minimo : null, numero ? c.Maximo : null, c.Futura,
+            c.Destino == Destino.Gasto ? c.Propiedad : null);
+    }).ToList();
+}

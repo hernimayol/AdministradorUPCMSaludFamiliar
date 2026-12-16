@@ -22,7 +22,7 @@ public static class Catalogo
     private static readonly Columna NombreCompleto = new("nombreCompleto", "Nombre completo", TipoDato.Texto) { EnPlanilla = false };
     private static readonly Columna Nacimiento = new("fechaNacimiento", "Fecha de nacimiento", TipoDato.Fecha, Destino.Paciente, nameof(Paciente.FechaNacimiento))
         { Alias = ["fecha_nacimiento"] };
-    private static readonly Columna Sexo = new("sexo", "Sexo", TipoDato.Texto, Destino.Paciente, nameof(Paciente.Sexo)) { Opciones = ["F", "M", "Otro"] };
+    private static readonly Columna Sexo = new("sexo", "Sexo", TipoDato.Texto, Destino.Paciente, nameof(Paciente.Sexo)) { Opciones = ["Femenino", "Masculino", "X"] };
     private static readonly Columna Telefono = new("telefono", "Teléfono", TipoDato.Texto, Destino.Paciente, nameof(Paciente.Telefono))
         { Alias = ["Contacto", "Nro de contacto"] };
 
@@ -64,6 +64,7 @@ public static class Catalogo
         new("otrosFactores", "Factores_de_riesgo", TipoDato.Texto, Destino.Factor, FactorRiesgoUpcm.Otros) { EnPlanilla = false },
         new("fecha", "Fecha", TipoDato.Fecha) { Alias = ["fecha_registro", "Fecha control"] },
         new("numero", "N° de control", TipoDato.Entero) { Alias = ["Cant_Consultas_cardiometabolicas", "N° control"] },
+        new("cancelado", "¿Turno cancelado?", TipoDato.SiNo) { Opciones = SiNo },
         Atencion("circuito", "¿Circuito completo?", nameof(AtencionUpcm.CircuitoCompleto), ["Sí", "No", "Pendiente"]),
         Atencion("mismoDia", "¿Realizó el circuito el mismo día?", nameof(AtencionUpcm.RealizoCircuitoMismoDia),
             ["Sí", "No", "Pendiente", "Solo Nutrición", "Solo Psicología"]),
