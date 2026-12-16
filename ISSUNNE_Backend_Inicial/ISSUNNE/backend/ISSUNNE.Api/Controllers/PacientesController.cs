@@ -2,6 +2,7 @@ using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Models;
+using ISSUNNE.Api.Planillas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -116,7 +117,7 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             Nombre = request.Nombre.Trim(),
             Apellido = string.IsNullOrWhiteSpace(request.Apellido) ? null : request.Apellido.Trim(),
             FechaNacimiento = request.FechaNacimiento?.Date,
-            Sexo = request.Sexo,
+            Sexo = string.IsNullOrWhiteSpace(request.Sexo) ? null : Valores.Sexo(request.Sexo.Trim()),
             Telefono = request.Telefono,
             Email = request.Email,
             ObservacionesIdentidad = request.ObservacionesIdentidad,

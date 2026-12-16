@@ -9,6 +9,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - Columna para el cambio de contraseña obligatorio, ejecutando `database/scripts/003_ISSUNNE_CambioPassword.sql` (después del 002)
 - Sedes Corrientes y Chaco, ejecutando `database/scripts/004_ISSUNNE_Sedes.sql` (después del 003)
 - Importación de planillas, ejecutando `database/scripts/005_ISSUNNE_Importacion.sql` (después del 004)
+- Ficha del paciente, ejecutando `database/scripts/006_ISSUNNE_Ficha.sql` (después del 005)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -50,8 +51,10 @@ Desde esta carpeta:
 
 ```powershell
 dotnet restore
-dotnet run --urls http://localhost:5080
+dotnet run
 ```
+
+El puerto (5080) y el entorno Development están en `Properties/launchSettings.json`.
 
 Abrir `http://localhost:5080/swagger` en entorno Development. Estado: `http://localhost:5080/api/health`.
 
@@ -97,6 +100,11 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `POST /api/importaciones/{id}/confirmar` / `/cancelar` | cualquiera | Carga las filas aceptadas, o descarta todo |
 | `GET /api/planillas/vacia` | cualquiera | Planilla vacía para completar |
 | `GET /api/planillas/exportar?sede=` | cualquiera | Datos de una sede en el mismo formato |
+| `GET /api/planillas/columnas` | cualquiera | Qué datos tiene la ficha, para armar los formularios |
+| `GET /api/pacientes/{id}/ficha` | cualquiera | Ficha completa, en las sedes del usuario |
+| `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
+| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
+| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
@@ -151,4 +159,10 @@ se genera la planilla vacía. Para agregar una columna se suma ahí, y antes en 
 La revisión y la confirmación usan el mismo código (`Planillas/Importador.cs`): la primera descarta el resultado y la
 segunda lo guarda. Las reglas están explicadas en `docs/cambios/feat-importar_exportar_backend.md`.
 
-Las atenciones y los seguimientos por ahora solo se cargan importando. No exponer la API en redes ni cargar datos reales hasta completar esas protecciones, usar HTTPS y validar el entorno.
+## Ficha del paciente
+
+Usa las mismas columnas que las planillas. Los datos se envían como texto, igual que en la importación:
+`{ "valores": { "peso": "82,5", "hta": "Sí" } }`. Lo que no se envía queda igual y lo vacío se borra. Si hay errores,
+la API responde 400 con `errores`, uno por dato. Las reglas están en `docs/cambios/feat-ficha_paciente_backend.md`.
+
+No exponer la API en redes ni cargar datos reales hasta tener HTTPS y copias de seguridad.

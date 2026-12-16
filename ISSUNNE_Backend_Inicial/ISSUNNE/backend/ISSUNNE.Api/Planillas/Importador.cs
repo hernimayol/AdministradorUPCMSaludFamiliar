@@ -22,9 +22,6 @@ public sealed class Importador(IssunneDbContext db)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    /// <summary>Un texto que vino en lugar de un Sí/No o de un importe.</summary>
-    private sealed record Nota(string Texto);
-
     private sealed record Identidad(string? Dni, string? Id, string? Nombre, string? Apellido)
     {
         public string? Completo => Nombre is null ? null : $"{Nombre} {Apellido}".Trim();
@@ -117,12 +114,20 @@ public sealed class Importador(IssunneDbContext db)
         {
             foreach (var grupo in grupos.Where(g => g.Any(f => !Valores.MismoNombre(f.Persona.Completo!, g.First().Persona.Completo!))))
             {
-                var donde = string.Join(", ", grupo.Take(5).Select(f => $"{f.Fila.Hoja} {f.Fila.NumeroFilaOrigen}"));
+                // Las filas de la misma persona van juntas: que se repita porque volvió es normal, el error es que haya otra.
+                var distintas = new List<List<(FilaImportacion Fila, Hoja, Identidad Persona)>>();
+                foreach (var f in grupo)
+                    if (distintas.FirstOrDefault(p => Valores.MismoNombre(p[0].Persona.Completo!, f.Persona.Completo!)) is { } misma)
+                        misma.Add(f);
+                    else
+                        distintas.Add([f]);
+                var donde = string.Join("; ", distintas.Take(4).Select((p, i) =>
+                    $"persona {i + 1}: {string.Join(", ", p.Take(5).Select(f => $"{f.Fila.Hoja} fila {f.Fila.NumeroFilaOrigen}"))}"));
                 foreach (var (fila, _, _) in grupo)
                 {
                     if (!resultado.TryGetValue(fila, out var mensajes))
                         resultado[fila] = mensajes = [];
-                    mensajes.Add(new Mensaje(columna, $"{dato} se repite con nombres distintos (filas: {donde}).", true));
+                    mensajes.Add(new Mensaje(columna, $"{dato} lo tienen {distintas.Count} personas distintas ({donde}). Corregilo en la que esté mal.", true));
                 }
             }
         }
@@ -147,6 +152,8 @@ public sealed class Importador(IssunneDbContext db)
             mensajes.Add(new Mensaje("dni", $"DNI: {errorDni}.", true));
         if (hoja.Tipo == TipoHoja.SeguimientoUpcm && Texto(valores, "fecha") is null)
             mensajes.Add(new Mensaje("fecha", "Falta la fecha de la visita.", true));
+        if (datos.GetValueOrDefault("cancelado") is true && Columnas(hoja, Destino.Seguimiento, datos).Any())
+            mensajes.Add(new Mensaje("cancelado", "Un turno cancelado no puede tener mediciones.", true));
 
         var paciente = Buscar(persona, hoja, programaId, mensajes);
         if (mensajes.Any(m => m.Error))
@@ -280,7 +287,7 @@ public sealed class Importador(IssunneDbContext db)
         var asistencia = Columnas(hoja, Destino.Atencion, datos).ToList();
         if (mediciones.Count > 0)
         {
-            var seguimiento = registro.Seguimientos.FirstOrDefault(s => s.FechaControl == fecha && MismoNumero(s.NumeroControl));
+            var seguimiento = registro.Seguimientos.FirstOrDefault(s => s.FechaControl == fecha && Visita.MismoNumero(numero, s.NumeroControl));
             if (seguimiento is null)
             {
                 seguimiento = new SeguimientoUpcm { FechaControl = fecha, NumeroControl = numero, FuenteHoja = Fuente(), FilaOrigen = fila.NumeroFilaOrigen };
@@ -292,15 +299,22 @@ public sealed class Importador(IssunneDbContext db)
             cambios |= PonerTexto(seguimiento, nameof(SeguimientoUpcm.Derivaciones), "derivaciones");
             cambios |= PonerTexto(seguimiento, nameof(SeguimientoUpcm.Observaciones), "observaciones");
         }
+        // Las planillas actuales no tienen una columna para esto: un turno cancelado lleva 0 en el número de control.
+        var cancelado = datos.GetValueOrDefault("cancelado") as bool?
+            ?? (mediciones.Count == 0 && (numero == 0 || (numero is null && datos.ContainsKey("motivoAusencia"))));
         if (asistencia.Count > 0 || mediciones.Count == 0)
         {
-            var atencion = registro.Atenciones.FirstOrDefault(a => a.FechaAtencion == fecha && MismoNumero(a.NumeroAtencion));
+            var atencion = registro.Atenciones.FirstOrDefault(a => a.FechaAtencion == fecha && Visita.MismoNumero(numero, a.NumeroAtencion));
             if (atencion is null)
             {
-                atencion = new AtencionUpcm { FechaAtencion = fecha, NumeroAtencion = numero, FuenteHoja = Fuente(), FilaOrigen = fila.NumeroFilaOrigen };
+                atencion = new AtencionUpcm { FechaAtencion = fecha, NumeroAtencion = numero, TurnoCancelado = cancelado, FuenteHoja = Fuente(), FilaOrigen = fila.NumeroFilaOrigen };
                 registro.Atenciones.Add(atencion);
                 cambios = true;
             }
+            else if (atencion.TurnoCancelado != cancelado)
+                mensajes.Add(new Mensaje("cancelado", atencion.TurnoCancelado
+                    ? "Ese día ya figura como turno cancelado, y se conserva así."
+                    : "Ese día ya figura como una atención, y se conserva así.", false));
             foreach (var columna in asistencia)
                 cambios |= Poner(atencion, columna.Propiedad, datos[columna.Clave], columna, mensajes);
             cambios |= PonerTexto(atencion, nameof(AtencionUpcm.DerivacionesOtorgadas), "derivaciones");
@@ -308,7 +322,6 @@ public sealed class Importador(IssunneDbContext db)
         }
         return cambios;
 
-        bool MismoNumero(short? otro) => numero is null || otro is null || numero == otro;
         string Fuente() => fila.Hoja.Length > 80 ? fila.Hoja[..80] : fila.Hoja;
         bool PonerTexto(object visita, string propiedad, string clave) =>
             datos.TryGetValue(clave, out var texto) && Poner(visita, propiedad, texto, hoja.PorClave(clave)!, mensajes);
@@ -352,16 +365,26 @@ public sealed class Importador(IssunneDbContext db)
 
         foreach (var columna in Columnas(hoja, Destino.Gasto, datos))
         {
-            // Los importados no tienen fecha. Los que se carguen de a uno con fecha son otros gastos.
-            var gasto = registro.Gastos.FirstOrDefault(g => g.Categoria == columna.Propiedad && g.Fecha is null);
-            if (gasto is null)
+            // La planilla tiene un solo importe por estudio, y a mano se pueden cargar varios: se compara con el total.
+            // Nunca se suma otro gasto si ya hay alguno, para no contarlo dos veces.
+            var cargados = registro.Gastos.Where(g => g.Categoria == columna.Propiedad).ToList();
+            var valor = datos[columna.Clave];
+            if (cargados.Count == 0)
             {
-                registro.Gastos.Add(gasto = new GastoSaludFamiliar { Categoria = columna.Propiedad });
+                registro.Gastos.Add(new GastoSaludFamiliar
+                {
+                    Categoria = columna.Propiedad, Importe = valor as decimal?, Observaciones = (valor as Nota)?.Texto
+                });
                 cambios = true;
             }
-            cambios |= datos[columna.Clave] is Nota nota
-                ? Poner(gasto, nameof(GastoSaludFamiliar.Observaciones), nota.Texto, columna, mensajes)
-                : Poner(gasto, nameof(GastoSaludFamiliar.Importe), datos[columna.Clave], columna, mensajes);
+            else if (valor is decimal importe && cargados.Sum(g => g.Importe ?? 0) != importe)
+            {
+                // Estaba "en proceso" y ahora se conoce el importe.
+                if (cargados is [{ Importe: null } pendiente])
+                    cambios |= Poner(pendiente, nameof(GastoSaludFamiliar.Importe), importe, columna, mensajes);
+                else
+                    mensajes.Add(new Mensaje(columna.Clave, $"{columna.Titulo}: ya había otro importe cargado, y se conserva.", false));
+            }
         }
         return cambios;
     }
@@ -374,17 +397,7 @@ public sealed class Importador(IssunneDbContext db)
         {
             if (columna.Clave == "dni" || Texto(valores, columna.Clave) is not { } texto)
                 continue;
-            (object? valor, string? error) = columna.Tipo switch
-            {
-                TipoDato.Fecha => Par(Valores.Fecha(texto, columna.Futura)),
-                TipoDato.SiNo => Par(Valores.SiNo(texto)),
-                TipoDato.Entero or TipoDato.Decimal => Par(Valores.Numero(texto, columna)),
-                TipoDato.Respuesta => (Valores.Respuesta(texto), null),
-                TipoDato.Factor => Valores.SiNo(texto).Valor is { } presente ? (presente, null) : (new Nota(texto), null),
-                // "En proceso" se guarda como observación. Si tiene números, puede ser un importe mal escrito.
-                TipoDato.Importe => texto.Any(char.IsDigit) ? Par(Valores.Numero(texto, columna)) : (new Nota(texto), null),
-                _ => (columna.Clave == "sexo" ? Valores.Sexo(texto) : texto, (string?)null)
-            };
+            var (valor, error) = Conversor.Convertir(db.Model, hoja, columna, texto);
 
             // "3 veces por semana" no son minutos, pero el dato sirve: va a las observaciones.
             if (columna.Clave == "actividad" && error is not null)
@@ -398,8 +411,6 @@ public sealed class Importador(IssunneDbContext db)
             if (columna.Clave == "observaciones" && datos.ContainsKey("observaciones"))
                 continue;
 
-            if (error is null && (valor as string ?? (valor as Nota)?.Texto) is { } largo && largo.Length > Maximo(hoja, columna))
-                error = $"tiene más de {Maximo(hoja, columna)} letras";
             if (error is not null)
                 mensajes.Add(new Mensaje(columna.Clave, $"{columna.Titulo}: {error}.", true));
             else
@@ -411,29 +422,6 @@ public sealed class Importador(IssunneDbContext db)
                     : $"{columna.Titulo}: no es Sí ni No. Se guarda el texto como detalle.", false));
         }
         return datos;
-
-        static (object?, string?) Par<T>((T? Valor, string? Error) resultado) where T : struct => (resultado.Valor, resultado.Error);
-    }
-
-    private int Maximo(Hoja hoja, Columna columna)
-    {
-        var (tipo, propiedad) = columna.Destino switch
-        {
-            Destino.Paciente => (typeof(Paciente), columna.Propiedad),
-            Destino.Registro => (hoja.Tipo == TipoHoja.SaludFamiliar ? typeof(RegistroSaludFamiliar) : typeof(RegistroUpcm), columna.Propiedad),
-            Destino.Factor => (typeof(FactorRiesgoUpcm), nameof(FactorRiesgoUpcm.Detalle)),
-            Destino.Atencion => (typeof(AtencionUpcm), columna.Propiedad),
-            Destino.Seguimiento => (typeof(SeguimientoUpcm), columna.Propiedad),
-            Destino.Gasto => (typeof(GastoSaludFamiliar), nameof(GastoSaludFamiliar.Observaciones)),
-            _ => columna.Clave switch
-            {
-                "nombre" or "apellido" or "nombreCompleto" => (typeof(Paciente), nameof(Paciente.Nombre)),
-                "id" => (typeof(RegistroUpcm), nameof(RegistroUpcm.IdPacienteOrigen)),
-                "derivaciones" => (typeof(AtencionUpcm), nameof(AtencionUpcm.DerivacionesOtorgadas)),
-                _ => (typeof(AtencionUpcm), nameof(AtencionUpcm.Observaciones))
-            }
-        };
-        return db.Model.FindEntityType(tipo)!.FindProperty(propiedad)!.GetMaxLength() ?? 10_000;
     }
 
     /// <summary>Completa el dato si falta. Si ya había otro, lo conserva y avisa. Devuelve si hubo un cambio.</summary>

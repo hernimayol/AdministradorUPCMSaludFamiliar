@@ -39,8 +39,9 @@ public static partial class Valores
 
     public static string Sexo(string texto) => Catalogo.Normalizar(texto) switch
     {
-        "f" or "femenino" or "mujer" => "F",
-        "m" or "masculino" or "varon" or "hombre" => "M",
+        "f" or "femenino" or "mujer" => "Femenino",
+        "m" or "masculino" or "varon" or "hombre" => "Masculino",
+        "x" or "otro" or "otra" or "nobinario" => "X",
         _ => texto
     };
 

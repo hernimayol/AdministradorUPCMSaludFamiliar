@@ -38,12 +38,12 @@ public static class Exportador
     {
         using var libro = new XLWorkbook();
         var upcm = vinculos.Where(v => v.Programa.Codigo == Catalogo.HojaRegistroUpcm.Programa).ToList();
-        Escribir(Catalogo.HojaRegistroUpcm, upcm, (v, c) => Valor(v, v.RegistroUpcm, null, null, c));
-        Escribir(Catalogo.HojaSeguimientoUpcm, upcm.Where(v => v.RegistroUpcm is not null).SelectMany(v => Visitas(v.RegistroUpcm!)
-                .Select(visita => (Vinculo: v, visita.Atencion, visita.Seguimiento))).ToList(),
-            (f, c) => Valor(f.Vinculo, f.Vinculo.RegistroUpcm, f.Atencion, f.Seguimiento, c));
+        Escribir(Catalogo.HojaRegistroUpcm, upcm, (v, c) => Valor(v, v.RegistroUpcm, null, c));
+        Escribir(Catalogo.HojaSeguimientoUpcm, upcm.Where(v => v.RegistroUpcm is not null).SelectMany(v => Visita.De(v.RegistroUpcm!)
+                .Select(visita => (Vinculo: v, Visita: visita))).ToList(),
+            (f, c) => Valor(f.Vinculo, f.Vinculo.RegistroUpcm, f.Visita, c));
         Escribir(Catalogo.HojaSaludFamiliar, vinculos.Where(v => v.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa).ToList(),
-            (v, c) => Valor(v, v.RegistroSaludFamiliar, null, null, c));
+            (v, c) => Valor(v, v.RegistroSaludFamiliar, null, c));
         return Guardar(libro);
 
         void Escribir<T>(Hoja tipo, List<T> filas, Func<T, Columna, object?> valor)
@@ -56,23 +56,8 @@ public static class Exportador
         }
     }
 
-    /// <summary>Junta la asistencia y las mediciones de la misma visita en una sola fila.</summary>
-    private static IEnumerable<(AtencionUpcm? Atencion, SeguimientoUpcm? Seguimiento)> Visitas(RegistroUpcm registro)
-    {
-        var sueltos = registro.Seguimientos.ToList();
-        var visitas = new List<(AtencionUpcm? Atencion, SeguimientoUpcm? Seguimiento)>();
-        foreach (var atencion in registro.Atenciones)
-        {
-            var seguimiento = sueltos.FirstOrDefault(s => s.FechaControl == atencion.FechaAtencion &&
-                (s.NumeroControl is null || atencion.NumeroAtencion is null || s.NumeroControl == atencion.NumeroAtencion));
-            if (seguimiento is not null) sueltos.Remove(seguimiento);
-            visitas.Add((atencion, seguimiento));
-        }
-        return visitas.Concat(sueltos.Select(s => ((AtencionUpcm?)null, (SeguimientoUpcm?)s)))
-            .OrderBy(v => v.Item1?.FechaAtencion ?? v.Item2?.FechaControl);
-    }
-
-    private static object? Valor(PacientePrograma vinculo, object? registro, AtencionUpcm? atencion, SeguimientoUpcm? seguimiento, Columna columna) =>
+    /// <summary>El dato de una columna. Lo usan la exportación y la ficha.</summary>
+    public static object? Valor(PacientePrograma vinculo, object? registro, Visita? visita, Columna columna) =>
         columna.Destino switch
         {
             Destino.Paciente => Leer(vinculo.Paciente, columna),
@@ -81,8 +66,8 @@ public static class Exportador
                 : columna.Clave is "fechaIngreso" or "fechaRegistro" ? vinculo.FechaIngreso : null,
             Destino.Factor => (registro as RegistroUpcm)?.Factores.FirstOrDefault(f => f.CodigoFactor == columna.Propiedad) is { } factor
                 ? (object?)factor.Presente ?? factor.Detalle : null,
-            Destino.Atencion => Leer(atencion, columna),
-            Destino.Seguimiento => Leer(seguimiento, columna),
+            Destino.Atencion => Leer(visita?.Atencion, columna),
+            Destino.Seguimiento => Leer(visita?.Seguimiento, columna),
             Destino.Gasto => Gasto((registro as RegistroSaludFamiliar)?.Gastos.Where(g => g.Categoria == columna.Propiedad).ToList() ?? []),
             _ => columna.Clave switch
             {
@@ -90,13 +75,18 @@ public static class Exportador
                 "id" => (registro as RegistroUpcm)?.IdPacienteOrigen ?? (registro as RegistroSaludFamiliar)?.NumeroPacienteOrigen,
                 "nombre" => vinculo.Paciente.Nombre,
                 "apellido" => vinculo.Paciente.Apellido,
-                "fecha" => atencion?.FechaAtencion ?? seguimiento?.FechaControl,
-                "numero" => atencion?.NumeroAtencion ?? seguimiento?.NumeroControl,
-                "derivaciones" => atencion?.DerivacionesOtorgadas ?? seguimiento?.Derivaciones,
-                "observaciones" => atencion?.Observaciones ?? seguimiento?.Observaciones,
+                "fecha" => visita?.Fecha,
+                "numero" => visita?.Numero,
+                "cancelado" => visita is null ? null : visita.Cancelada,
+                "derivaciones" => Juntar(visita?.Atencion?.DerivacionesOtorgadas, visita?.Seguimiento?.Derivaciones),
+                "observaciones" => Juntar(visita?.Atencion?.Observaciones, visita?.Seguimiento?.Observaciones),
                 _ => null
             }
         };
+
+    /// <summary>Las dos partes de la visita pueden tener textos distintos: no se pierde ninguno.</summary>
+    private static string? Juntar(string? uno, string? otro) =>
+        uno is null || otro is null || Catalogo.Normalizar(uno).Contains(Catalogo.Normalizar(otro)) ? uno ?? otro : $"{uno} / {otro}";
 
     private static object? Leer(object? entidad, Columna columna) => entidad?.GetType().GetProperty(columna.Propiedad)!.GetValue(entidad);
 
