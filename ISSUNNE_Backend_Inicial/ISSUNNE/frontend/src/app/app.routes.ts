@@ -53,6 +53,24 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'planillas',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Importar y exportar | ISSUNNE',
+            loadComponent: () => import('./features/planillas/planillas').then((m) => m.Planillas),
+          },
+          {
+            path: ':id',
+            title: 'Revisar importación | ISSUNNE',
+            loadComponent: () =>
+              import('./features/planillas/revisar-importacion').then((m) => m.RevisarImportacion),
+          },
+        ],
+      },
+      {
         path: 'usuarios',
         canActivate: [conRol('ADMINISTRADOR')],
         children: [

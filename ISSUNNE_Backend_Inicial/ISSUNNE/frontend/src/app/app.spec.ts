@@ -123,6 +123,6 @@ describe('Sesión y acceso', () => {
     const opciones = [
       ...harness.fixture.nativeElement.querySelectorAll('.sb-sidenav .nav-link'),
     ].map((enlace) => enlace.textContent.trim());
-    expect(opciones).toEqual(['Inicio', 'Pacientes', 'Mi contraseña']);
+    expect(opciones).toEqual(['Inicio', 'Pacientes', 'Importar y exportar', 'Mi contraseña']);
   });
 });
