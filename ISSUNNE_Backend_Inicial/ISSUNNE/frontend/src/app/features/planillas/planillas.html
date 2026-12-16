@@ -1,0 +1,172 @@
+<h1 class="mt-4 mb-3">Importar y exportar</h1>
+
+@if (aviso) {
+  <div class="alert alert-success" role="status">{{ aviso }}</div>
+}
+
+<div class="row">
+  <section class="col-lg-7" aria-labelledby="titulo-importar">
+    <div class="card mb-4">
+      <h2 id="titulo-importar" class="card-header h6 mb-0">Importar una planilla</h2>
+      <form class="card-body" (submit)="subir($event)" novalidate>
+        <p>
+          Primero vas a ver qué filas tienen problemas. Los pacientes se cargan recién cuando
+          confirmes.
+        </p>
+        <div class="mb-3">
+          <label class="form-label" for="archivo">Archivo de Excel (.xlsx) *</label>
+          <input
+            #campo
+            id="archivo"
+            type="file"
+            class="form-control"
+            accept=".xlsx"
+            [class.is-invalid]="errorArchivo()"
+            [attr.aria-invalid]="!!errorArchivo()"
+            aria-describedby="archivo-error archivo-ayuda"
+            (change)="elegirArchivo(campo)"
+          />
+          <div id="archivo-error" class="invalid-feedback">{{ errorArchivo() }}</div>
+          <div id="archivo-ayuda" class="form-text">
+            Sirven las planillas que ya usan y la planilla vacía del sistema, de hasta
+            {{ maximoMb }} MB.
+          </div>
+        </div>
+        @if (sedes.length > 1) {
+          <div class="mb-3">
+            <label class="form-label" for="sede">¿De qué sede son los datos? *</label>
+            <select
+              #selector
+              id="sede"
+              class="form-select"
+              [class.is-invalid]="intentado() && !sede()"
+              [attr.aria-invalid]="intentado() && !sede()"
+              aria-describedby="sede-error"
+              (change)="sede.set($any(selector.value))"
+            >
+              <option value="" selected disabled>Elegí una sede</option>
+              @for (opcion of sedes; track opcion) {
+                <option [value]="opcion">{{ nombresSede[opcion] }}</option>
+              }
+            </select>
+            <div id="sede-error" class="invalid-feedback">Elegí la sede.</div>
+          </div>
+        }
+        @if (errorAlSubir(); as mensaje) {
+          <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="subiendo()">
+          {{ subiendo() ? 'Revisando el archivo…' : 'Subir y revisar' }}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="col-lg-5" aria-labelledby="titulo-descargar">
+    <div class="card mb-4">
+      <h2 id="titulo-descargar" class="card-header h6 mb-0">Descargar</h2>
+      <div class="card-body">
+        <p class="mb-2">
+          <strong>Planilla vacía.</strong> Para completar, o para copiar los datos de otro sistema.
+        </p>
+        <button
+          type="button"
+          class="btn btn-outline-primary mb-4"
+          [disabled]="descargando()"
+          (click)="descargarVacia()"
+        >
+          Descargar planilla vacía
+        </button>
+        <p class="mb-2">
+          <strong>Datos cargados.</strong> Todos los pacientes de una sede, en el mismo formato. El
+          archivo tiene datos de salud: guardalo en un lugar seguro.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          @for (opcion of sedes; track opcion) {
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              [disabled]="descargando()"
+              (click)="exportar(opcion)"
+            >
+              Exportar {{ nombresSede[opcion] }}
+            </button>
+          }
+        </div>
+        <div role="status" class="text-muted">
+          @if (descargando()) {
+            <p class="mt-3 mb-0">Preparando el archivo…</p>
+          }
+        </div>
+        @if (errorAlDescargar(); as mensaje) {
+          <div class="alert alert-danger mt-3 mb-0" role="alert">{{ mensaje }}</div>
+        }
+      </div>
+    </div>
+  </section>
+</div>
+
+<h2 class="h5">Últimas importaciones</h2>
+@if (errorDeCarga(); as mensaje) {
+  <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+} @else if (importaciones(); as lista) {
+  @if (lista.length === 0) {
+    <p class="text-muted">Todavía no se importó ninguna planilla.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Archivo</th>
+            @if (sedes.length > 1) {
+              <th scope="col">Sede</th>
+            }
+            <th scope="col">Estado</th>
+            <th scope="col">Filas listas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of lista; track i.importacionId) {
+            <tr>
+              <td>
+                @if (i.estado === 'CANCELADA') {
+                  <span class="text-break">{{ i.nombreArchivo }}</span>
+                } @else {
+                  <a class="text-break" [routerLink]="['/planillas', i.importacionId]">{{
+                    i.nombreArchivo
+                  }}</a>
+                }
+                <div class="small text-muted">{{ i.fecha | date: 'dd/MM/yyyy HH:mm' }}</div>
+              </td>
+              @if (sedes.length > 1) {
+                <td>{{ nombresSede[i.sede] }}</td>
+              }
+              <td>
+                <span
+                  class="badge"
+                  [class]="
+                    i.estado === 'PENDIENTE'
+                      ? 'bg-warning text-dark'
+                      : i.estado === 'CONFIRMADA'
+                        ? 'bg-success'
+                        : 'bg-secondary'
+                  "
+                  >{{ nombresEstado[i.estado] }}</span
+                >
+              </td>
+              <td>
+                @if (i.estado === 'CANCELADA') {
+                  —
+                } @else {
+                  {{ i.filasAceptadas }} de {{ i.totalFilas }}
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  <p class="text-muted" role="status">Cargando…</p>
+}

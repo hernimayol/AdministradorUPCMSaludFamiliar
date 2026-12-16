@@ -15,6 +15,11 @@ interface OpcionMenu {
 const MENU: OpcionMenu[] = [
   { texto: 'Inicio', ruta: '/' },
   { texto: 'Pacientes', ruta: '/pacientes', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
+  {
+    texto: 'Importar y exportar',
+    ruta: '/planillas',
+    roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
+  },
   { texto: 'Usuarios', ruta: '/usuarios', roles: ['ADMINISTRADOR'] },
   { texto: 'Mi contraseña', ruta: '/mi-contrasena' },
 ];
