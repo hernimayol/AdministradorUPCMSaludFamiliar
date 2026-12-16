@@ -8,6 +8,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/003_ISSUNNE_CambioPassword.sql`: cambio de contraseña obligatorio (ejecutar después del 002).
 - `database/scripts/004_ISSUNNE_Sedes.sql`: sedes Corrientes y Chaco (ejecutar después del 003).
 - `database/scripts/005_ISSUNNE_Importacion.sql`: importación de planillas (ejecutar después del 004).
+- `database/scripts/006_ISSUNNE_Ficha.sql`: ficha del paciente y turnos cancelados (ejecutar después del 005).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -23,13 +24,14 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Registro de quién consulta cada paciente.
 - [x] API: importación de planillas Excel con revisión previa, exportación y planilla vacía.
 - [x] Frontend Angular: pantallas de importación y exportación.
-- [ ] Ficha clínica: ver y cargar a mano los datos de las planillas (mediciones, visitas y estudios).
+- [x] API: ficha del paciente, con sus atenciones, mediciones y gastos, y carga a mano.
+- [ ] Frontend Angular: pantallas de la ficha del paciente.
 - [x] Frontend Angular: inicio de sesión, menú por rol y acceso a pantallas.
 - [x] Frontend Angular: búsqueda, detalle y alta de pacientes.
 - [x] Frontend Angular: gestión de usuarios.
 - [x] Frontend Angular: cambio y restablecimiento de contraseñas.
 - [x] Frontend Angular: sedes Corrientes y Chaco.
-- [ ] Metas editables, indicadores y gráficos de gastos.
+- [ ] Metas editables, indicadores y gráficos de gastos y de turnos cancelados.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.

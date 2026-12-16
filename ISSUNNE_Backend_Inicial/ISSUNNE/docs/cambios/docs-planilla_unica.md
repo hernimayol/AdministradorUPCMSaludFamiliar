@@ -55,6 +55,7 @@ Una fila por visita. Junta la asistencia de la planilla mensual con las medicion
 | Estudios pedidos, Estudios realizados, Volvió después de los estudios | Las mismas | | `AtencionesUPCM` |
 | Debe volver, MAPA 24 hs | Las mismas | | `AtencionesUPCM` |
 | Motivo de ausencia | Motivo de Ausencias o Cancelaciones | | `AtencionesUPCM` |
+| Turno cancelado | (0 en el N° de control) | | `AtencionesUPCM` |
 | Cálculo de riesgo realizado | Las mismas | | `AtencionesUPCM` |
 | Peso, cintura, PAS, PAD, HbA1c, LDL, TG | | Las mismas | `SeguimientosUPCM` |
 | Actividad física, adherencia, tabaquismo actual | | Las mismas | `SeguimientosUPCM` |
@@ -90,7 +91,7 @@ No se importa, porque sale de los demás datos. En la exportación sí aparece:
 | `SI`, `Si`, `Sí`, `si`, `s` | Sí |
 | `NO`, `No`, `no` | No |
 | `Sin dato` o vacío | Sin dato |
-| `f`, `m` | F, M |
+| `f`, `m` | Femenino, Masculino |
 | Asistencia `Aun sin realizar` o `Sin Asignar` | Pendiente |
 | Asistencia `Sin derivación asignada` | No tiene derivación |
 | Nombre completo en una sola celda | Se separa en nombre y apellido, y se puede corregir antes de guardar |

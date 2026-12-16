@@ -1,5 +1,6 @@
 using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
+using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Planillas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,10 @@ public class PlanillasController(IssunneDbContext db) : ControllerBase
 
     [HttpGet("vacia")]
     public FileContentResult Vacia() => File(Exportador.Vacia(), Excel, "ISSUNNE planilla vacía.xlsx");
+
+    /// <summary>Qué datos tiene la ficha, para armar los formularios.</summary>
+    [HttpGet("columnas")]
+    public ColumnasFichaResponse Columnas() => Ficha.Columnas();
 
     /// <summary>Una sede por archivo: es el mismo formato que se importa.</summary>
     [HttpGet("exportar")]

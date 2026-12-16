@@ -1,0 +1,182 @@
+using ISSUNNE.Api.Auth;
+using ISSUNNE.Api.Data;
+using ISSUNNE.Api.DTOs;
+using ISSUNNE.Api.Models;
+using ISSUNNE.Api.Planillas;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace ISSUNNE.Api.Controllers;
+
+/// <summary>
+/// Ficha de un paciente: los datos con los que ingresó a cada programa, sus atenciones y sus gastos.
+/// Cada usuario ve y modifica solo lo de sus sedes. Lo de otra sede responde 404, sin decir que existe.
+/// </summary>
+[ApiController]
+[Route("api/pacientes/{pacienteId:long}/ficha")]
+[Authorize(Roles = Roles.CualquierSede)]
+public class FichasController(IssunneDbContext db) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<FichaResponse>> Obtener(long pacienteId, CancellationToken cancellationToken)
+    {
+        var vinculos = await Vinculos(pacienteId).AsNoTracking()
+            .OrderBy(v => v.ProgramaId).ThenBy(v => v.SedeId).ToListAsync(cancellationToken);
+        if (vinculos.Count == 0)
+            return NotFound(new { mensaje = "No se encontró el paciente." });
+        await db.RegistrarConsultaAsync("CONSULTA", "Pacientes", pacienteId.ToString(), null, cancellationToken);
+        var p = vinculos[0].Paciente;
+        return Ok(new FichaResponse(p.PacienteId, p.DNI, p.DNIValidado, p.Nombre, p.Apellido, p.FechaNacimiento,
+            p.Sexo, p.Telefono, p.Email, vinculos.Select(Ficha.Leer).ToList()));
+    }
+
+    /// <summary>Datos de ingreso y factores de riesgo de UPCM, o registro de Salud Familiar.</summary>
+    [HttpPut("{vinculoId:long}/registro")]
+    public async Task<ActionResult<ProgramaFichaResponse>> GuardarRegistro(
+        long pacienteId, long vinculoId, GuardarValoresRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        var errores = Ficha.GuardarRegistro(db.Model, vinculo, request.Valores);
+        // El importador reconoce a las personas sin DNI por el ID: no se puede repetir en la sede y el programa.
+        var id = vinculo.RegistroUpcm?.IdPacienteOrigen ?? vinculo.RegistroSaludFamiliar?.NumeroPacienteOrigen;
+        if (errores.Count == 0 && request.Valores.ContainsKey("id") && id is not null && await db.PacienteProgramas.AnyAsync(v =>
+                v.PacienteProgramaId != vinculoId && v.SedeId == vinculo.SedeId && v.ProgramaId == vinculo.ProgramaId
+                && (v.RegistroUpcm!.IdPacienteOrigen == id || v.RegistroSaludFamiliar!.NumeroPacienteOrigen == id), cancellationToken))
+            errores["id"] = "Ese ID ya lo tiene otro paciente de la sede.";
+        return errores.Count > 0 ? ConErrores(errores) : await Guardar(vinculo, cancellationToken);
+    }
+
+    [HttpPost("{vinculoId:long}/atenciones")]
+    public Task<ActionResult<ProgramaFichaResponse>> CrearAtencion(
+        long pacienteId, long vinculoId, GuardarValoresRequest request, CancellationToken cancellationToken) =>
+        GuardarAtencion(pacienteId, vinculoId, null, request, cancellationToken);
+
+    /// <summary>También sirve para pasar una atención a turno cancelado, o al revés.</summary>
+    [HttpPut("{vinculoId:long}/atenciones/{atencionId}")]
+    public Task<ActionResult<ProgramaFichaResponse>> ModificarAtencion(
+        long pacienteId, long vinculoId, string atencionId, GuardarValoresRequest request, CancellationToken cancellationToken) =>
+        GuardarAtencion(pacienteId, vinculoId, atencionId, request, cancellationToken);
+
+    private async Task<ActionResult<ProgramaFichaResponse>> GuardarAtencion(
+        long pacienteId, long vinculoId, string? atencionId, GuardarValoresRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.Programa.Codigo != Catalogo.HojaSeguimientoUpcm.Programa)
+            return BadRequest(new { mensaje = "Las atenciones se cargan solo en UPCM." });
+        Visita? visita = null;
+        if (atencionId is not null && (visita = BuscarVisita(vinculo, atencionId)) is null)
+            return NotFound(new { mensaje = "No se encontró la atención." });
+
+        var (errores, _) = Ficha.GuardarVisita(db.Model, vinculo.RegistroUpcm ??= new RegistroUpcm(), visita, request.Valores);
+        return errores.Count > 0 ? ConErrores(errores) : await Guardar(vinculo, cancellationToken);
+    }
+
+    /// <summary>Para las cargadas por error. Los datos borrados quedan en la auditoría.</summary>
+    [HttpDelete("{vinculoId:long}/atenciones/{atencionId}")]
+    public async Task<ActionResult<ProgramaFichaResponse>> BorrarAtencion(
+        long pacienteId, long vinculoId, string atencionId, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (BuscarVisita(vinculo, atencionId) is not { } visita)
+            return NotFound(new { mensaje = "No se encontró la atención." });
+        if (visita.Atencion is not null) db.Remove(visita.Atencion);
+        if (visita.Seguimiento is not null) db.Remove(visita.Seguimiento);
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    [HttpPost("{vinculoId:long}/gastos")]
+    public Task<ActionResult<ProgramaFichaResponse>> CrearGasto(
+        long pacienteId, long vinculoId, GuardarGastoRequest request, CancellationToken cancellationToken) =>
+        GuardarGasto(pacienteId, vinculoId, null, request, cancellationToken);
+
+    [HttpPut("{vinculoId:long}/gastos/{gastoId:long}")]
+    public Task<ActionResult<ProgramaFichaResponse>> ModificarGasto(
+        long pacienteId, long vinculoId, long gastoId, GuardarGastoRequest request, CancellationToken cancellationToken) =>
+        GuardarGasto(pacienteId, vinculoId, gastoId, request, cancellationToken);
+
+    private async Task<ActionResult<ProgramaFichaResponse>> GuardarGasto(
+        long pacienteId, long vinculoId, long? gastoId, GuardarGastoRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.Programa.Codigo != Catalogo.HojaSaludFamiliar.Programa)
+            return BadRequest(new { mensaje = "Los gastos se cargan solo en Salud Familiar." });
+        var gasto = vinculo.RegistroSaludFamiliar?.Gastos.FirstOrDefault(g => g.GastoId == gastoId);
+        if (gastoId is not null && gasto is null)
+            return NotFound(new { mensaje = "No se encontró el gasto." });
+
+        var observaciones = Valores.Limpiar(request.Observaciones);
+        var errores = new Dictionary<string, string>();
+        if (!Ficha.EsCategoriaDeGasto(request.Categoria))
+            errores["categoria"] = "Elegí un estudio de la lista.";
+        if (request.Fecha is null && (gasto is null || gasto.Fecha is not null))
+            errores["fecha"] = "Indicá la fecha.";
+        else if (request.Fecha is { } fecha && (fecha.Date > DateTime.Today || fecha.Year < 1900))
+            errores["fecha"] = "La fecha no es válida o es posterior a hoy.";
+        if (request.Importe is null && observaciones is null)
+            errores["importe"] = "Indicá el importe. Si todavía no se conoce, aclaralo en las observaciones.";
+        if (errores.Count > 0)
+            return ConErrores(errores);
+
+        if (gasto is null)
+            (vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar()).Gastos.Add(gasto = new GastoSaludFamiliar());
+        gasto.Fecha = request.Fecha?.Date;
+        gasto.Categoria = request.Categoria;
+        gasto.Importe = request.Importe is { } importe ? decimal.Round(importe, 2, MidpointRounding.AwayFromZero) : null;
+        gasto.Observaciones = observaciones;
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    [HttpDelete("{vinculoId:long}/gastos/{gastoId:long}")]
+    public async Task<ActionResult<ProgramaFichaResponse>> BorrarGasto(
+        long pacienteId, long vinculoId, long gastoId, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.RegistroSaludFamiliar?.Gastos.FirstOrDefault(g => g.GastoId == gastoId) is not { } gasto)
+            return NotFound(new { mensaje = "No se encontró el gasto." });
+        db.Remove(gasto);
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    private IQueryable<PacientePrograma> Vinculos(long pacienteId)
+    {
+        var sedes = Roles.SedesDe(User).ToList();
+        return db.PacienteProgramas.Where(v => v.PacienteId == pacienteId && sedes.Contains(v.Sede.Codigo))
+            .Include(v => v.Paciente).Include(v => v.Programa).Include(v => v.Sede)
+            .Include(v => v.RegistroUpcm!.Factores)
+            .Include(v => v.RegistroUpcm!.Atenciones)
+            .Include(v => v.RegistroUpcm!.Seguimientos)
+            .Include(v => v.RegistroSaludFamiliar!.Gastos)
+            .AsSplitQuery();
+    }
+
+    private Task<PacientePrograma?> Buscar(long pacienteId, long vinculoId, CancellationToken cancellationToken) =>
+        Vinculos(pacienteId).FirstOrDefaultAsync(v => v.PacienteProgramaId == vinculoId, cancellationToken);
+
+    private static Visita? BuscarVisita(PacientePrograma vinculo, string id) =>
+        vinculo.RegistroUpcm is null ? null : Visita.De(vinculo.RegistroUpcm).FirstOrDefault(v => v.Id == id);
+
+    private async Task<ActionResult<ProgramaFichaResponse>> Guardar(PacientePrograma vinculo, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return Conflict(new { mensaje = "Otra persona cambió estos datos al mismo tiempo. Actualizá la ficha y volvé a intentarlo." });
+        }
+        return Ok(Ficha.Leer(vinculo));
+    }
+
+    private NotFoundObjectResult SinPrograma() => NotFound(new { mensaje = "No se encontró el paciente en ese programa." });
+
+    private BadRequestObjectResult ConErrores(Dictionary<string, string> errores) =>
+        BadRequest(new { mensaje = "Hay datos para corregir.", errores });
+}

@@ -110,3 +110,25 @@ Content-Type: application/json
 ### Importar: cargar las filas aceptadas
 POST {{ISSUNNE.Api_HostAddress}}/api/importaciones/1/confirmar
 Authorization: Bearer {{token}}
+
+### Ficha de un paciente
+GET {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha
+Authorization: Bearer {{token}}
+
+### Cargar una atención (usar datos ficticios para probar)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/atenciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valores": { "fecha": "2026-08-01", "circuito": "Sí", "peso": "82,5", "pas": "130", "pad": "85" }
+}
+
+### Cargar un turno cancelado
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/atenciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valores": { "fecha": "2026-08-15", "cancelado": "Sí", "motivoAusencia": "Estaba de viaje" }
+}

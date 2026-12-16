@@ -47,6 +47,8 @@ public class AtencionUpcm
     public short? NumeroAtencion { get; set; }
     public short? CantidadAtencionesAcumuladas { get; set; }
     public DateTime? FechaAtencion { get; set; }
+    /// <summary>El paciente no vino. No cuenta como atención, pero sí para los indicadores. El motivo va en MotivoAusenciaCancelacion.</summary>
+    public bool TurnoCancelado { get; set; }
     public string? CircuitoCompleto { get; set; }
     public string? DerivacionesOtorgadas { get; set; }
     public string? RealizoCircuitoMismoDia { get; set; }
