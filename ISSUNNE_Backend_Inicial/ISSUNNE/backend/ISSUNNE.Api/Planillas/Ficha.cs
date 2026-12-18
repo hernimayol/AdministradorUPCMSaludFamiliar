@@ -212,6 +212,10 @@ public static class Ficha
     public static bool EsCategoriaDeGasto(string codigo) =>
         Catalogo.HojaSaludFamiliar.Columnas.Any(c => c.Destino == Destino.Gasto && c.Propiedad == codigo);
 
+    /// <summary>"Laboratorio", sin el "($)" del encabezado de la planilla.</summary>
+    public static string NombreDeGasto(string codigo) => Catalogo.HojaSaludFamiliar.Columnas
+        .FirstOrDefault(c => c.Destino == Destino.Gasto && c.Propiedad == codigo)?.Titulo.Replace(" ($)", "") ?? codigo;
+
     private static List<ColumnaFichaResponse> Describir(IEnumerable<Columna> columnas) => columnas.Select(c =>
     {
         var numero = c.Tipo is TipoDato.Entero or TipoDato.Decimal or TipoDato.Importe;
