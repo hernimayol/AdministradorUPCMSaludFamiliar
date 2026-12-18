@@ -1,0 +1,148 @@
+@if (series().length > 1) {
+  <ul class="leyenda list-unstyled small">
+    @for (s of series(); track s.nombre) {
+      <li><span class="muestra" [style.background]="s.color"></span>{{ s.nombre }}</li>
+    }
+  </ul>
+}
+
+<div #marco class="marco" (mouseleave)="detalle.set(null)" (keydown.escape)="detalle.set(null)">
+  @if (tipo() === 'columnas') {
+    <div class="columnas">
+      <div class="eje" aria-hidden="true">
+        @for (m of marcas(); track m) {
+          <span [style.bottom.%]="(m / tope()) * 100">{{ marca(m) }}</span>
+        }
+      </div>
+      <div #desplazable class="desplazable">
+        <div class="contenido">
+          <div class="plano" role="list" [attr.aria-label]="titulo()">
+            @for (m of marcas(); track m) {
+              <div
+                class="linea"
+                aria-hidden="true"
+                [class.base]="m === 0"
+                [style.bottom.%]="(m / tope()) * 100"
+              ></div>
+            }
+            @for (f of filas(); track $index) {
+              <div
+                class="banda"
+                role="listitem"
+                tabindex="0"
+                [attr.aria-label]="descripcion(f)"
+                (mouseenter)="mostrarDetalle($event, f)"
+                (focus)="mostrarDetalle($event, f)"
+                (blur)="detalle.set(null)"
+              >
+                @if ($index === destacada()) {
+                  <span class="valor" [style.bottom.%]="(f.total / tope()) * 100">{{
+                    marca(f.total)
+                  }}</span>
+                }
+                @for (p of partes(f.valores); track p.color) {
+                  <div
+                    class="parte"
+                    [style.height.%]="p.porcentaje"
+                    [style.background]="p.color"
+                  ></div>
+                }
+              </div>
+            }
+          </div>
+          <div class="etiquetas" aria-hidden="true">
+            @for (f of filas(); track $index) {
+              <span>{{ f.etiqueta }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div role="list" [attr.aria-label]="titulo()">
+      @for (f of filas(); track f.nombre) {
+        <div
+          class="fila"
+          role="listitem"
+          tabindex="0"
+          [attr.aria-label]="descripcion(f)"
+          (mouseenter)="mostrarDetalle($event, f)"
+          (focus)="mostrarDetalle($event, f)"
+          (blur)="detalle.set(null)"
+        >
+          <span class="nombre">{{ f.etiqueta }}</span>
+          <span class="barra">
+            @for (p of partes(f.valores); track p.color) {
+              <span
+                class="parte"
+                [style.flex-basis.%]="p.porcentaje"
+                [style.background]="p.color"
+              ></span>
+            }
+            <span class="valor">{{ mostrar(f.total) }}</span>
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (detalle(); as d) {
+    <div
+      class="detalle small"
+      aria-hidden="true"
+      [class.sobre-fila]="tipo() === 'barras'"
+      [style.left.px]="d.izquierda"
+      [style.top.px]="d.arriba"
+    >
+      <div class="text-muted">{{ d.nombre }}</div>
+      @for (f of d.filas; track f.serie.nombre) {
+        <div>
+          <span class="clave" [style.background]="f.serie.color"></span>
+          <strong>{{ f.valor }}</strong> {{ f.serie.nombre }}
+        </div>
+      }
+      @if (d.total) {
+        <div>
+          <strong>{{ d.total }}</strong> en total
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<details class="mt-3 small">
+  <summary>Ver tabla</summary>
+  <div class="table-responsive">
+    <table class="table table-sm mt-2 mb-0">
+      <caption class="visually-hidden">
+        {{
+          titulo()
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ categoria() }}</th>
+          @for (s of series(); track s.nombre) {
+            <th scope="col" class="text-end">{{ s.nombre }}</th>
+          }
+          @if (series().length > 1) {
+            <th scope="col" class="text-end">Total</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of filas(); track $index) {
+          <tr>
+            <th scope="row" class="fw-normal">{{ f.nombre }}</th>
+            @for (v of f.valores; track $index) {
+              <td class="text-end">{{ mostrar(v) }}</td>
+            }
+            @if (series().length > 1) {
+              <td class="text-end">{{ mostrar(f.total) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

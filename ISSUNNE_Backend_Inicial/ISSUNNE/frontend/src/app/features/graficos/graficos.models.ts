@@ -1,0 +1,43 @@
+import { Sede } from '../../core/auth/auth.models';
+
+interface DelMes {
+  sede: Sede;
+  /** aaaa-mm, o null si no se conoce la fecha. */
+  mes: string | null;
+}
+
+export interface Indicadores {
+  gastos: (DelMes & {
+    /** El gasto no tiene fecha: se ubicó en el mes en que se registró el paciente. */
+    mesDelRegistro: boolean;
+    estudio: string;
+    importe: number;
+    cantidad: number;
+    sinImporte: number;
+  })[];
+  atenciones: (DelMes & { atendidas: number; canceladas: number })[];
+  cancelaciones: (DelMes & { tipo: string; cantidad: number; textos: string[] })[];
+}
+
+/** El mes que pasó hace esa cantidad de meses. */
+export function mesHace(mes: string, cantidad: number): string {
+  const [anio, numero] = mes.split('-').map(Number);
+  const total = anio * 12 + numero - 1 - cantidad;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+/** Todos los meses desde el primero hasta el último, también los que no están en la lista. */
+export function mesesEntre(meses: string[]): string[] {
+  if (meses.length === 0) return [];
+  const ordenados = [...meses].sort();
+  const resultado = [ordenados[0]];
+  while (resultado.at(-1)! < ordenados.at(-1)!) resultado.push(mesHace(resultado.at(-1)!, -1));
+  return resultado;
+}
+
+/** "ago" o "Agosto". */
+export function nombreDeMes(mes: string, largo: 'short' | 'long'): string {
+  const [anio, numero] = mes.split('-').map(Number);
+  const nombre = new Date(anio, numero - 1, 1).toLocaleDateString('es-AR', { month: largo });
+  return largo === 'short' ? nombre.slice(0, 3) : nombre[0].toUpperCase() + nombre.slice(1);
+}

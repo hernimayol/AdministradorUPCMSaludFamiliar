@@ -5,14 +5,13 @@ import { finalize, Observable } from 'rxjs';
 import { NOMBRES_ROL } from '../../core/auth/auth.models';
 import { mensajeDeError } from '../../shared/errores';
 import { FechaPipe } from '../../shared/fechas';
+import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
 import {
   Atencion,
   ColumnaFicha,
   ColumnasFicha,
   Gasto,
   leerPesos,
-  mostrarNumero,
-  mostrarPesos,
   ProgramaFicha,
   Valores,
 } from './ficha.models';
