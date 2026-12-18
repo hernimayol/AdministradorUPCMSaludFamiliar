@@ -32,7 +32,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: cambio y restablecimiento de contraseñas.
 - [x] Frontend Angular: sedes Corrientes y Chaco.
 - [x] API: indicadores de gastos, atenciones y turnos cancelados por mes.
-- [ ] Frontend Angular: gráficos de gastos y de turnos cancelados.
+- [x] Frontend Angular: gráficos de gastos, atenciones y turnos cancelados.
 - [ ] Metas editables.
 
 ## Importante

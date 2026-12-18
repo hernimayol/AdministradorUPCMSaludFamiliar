@@ -81,7 +81,13 @@ describe('Mi contraseña', () => {
     http.expectOne('/api/auth/password').flush(sesion('nuevo'));
     await harness.fixture.whenStable();
     expect(raiz().textContent).not.toContain('Tu contraseña es provisoria');
-    expect(menu()).toEqual(['Inicio', 'Pacientes', 'Importar y exportar', 'Mi contraseña']);
+    expect(menu()).toEqual([
+      'Inicio',
+      'Pacientes',
+      'Gráficos',
+      'Importar y exportar',
+      'Mi contraseña',
+    ]);
     await harness.navigateByUrl('/pacientes');
     expect(url()).toBe('/pacientes');
   });

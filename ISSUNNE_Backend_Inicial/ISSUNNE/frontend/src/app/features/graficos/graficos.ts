@@ -1,0 +1,165 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { NOMBRES_ROL, Sede } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { mensajeDeError } from '../../shared/errores';
+import { hoy } from '../../shared/fechas';
+import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
+import { Dato, Grafico, Serie } from './grafico';
+import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
+
+type Periodo = 'todo' | 'anio' | '12' | '6' | '3';
+
+// Cada color representa siempre lo mismo. Los pares se distinguen también con daltonismo.
+const COLORES_SEDE: Record<Sede, string> = { CORRIENTES: '#257de0', CHACO: '#f47230' };
+const ATENCIONES: Serie = { nombre: 'Atenciones', color: '#00b894' };
+const CANCELADOS: Serie = { nombre: 'Turnos cancelados', color: '#6a4ce2' };
+
+/** Gastos de Salud Familiar y turnos de UPCM. La API envía todo sumado por mes, y acá se filtra. */
+@Component({
+  selector: 'app-graficos',
+  imports: [Grafico, RouterLink],
+  templateUrl: './graficos.html',
+})
+export class Graficos implements OnInit {
+  private readonly http = inject(HttpClient);
+
+  protected readonly sedes = inject(AuthService).sedes();
+  protected readonly nombresSede = NOMBRES_ROL;
+  protected readonly mostrarPesos = mostrarPesos;
+  protected readonly mostrarNumero = mostrarNumero;
+  protected readonly periodos: { valor: Periodo; texto: string }[] = [
+    { valor: 'todo', texto: 'Todo' },
+    { valor: '3', texto: 'Últimos 3 meses' },
+    { valor: '6', texto: 'Últimos 6 meses' },
+    { valor: '12', texto: 'Últimos 12 meses' },
+    { valor: 'anio', texto: 'Este año' },
+  ];
+
+  private readonly indicadores = signal<Indicadores | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly periodo = signal<Periodo>('todo');
+  protected readonly sede = signal<Sede | ''>('');
+
+  /** Lo que entra en los filtros. Al elegir un período, lo que no tiene fecha queda afuera. */
+  protected readonly datos = computed(() => {
+    const i = this.indicadores();
+    if (!i) return null;
+    const desde = this.desde();
+    const entra = (x: { sede: Sede; mes: string | null }) =>
+      (!this.sede() || x.sede === this.sede()) &&
+      (desde === null || (x.mes !== null && x.mes >= desde));
+    return {
+      gastos: i.gastos.filter(entra),
+      atenciones: i.atenciones.filter(entra),
+      cancelaciones: i.cancelaciones.filter(entra),
+    };
+  });
+
+  protected readonly seriesDeSede = computed<Serie[]>(() =>
+    this.sedesVisibles().map((s) => ({ nombre: NOMBRES_ROL[s], color: COLORES_SEDE[s] })),
+  );
+  protected readonly seriesDeTurnos = [ATENCIONES, CANCELADOS];
+  protected readonly seriesDeMotivos = [CANCELADOS];
+
+  protected readonly gastos = computed(() => {
+    const gastos = this.datos()?.gastos ?? [];
+    const importePorSede = (filas: typeof gastos) =>
+      this.sedesVisibles().map((s) => sumar(filas, (g) => (g.sede === s ? g.importe : 0)));
+    const estudios = [...new Set(gastos.map((g) => g.estudio))]
+      .map((estudio) => ({
+        etiqueta: estudio,
+        valores: importePorSede(gastos.filter((g) => g.estudio === estudio)),
+      }))
+      .filter((d) => sumar(d.valores, (v) => v) > 0)
+      .sort((a, b) => sumar(b.valores, (v) => v) - sumar(a.valores, (v) => v));
+    return {
+      total: sumar(gastos, (g) => g.importe),
+      cantidad: sumar(gastos, (g) => g.cantidad),
+      sinImporte: sumar(gastos, (g) => g.sinImporte),
+      delRegistro: sumar(gastos, (g) => (g.mesDelRegistro ? g.importe : 0)),
+      sinMes: sumar(gastos, (g) => (g.mes === null ? g.importe : 0)),
+      porMes: porMes(
+        gastos.filter((g) => g.importe > 0),
+        importePorSede,
+      ),
+      porEstudio: estudios,
+    };
+  });
+
+  protected readonly turnos = computed(() => {
+    const { atenciones = [], cancelaciones = [] } = this.datos() ?? {};
+    const atendidas = sumar(atenciones, (a) => a.atendidas);
+    const canceladas = sumar(atenciones, (a) => a.canceladas);
+    const motivos = [...new Set(cancelaciones.map((c) => c.tipo))]
+      .map((tipo) => {
+        const delTipo = cancelaciones.filter((c) => c.tipo === tipo);
+        return {
+          etiqueta: tipo,
+          valores: [sumar(delTipo, (c) => c.cantidad)],
+          textos: [...new Set(delTipo.flatMap((c) => c.textos))],
+        };
+      })
+      .sort((a, b) => b.valores[0] - a.valores[0]);
+    return {
+      atendidas,
+      canceladas,
+      porcentaje: Math.round((canceladas / (atendidas + canceladas || 1)) * 100),
+      sinMes: sumar(atenciones, (a) => (a.mes === null ? a.atendidas + a.canceladas : 0)),
+      porMes: porMes(atenciones, (filas) => [
+        sumar(filas, (a) => a.atendidas),
+        sumar(filas, (a) => a.canceladas),
+      ]),
+      motivos,
+    };
+  });
+
+  ngOnInit(): void {
+    this.http.get<Indicadores>('/api/indicadores').subscribe({
+      next: (indicadores) => this.indicadores.set(indicadores),
+      error: (e: HttpErrorResponse) => this.error.set(mensajeDeError(e)),
+    });
+  }
+
+  protected elegirPeriodo(evento: Event): void {
+    this.periodo.set((evento.target as HTMLSelectElement).value as Periodo);
+  }
+
+  protected elegirSede(evento: Event): void {
+    this.sede.set((evento.target as HTMLSelectElement).value as Sede | '');
+  }
+
+  /** Primer mes del período (aaaa-mm), o null si no hay límite. Cuenta el mes actual. */
+  private desde(): string | null {
+    const actual = hoy().slice(0, 7);
+    const periodo = this.periodo();
+    if (periodo === 'todo') return null;
+    return periodo === 'anio' ? `${actual.slice(0, 4)}-01` : mesHace(actual, Number(periodo) - 1);
+  }
+
+  private sedesVisibles(): readonly Sede[] {
+    const elegida = this.sede();
+    return elegida ? [elegida] : this.sedes;
+  }
+}
+
+function sumar<T>(filas: readonly T[], valor: (fila: T) => number): number {
+  return filas.reduce((suma, fila) => suma + valor(fila), 0);
+}
+
+/** Un dato por mes, sin saltear los meses vacíos del medio. */
+function porMes<T extends { mes: string | null }>(
+  filas: T[],
+  valores: (filas: T[]) => number[],
+): Dato[] {
+  const meses = filas.map((f) => f.mes).filter((m) => m !== null);
+  return mesesEntre(meses).map((mes, i) => ({
+    // El año va en el primer mes y en cada enero.
+    etiqueta:
+      nombreDeMes(mes, 'short') + (i === 0 || mes.endsWith('-01') ? `\n${mes.slice(0, 4)}` : ''),
+    nombre: `${nombreDeMes(mes, 'long')} de ${mes.slice(0, 4)}`,
+    valores: valores(filas.filter((f) => f.mes === mes)),
+  }));
+}

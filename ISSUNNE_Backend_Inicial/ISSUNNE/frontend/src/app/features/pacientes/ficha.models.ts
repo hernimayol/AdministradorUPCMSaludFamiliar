@@ -1,4 +1,5 @@
 import { Sede } from '../../core/auth/auth.models';
+import { mostrarNumero } from '../../shared/numeros';
 import { CodigoPrograma, Paciente } from './pacientes.models';
 
 export type Valor = string | number;
@@ -79,15 +80,6 @@ export function mostrarDato(columna: ColumnaFicha, valor: Valor): string {
   if (typeof valor === 'number') return mostrarNumero(valor);
   const fecha = columna.tipo === 'FECHA' && /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
   return fecha ? `${fecha[3]}/${fecha[2]}/${fecha[1]}` : valor;
-}
-
-export function mostrarNumero(valor: number): string {
-  return valor.toLocaleString('es-AR', { maximumFractionDigits: 2 });
-}
-
-export function mostrarPesos(valor: number): string {
-  const minimumFractionDigits = Number.isInteger(valor) ? 0 : 2;
-  return `$ ${valor.toLocaleString('es-AR', { minimumFractionDigits, maximumFractionDigits: 2 })}`;
 }
 
 /** Acepta "12500", "12.500", "12.500,50" y "$ 12500". Null si no es un importe. */
