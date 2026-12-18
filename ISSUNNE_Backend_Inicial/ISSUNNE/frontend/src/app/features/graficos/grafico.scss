@@ -1,0 +1,215 @@
+$superficie: #fff;
+$texto: #191919;
+$texto-secundario: #666;
+$linea: #e7e7e7;
+$base: #c2c2c2;
+$separacion: 2px;
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: $texto-secundario;
+}
+
+.muestra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+}
+
+.marco {
+  position: relative;
+}
+
+/* Columnas */
+.columnas {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.eje {
+  position: relative;
+  flex: none;
+  width: 4.25rem;
+  height: 200px;
+  margin-top: 24px;
+
+  span {
+    position: absolute;
+    right: 0;
+    color: $texto-secundario;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(50%);
+  }
+}
+
+/* Con muchos meses se desplaza hacia el costado, en lugar de achicar las columnas. */
+.desplazable {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.contenido {
+  min-width: max-content;
+}
+
+.plano {
+  position: relative;
+  display: flex;
+  height: 200px;
+  margin-top: 24px;
+}
+
+.linea {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: $linea;
+
+  &.base {
+    background: $base;
+  }
+}
+
+.banda {
+  position: relative;
+  display: flex;
+  flex: 1 0 34px;
+  flex-direction: column-reverse;
+  align-items: center;
+
+  .parte {
+    flex: none;
+    width: min(24px, 62%);
+
+    /* Separa las series apiladas con el color del fondo. */
+    & + .parte {
+      border-bottom: $separacion solid $superficie;
+    }
+
+    &:last-child {
+      border-radius: 4px 4px 0 0;
+    }
+  }
+
+  .valor {
+    position: absolute;
+    margin-bottom: 4px;
+    background: $superficie;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+.etiquetas {
+  display: flex;
+
+  span {
+    flex: 1 0 34px;
+    padding-top: 4px;
+    color: $texto-secundario;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: pre-line;
+  }
+}
+
+/* Barras */
+.fila {
+  display: grid;
+  grid-template-columns: minmax(7rem, 30%) 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.35rem 0;
+
+  .nombre {
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  .barra {
+    display: flex;
+    align-items: center;
+    /* Lugar para el valor de la barra más larga. */
+    padding-right: 6.5rem;
+  }
+
+  .parte {
+    flex: none;
+    height: 18px;
+
+    & + .parte {
+      border-left: $separacion solid $superficie;
+    }
+
+    &:nth-last-child(2) {
+      border-radius: 0 4px 4px 0;
+    }
+  }
+
+  .valor {
+    flex: none;
+    width: 0;
+    padding-left: 0.4rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+
+/* En el celular, el nombre va arriba de la barra. */
+@media (max-width: 575.98px) {
+  .fila {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+
+    .nombre {
+      text-align: left;
+    }
+  }
+}
+
+.banda,
+.fila {
+  outline-offset: -2px;
+
+  &:hover .parte,
+  &:focus .parte {
+    filter: brightness(1.12);
+  }
+}
+
+.detalle {
+  position: absolute;
+  z-index: 1;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  background: $superficie;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+  color: $texto;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translate(-50%, -60%);
+
+  &.sobre-fila {
+    transform: translate(-50%, -100%);
+  }
+}
+
+.clave {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+  vertical-align: middle;
+}

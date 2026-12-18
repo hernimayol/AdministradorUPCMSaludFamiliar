@@ -1,0 +1,164 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { Rol } from '../../core/auth/auth.models';
+import { hoy } from '../../shared/fechas';
+import { marcas } from './grafico';
+import { Graficos } from './graficos';
+import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
+
+const ACTUAL = hoy().slice(0, 7);
+const VIEJO = mesHace(ACTUAL, 5);
+
+const gasto = (otros: Partial<Indicadores['gastos'][number]>) => ({
+  sede: 'CORRIENTES' as const,
+  mes: ACTUAL as string | null,
+  mesDelRegistro: false,
+  estudio: 'Laboratorio',
+  importe: 1000,
+  cantidad: 1,
+  sinImporte: 0,
+  ...otros,
+});
+
+const INDICADORES: Indicadores = {
+  gastos: [
+    gasto({ mes: VIEJO, importe: 20000, cantidad: 3, mesDelRegistro: true }),
+    gasto({ sede: 'CHACO' }),
+    gasto({ estudio: 'Mamografía', importe: 30000 }),
+    gasto({ estudio: 'Radiografías', importe: 0, sinImporte: 1 }),
+    gasto({ mes: null, importe: 500 }),
+  ],
+  atenciones: [
+    { sede: 'CORRIENTES', mes: VIEJO, atendidas: 6, canceladas: 1 },
+    { sede: 'CORRIENTES', mes: ACTUAL, atendidas: 2, canceladas: 1 },
+  ],
+  cancelaciones: [
+    { sede: 'CORRIENTES', mes: VIEJO, tipo: 'Salud', cantidad: 1, textos: ['Enfermo'] },
+    { sede: 'CORRIENTES', mes: ACTUAL, tipo: 'Salud', cantidad: 1, textos: ['Con fiebre'] },
+  ],
+};
+
+describe('Gráficos', () => {
+  let fixture: ComponentFixture<Graficos>;
+  const raiz = () => fixture.nativeElement as HTMLElement;
+  const texto = () => raiz().textContent!.replace(/\s+/g, ' ');
+  const graficos = () =>
+    [...raiz().querySelectorAll('app-grafico')].map((g) =>
+      [...g.querySelectorAll('[role=listitem]')].map((f) => f.getAttribute('aria-label')),
+    );
+
+  async function abrir(datos: Indicadores = INDICADORES, rol: Rol = 'ADMINISTRADOR') {
+    sessionStorage.setItem(
+      'issunne.sesion',
+      JSON.stringify({
+        token: 't',
+        expira: new Date(Date.now() + 3_600_000).toISOString(),
+        usuario: { usuarioId: 1, nombre: 'Ana', email: 'a@b.local', activo: true, roles: [rol] },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(Graficos);
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController).expectOne('/api/indicadores').flush(datos);
+    await fixture.whenStable();
+  }
+
+  async function elegir(id: string, valor: string) {
+    const lista = raiz().querySelector<HTMLSelectElement>(`#${id}`)!;
+    lista.value = valor;
+    lista.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it('muestra los totales y aclara qué gastos no tienen fecha o importe', async () => {
+    await abrir();
+    expect(texto()).toContain('$ 51.500 en 7 estudios');
+    expect(texto()).toContain('$ 20.000 corresponden a gastos sin fecha');
+    expect(texto()).toContain('$ 500 no tienen fecha y no están en este gráfico');
+    expect(texto()).toContain('Hay 1 estudio sin importe');
+    expect(texto()).toContain('8 atenciones');
+    expect(texto()).toContain('2 turnos cancelados (20 % del total)');
+  });
+
+  it('completa los meses vacíos y ordena los estudios por importe', async () => {
+    await abrir();
+    const [porMes, porEstudio, turnos, motivos] = graficos();
+    expect(porMes).toHaveLength(6);
+    expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
+    expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
+    expect(porMes[5]).toContain('Corrientes $ 30.000, Chaco $ 1.000');
+    expect(porEstudio).toEqual([
+      'Mamografía: Corrientes $ 30.000, Chaco $ 0',
+      'Laboratorio: Corrientes $ 20.500, Chaco $ 1.000',
+    ]);
+    expect(turnos[0]).toContain('Atenciones 6, Turnos cancelados 1');
+    expect(motivos).toEqual(['Salud: Turnos cancelados 2']);
+    expect(texto()).toContain('Con fiebre');
+  });
+
+  it('los filtros cambian todos los números', async () => {
+    await abrir();
+    await elegir('periodo', '3');
+    expect(texto()).toContain('$ 31.000 en 3 estudios');
+    expect(texto()).toContain('2 atenciones');
+    expect(texto()).not.toContain('Enfermo');
+    await elegir('sede', 'CHACO');
+    expect(texto()).toContain('$ 1.000 en 1 estudio');
+    expect(texto()).toContain('No hay atenciones de UPCM en este período');
+    expect(graficos()[0][0]).toMatch(/: Chaco \$ 1.000$/);
+  });
+
+  it('el color de cada sede no cambia al filtrar', async () => {
+    const color = () => raiz().querySelector<HTMLElement>('.fila .parte')!.style.background;
+    await abrir();
+    const corrientes = color();
+    await elegir('sede', 'CHACO');
+    expect(color()).not.toBe(corrientes);
+  });
+
+  it('muestra el detalle al enfocar una columna', async () => {
+    await abrir();
+    const ultima = [...raiz().querySelectorAll('.banda')][5];
+    ultima.dispatchEvent(new Event('focus'));
+    await fixture.whenStable();
+    expect(raiz().querySelector('.detalle')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      '$ 30.000 Corrientes $ 1.000 Chaco $ 31.000 en total',
+    );
+    ultima.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(raiz().querySelector('.detalle')).toBeNull();
+  });
+
+  it('el administrador de una sede no elige sede, y sin datos se explica cómo cargarlos', async () => {
+    await abrir({ gastos: [], atenciones: [], cancelaciones: [] }, 'CORRIENTES');
+    expect(raiz().querySelector('#sede')).toBeNull();
+    expect(raiz().querySelector('app-grafico')).toBeNull();
+    expect(texto()).toContain('importar desde una planilla');
+  });
+
+  it.each([
+    [0, [0, 1]],
+    [1, [0, 1]],
+    [3, [0, 1, 2, 3]],
+    [7, [0, 2, 4, 6, 8]],
+    [31000, [0, 10000, 20000, 30000, 40000]],
+    [100, [0, 20, 40, 60, 80, 100]],
+  ])('el eje para %s usa números redondos', (mayor, esperadas) => {
+    expect(marcas(mayor)).toEqual(esperadas);
+  });
+
+  it('cuenta bien los meses al cambiar de año', () => {
+    expect(mesHace('2026-02', 3)).toBe('2025-11');
+    expect(mesHace('2026-12', -1)).toBe('2027-01');
+    expect(mesesEntre(['2026-01', '2025-11'])).toEqual(['2025-11', '2025-12', '2026-01']);
+    expect(nombreDeMes('2026-09', 'short')).toBe('sep');
+    expect(nombreDeMes('2026-09', 'long')).toBe('Septiembre');
+  });
+});

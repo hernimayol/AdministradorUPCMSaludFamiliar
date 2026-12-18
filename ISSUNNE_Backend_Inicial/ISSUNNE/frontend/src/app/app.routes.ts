@@ -53,6 +53,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'graficos',
+        title: 'Gráficos | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/graficos/graficos').then((m) => m.Graficos),
+      },
+      {
         path: 'planillas',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
         children: [
