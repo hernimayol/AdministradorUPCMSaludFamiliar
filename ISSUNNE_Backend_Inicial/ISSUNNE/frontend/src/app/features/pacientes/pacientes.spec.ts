@@ -65,6 +65,14 @@ describe('Pacientes', () => {
     await harness.navigateByUrl(ruta);
   }
 
+  /** Responde a la ficha del paciente. Su contenido se prueba en ficha.spec.ts. */
+  function abrirFicha() {
+    http.expectOne('/api/pacientes/7/ficha').flush({ ...PACIENTE, programas: [] });
+    http
+      .expectOne('/api/planillas/columnas')
+      .flush({ registroUpcm: [], atencionUpcm: [], saludFamiliar: [], gastos: [] });
+  }
+
   function escribir(id: string, valor: string) {
     const campo = raiz().querySelector<HTMLInputElement>(`#${id}`)!;
     campo.value = valor;
@@ -109,7 +117,7 @@ describe('Pacientes', () => {
     await enviar();
     http.expectOne('/api/pacientes?nombre=Prueba').flush([PACIENTE]);
     await harness.navigateByUrl('/pacientes/7');
-    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    abrirFicha();
     await harness.navigateByUrl('/pacientes');
     http.expectOne('/api/pacientes?nombre=Prueba');
     expect(raiz().querySelector<HTMLInputElement>('#texto')!.value).toBe('Prueba');
@@ -117,7 +125,8 @@ describe('Pacientes', () => {
 
   it('el detalle de un paciente ajeno avisa que no está en su sede', async () => {
     await abrir('/pacientes/99');
-    http.expectOne('/api/pacientes/99').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/planillas/columnas');
+    http.expectOne('/api/pacientes/99/ficha').flush(null, { status: 404, statusText: 'Not Found' });
     await harness.fixture.whenStable();
     expect(raiz().querySelector('[role=alert]')!.textContent).toContain('en tu sede');
   });
@@ -146,7 +155,7 @@ describe('Pacientes', () => {
     });
     pedido.flush(PACIENTE);
     await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
-    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().textContent).toContain('se registró correctamente');
     expect(raiz().textContent).toContain('01/03/1980');
@@ -218,7 +227,7 @@ describe('Pacientes', () => {
     });
     pedido.flush(PACIENTE);
     await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
-    http.expectOne('/api/pacientes/7').flush(PACIENTE);
+    abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().querySelector('[role=status]')!.textContent).toContain('Se agregó al paciente');
   });

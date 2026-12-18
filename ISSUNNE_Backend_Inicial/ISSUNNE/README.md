@@ -25,7 +25,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: importación de planillas Excel con revisión previa, exportación y planilla vacía.
 - [x] Frontend Angular: pantallas de importación y exportación.
 - [x] API: ficha del paciente, con sus atenciones, mediciones y gastos, y carga a mano.
-- [ ] Frontend Angular: pantallas de la ficha del paciente.
+- [x] Frontend Angular: ficha del paciente, con sus atenciones, evolución y gastos.
 - [x] Frontend Angular: inicio de sesión, menú por rol y acceso a pantallas.
 - [x] Frontend Angular: búsqueda, detalle y alta de pacientes.
 - [x] Frontend Angular: gestión de usuarios.

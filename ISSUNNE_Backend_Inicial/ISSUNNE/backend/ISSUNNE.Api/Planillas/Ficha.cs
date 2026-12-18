@@ -66,8 +66,8 @@ public static class Ficha
         if (errores.Count > 0) return errores;
 
         object registro = hoja.Tipo == TipoHoja.SaludFamiliar
-            ? vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar()
-            : vinculo.RegistroUpcm ??= new RegistroUpcm();
+            ? vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso }
+            : vinculo.RegistroUpcm ??= new RegistroUpcm { FechaIngreso = vinculo.FechaIngreso };
         foreach (var (columna, valor) in datos)
         {
             if (columna.Destino == Destino.Factor)
