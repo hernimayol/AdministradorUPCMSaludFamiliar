@@ -1,0 +1,17 @@
+@for (grupo of grupos(); track grupo.titulo) {
+  @if (grupo.titulo) {
+    <h4 class="h6 mt-3">{{ grupo.titulo }}</h4>
+  }
+  <dl class="row mb-0">
+    @for (c of grupo.columnas; track c.clave) {
+      <dt class="col-sm-5 col-xl-4">{{ c.titulo }}</dt>
+      <dd
+        class="col-sm-7 col-xl-8 text-break"
+        style="white-space: pre-line"
+        [textContent]="mostrarDato(c, valores()[c.clave])"
+      ></dd>
+    }
+  </dl>
+} @empty {
+  <p class="text-muted mb-0">Sin datos cargados.</p>
+}

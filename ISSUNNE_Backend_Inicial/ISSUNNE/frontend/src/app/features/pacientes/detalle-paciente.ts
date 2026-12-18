@@ -1,39 +1,55 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
-import { NOMBRES_ROL } from '../../core/auth/auth.models';
 import { mensajeDeError } from '../../shared/errores';
 import { FechaPipe } from '../../shared/fechas';
-import { nombreCompleto, Paciente } from './pacientes.models';
-import { PacientesService } from './pacientes.service';
+import { FichaPrograma } from './ficha-programa';
+import { ColumnasFicha, Ficha, ProgramaFicha } from './ficha.models';
+import { FichaService } from './ficha.service';
+import { nombreCompleto } from './pacientes.models';
 
+/** La ficha del paciente: sus datos personales y lo que tiene cargado en cada programa. */
 @Component({
   selector: 'app-detalle-paciente',
-  imports: [FechaPipe, RouterLink],
+  imports: [FechaPipe, FichaPrograma, RouterLink],
   templateUrl: './detalle-paciente.html',
 })
 export class DetallePaciente implements OnInit {
-  private readonly servicio = inject(PacientesService);
+  private readonly servicio = inject(FichaService);
 
   /** Viene de la ruta: /pacientes/:id. */
   readonly id = input.required<string>();
 
-  protected readonly paciente = signal<Paciente | null>(null);
+  protected readonly ficha = signal<Ficha | null>(null);
+  protected readonly columnas = signal<ColumnasFicha | null>(null);
   protected readonly error = signal<string | null>(null);
   /** El alta navega hasta acá con este dato para mostrar la confirmación. */
   protected readonly aviso: string | null =
     inject(Router).currentNavigation()?.extras.state?.['aviso'] ?? null;
-  protected readonly nombresSede = NOMBRES_ROL;
   protected readonly nombreCompleto = nombreCompleto;
 
   ngOnInit(): void {
-    this.servicio.obtener(this.id()).subscribe({
-      next: (paciente) => this.paciente.set(paciente),
+    forkJoin([this.servicio.obtener(this.id()), this.servicio.columnas()]).subscribe({
+      next: ([ficha, columnas]) => {
+        this.columnas.set(columnas);
+        this.ficha.set(ficha);
+      },
       error: (e: HttpErrorResponse) =>
         this.error.set(
           e.status === 404 ? 'No se encontró el paciente en tu sede.' : mensajeDeError(e),
         ),
     });
+  }
+
+  protected actualizar(programa: ProgramaFicha): void {
+    this.ficha.update(
+      (f) =>
+        f && {
+          ...f,
+          programas: f.programas.map((p) => (p.vinculoId === programa.vinculoId ? programa : p)),
+        },
+    );
   }
 }

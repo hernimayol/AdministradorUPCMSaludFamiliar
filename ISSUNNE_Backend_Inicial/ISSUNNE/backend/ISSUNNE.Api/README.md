@@ -40,7 +40,7 @@ Una vez creado el administrador se puede borrar la contraseña inicial con
 (`Jwt__Key`, `AdminInicial__Email`, etc.) en lugar de user-secrets.
 
 Reglas de contraseña: mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.
-Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
+Tras 5 intentos fallidos la cuenta se bloquea 10 minutos.
 
 La contraseña inicial y la restablecida por un administrador son provisorias: hasta que el usuario la cambie con
 `PUT /api/auth/password`, los demás endpoints responden 403 con `"codigo": "DEBE_CAMBIAR_PASSWORD"`.
