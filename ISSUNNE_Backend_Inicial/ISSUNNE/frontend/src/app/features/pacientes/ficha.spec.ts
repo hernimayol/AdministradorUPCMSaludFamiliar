@@ -1,0 +1,387 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { hoy } from '../../shared/fechas';
+import { DetallePaciente } from './detalle-paciente';
+import {
+  agrupar,
+  ColumnaFicha,
+  ColumnasFicha,
+  Ficha,
+  leerPesos,
+  ProgramaFicha,
+} from './ficha.models';
+
+function columna(
+  clave: string,
+  titulo: string,
+  grupo: ColumnaFicha['grupo'],
+  tipo: ColumnaFicha['tipo'],
+  otros: Partial<ColumnaFicha> = {},
+): ColumnaFicha {
+  return {
+    clave,
+    titulo,
+    grupo,
+    tipo,
+    opciones: [],
+    minimo: null,
+    maximo: null,
+    futura: false,
+    codigo: null,
+    ...otros,
+  };
+}
+
+const COLUMNAS: ColumnasFicha = {
+  registroUpcm: [
+    columna('motivo', 'Motivo de ingreso', 'REGISTRO', 'TEXTO'),
+    columna('peso', 'Peso inicial kg', 'REGISTRO', 'DECIMAL', { minimo: 20, maximo: 400 }),
+    columna('hta', 'HTA', 'FACTOR', 'FACTOR', { opciones: ['Sí', 'No', 'Sin dato'] }),
+    columna('erc', 'ERC', 'FACTOR', 'FACTOR', { opciones: ['Sí', 'No', 'Sin dato'] }),
+  ],
+  atencionUpcm: [
+    columna('fecha', 'Fecha', 'ASISTENCIA', 'FECHA'),
+    columna('numero', 'N° de control', 'ASISTENCIA', 'ENTERO', { minimo: 0 }),
+    columna('cancelado', '¿Turno cancelado?', 'ASISTENCIA', 'SINO', { opciones: ['Sí', 'No'] }),
+    columna('circuito', '¿Circuito completo?', 'ASISTENCIA', 'RESPUESTA', {
+      opciones: ['Sí', 'No'],
+    }),
+    columna('motivoAusencia', 'Motivo de ausencias', 'ASISTENCIA', 'TEXTO'),
+    columna('peso', 'Peso kg', 'MEDICION', 'DECIMAL', { minimo: 20 }),
+    columna('pas', 'PAS', 'MEDICION', 'ENTERO', { minimo: 50 }),
+    columna('pad', 'PAD', 'MEDICION', 'ENTERO', { minimo: 20 }),
+    columna('proximo', 'Próximo control', 'MEDICION', 'FECHA', { futura: true }),
+    columna('observaciones', 'Observaciones', 'ASISTENCIA', 'TEXTO'),
+  ],
+  saludFamiliar: [columna('medico', 'Médico/a referente', 'REGISTRO', 'TEXTO')],
+  gastos: [
+    columna('laboratorio', 'Laboratorio ($)', 'GASTO', 'IMPORTE', { codigo: 'LABORATORIO' }),
+    columna('mamografia', 'Mamografía ($)', 'GASTO', 'IMPORTE', { codigo: 'MAMOGRAFIA' }),
+  ],
+};
+
+const UPCM: ProgramaFicha = {
+  vinculoId: 3,
+  codigo: 'UPCM',
+  nombre: 'UPCM',
+  sede: 'CORRIENTES',
+  estado: 'ACTIVO',
+  fechaIngreso: '2026-06-01T00:00:00',
+  valores: { motivo: 'Control', peso: 82.5, hta: 'Sí: con medicación' },
+  imc: 30.3,
+  vecesAtendido: 3,
+  atencionesCargadas: 2,
+  turnosCancelados: 1,
+  atenciones: [
+    {
+      id: 'A1',
+      orden: 2,
+      fecha: '2026-06-10T00:00:00',
+      cancelada: false,
+      valores: {
+        fecha: '2026-06-10',
+        numero: 2,
+        cancelado: 'No',
+        circuito: 'En proceso',
+        peso: 80,
+      },
+      imc: 29.4,
+    },
+    {
+      id: 'A2',
+      orden: null,
+      fecha: '2026-07-10T00:00:00',
+      cancelada: true,
+      valores: { fecha: '2026-07-10', numero: 0, cancelado: 'Sí', motivoAusencia: 'Viaje' },
+      imc: null,
+    },
+    {
+      id: 'A3',
+      orden: 3,
+      fecha: '2026-08-10T00:00:00',
+      cancelada: false,
+      valores: { fecha: '2026-08-10', cancelado: 'No', pas: 130, pad: 85, proximo: '2027-01-05' },
+      imc: null,
+    },
+  ],
+  gastos: [],
+  totalGastos: 0,
+};
+
+const SALUD_FAMILIAR: ProgramaFicha = {
+  ...UPCM,
+  vinculoId: 4,
+  codigo: 'SALUD_FAMILIAR',
+  nombre: 'Salud Familiar',
+  valores: {},
+  imc: null,
+  vecesAtendido: 0,
+  atencionesCargadas: 0,
+  turnosCancelados: 0,
+  atenciones: [],
+  gastos: [
+    { gastoId: 8, fecha: null, categoria: 'LABORATORIO', importe: 1500.5, observaciones: null },
+  ],
+  totalGastos: 1500.5,
+};
+
+const FICHA: Ficha = {
+  pacienteId: 7,
+  dni: '30111222',
+  dniValidado: true,
+  nombre: 'Ana',
+  apellido: 'Prueba',
+  fechaNacimiento: null,
+  sexo: 'Femenino',
+  telefono: null,
+  email: null,
+  programas: [UPCM, SALUD_FAMILIAR],
+};
+
+describe('Ficha del paciente', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<DetallePaciente>;
+  const raiz = () => fixture.nativeElement as HTMLElement;
+  const texto = () => raiz().textContent!.replace(/\s+/g, ' ');
+  const campo = (id: string) => raiz().querySelector<HTMLInputElement>(`#${id}`);
+
+  function boton(nombre: string): HTMLButtonElement {
+    const encontrado = [...raiz().querySelectorAll('button')].find((b) =>
+      (b.getAttribute('aria-label') ?? b.textContent!)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .startsWith(nombre),
+    );
+    if (!encontrado) throw new Error(`No está el botón ${nombre}`);
+    return encontrado;
+  }
+
+  async function tocar(nombre: string) {
+    boton(nombre).click();
+    await fixture.whenStable();
+  }
+
+  function escribir(id: string, valor: string) {
+    const control = campo(id)!;
+    control.value = valor;
+    control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
+  }
+
+  async function guardar() {
+    raiz()
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DetallePaciente);
+    fixture.componentRef.setInput('id', '7');
+    await fixture.whenStable();
+    http.expectOne('/api/pacientes/7/ficha').flush(FICHA);
+    http.expectOne('/api/planillas/columnas').flush(COLUMNAS);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => http.verify());
+
+  it('muestra los datos de ingreso y la lista de atenciones, sin contar los turnos cancelados', () => {
+    expect(texto()).toContain('82,5');
+    expect(texto()).toContain('Sí: con medicación');
+    expect(texto()).not.toContain('ERC');
+    expect(texto()).toContain('3 atenciones');
+    expect(texto()).toContain('Aparte, 1 turno cancelado');
+    expect(texto()).toContain('hay 1 atención más que no está cargada');
+    expect(texto()).toContain('2ª atención · 10/06/2026');
+    expect(texto()).toContain('Turno cancelado · 10/07/2026 Viaje');
+    expect(texto()).toContain('3ª atención · 10/08/2026 Presión 130/85');
+  });
+
+  it('los datos sin subtítulo van antes que los factores de riesgo', () => {
+    const hta = { ...COLUMNAS.registroUpcm[2] };
+    const grupos = agrupar([hta, COLUMNAS.registroUpcm[1]]);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Factores de riesgo']);
+  });
+
+  it('cada atención muestra solo sus datos al tocarla', async () => {
+    expect(raiz().querySelector('#v3-A1')!.textContent!.trim()).toBe('');
+    await tocar('2ª atención');
+    expect(raiz().querySelector('#v3-A1')!.textContent).toContain('En proceso');
+    await tocar('3ª atención');
+    expect(raiz().querySelector('#v3-A1')!.textContent!.trim()).toBe('');
+    expect(raiz().querySelector('#v3-A3')!.textContent).toContain('05/01/2027');
+  });
+
+  it('la evolución compara el ingreso con cada control, sin los turnos cancelados', () => {
+    const filas = [...raiz().querySelectorAll('tr')].map((f) =>
+      [...f.querySelectorAll('td')].map((c) => c.textContent),
+    );
+    expect([...raiz().querySelectorAll('thead th')].map((c) => c.textContent)).toEqual([
+      'Control',
+      'Peso kg',
+      'IMC',
+      'Presión',
+    ]);
+    expect(filas.slice(1)).toEqual([
+      ['82,5', '30,3', '—'],
+      ['80', '29,4', '—'],
+      ['—', '—', '130/85'],
+    ]);
+  });
+
+  it('al modificar el registro envía solo lo que cambió', async () => {
+    await tocar('Modificar los datos de UPCM');
+    expect(campo('v3-peso')!.value).toBe('82,5');
+    expect(campo('v3-hta')!.value).toBe('Sí');
+    await guardar();
+    expect(texto()).toContain('No cambiaste ningún dato');
+    escribir('v3-peso', '81');
+    escribir('v3-motivo', '');
+    escribir('v3-erc', 'No');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/registro');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({ valores: { motivo: '', peso: '81', erc: 'No' } });
+    pedido.flush({ ...UPCM, valores: { peso: 81 } });
+    await fixture.whenStable();
+    expect(raiz().querySelector('form')).toBeNull();
+    expect(texto()).toContain('Se guardaron los datos.');
+  });
+
+  it('muestra cada error junto a su dato y conserva lo escrito', async () => {
+    await tocar('+ Nueva atención');
+    expect(campo('v3-nueva-cancelado')).toBeNull();
+    expect(campo('v3-nueva-fecha')!.max).toBe(hoy());
+    expect(campo('v3-nueva-proximo')!.hasAttribute('max')).toBe(false);
+    escribir('v3-nueva-peso', '800');
+    await guardar();
+    http.expectOne('/api/pacientes/7/ficha/3/atenciones').flush(
+      {
+        mensaje: 'Hay datos para corregir.',
+        errores: { peso: 'Peso kg: tiene que estar entre 20 y 400.' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(raiz().querySelector('#v3-nueva-peso-error')!.textContent).toContain('entre 20 y 400');
+    expect(campo('v3-nueva-peso')!.classList).toContain('is-invalid');
+    expect(campo('v3-nueva-peso')!.value).toBe('800');
+  });
+
+  it('una atención nueva queda abierta al guardarla', async () => {
+    await tocar('+ Nueva atención');
+    escribir('v3-nueva-fecha', '2026-09-01');
+    escribir('v3-nueva-circuito', 'Sí');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/atenciones');
+    expect(pedido.request.body).toEqual({ valores: { fecha: '2026-09-01', circuito: 'Sí' } });
+    const nueva = {
+      id: 'A9',
+      orden: 4,
+      fecha: '2026-09-01T00:00:00',
+      cancelada: false,
+      valores: { circuito: 'Sí' },
+      imc: null,
+    };
+    pedido.flush({ ...UPCM, vecesAtendido: 4, atenciones: [...UPCM.atenciones, nueva] });
+    await fixture.whenStable();
+    expect(texto()).toContain('4 atenciones');
+    expect(boton('4ª atención').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('un turno cancelado pide solo la fecha, el motivo y las observaciones', async () => {
+    await tocar('+ Nueva atención');
+    await tocar('+ Turno cancelado');
+    const campos = [...raiz().querySelectorAll('form input, form select, form textarea')];
+    expect(campos.map((c) => c.id)).toEqual([
+      'v3-nueva-fecha',
+      'v3-nueva-motivoAusencia',
+      'v3-nueva-observaciones',
+    ]);
+    escribir('v3-nueva-fecha', '2026-09-01');
+    escribir('v3-nueva-motivoAusencia', 'Enfermedad');
+    await guardar();
+    expect(http.expectOne('/api/pacientes/7/ficha/3/atenciones').request.body).toEqual({
+      valores: { fecha: '2026-09-01', motivoAusencia: 'Enfermedad', cancelado: 'Sí' },
+    });
+  });
+
+  it('un turno cancelado se puede pasar a atención', async () => {
+    await tocar('Turno cancelado · 10/07/2026');
+    await tocar('Modificar Turno cancelado');
+    escribir('v3-A2-cancelado', 'No');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/atenciones/A2');
+    expect(pedido.request.body).toEqual({ valores: { cancelado: 'No', numero: '' } });
+  });
+
+  it('borrar una atención pide confirmación', async () => {
+    await tocar('2ª atención');
+    await tocar('Borrar 2ª atención del 10/06/2026');
+    expect(texto()).toContain('¿Borrar la 2ª atención del 10/06/2026?');
+    await tocar('Sí, borrar');
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/atenciones/A1');
+    expect(pedido.request.method).toBe('DELETE');
+    pedido.flush({ ...UPCM, atenciones: UPCM.atenciones.slice(1) });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se borró la atención.');
+    expect(texto()).not.toContain('2ª atención');
+  });
+
+  it('carga un gasto en pesos y actualiza el total', async () => {
+    expect(texto()).toContain('Gastos en estudios: $ 1.500,50');
+    await tocar('+ Nuevo gasto');
+    await guardar();
+    escribir('v4-gasto-fecha', '2026-09-01');
+    escribir('v4-gasto-categoria', 'Mamografía');
+    escribir('v4-gasto-importe', 'mucho');
+    await guardar();
+    expect(raiz().querySelector('#v4-gasto-importe-error')!.textContent).toContain(
+      'solo el número',
+    );
+    escribir('v4-gasto-importe', '12.500');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/4/gastos');
+    expect(pedido.request.body).toEqual({
+      categoria: 'MAMOGRAFIA',
+      fecha: '2026-09-01',
+      importe: 12500,
+      observaciones: null,
+    });
+    pedido.flush({ ...SALUD_FAMILIAR, totalGastos: 14000.5 });
+    await fixture.whenStable();
+    expect(texto()).toContain('Gastos en estudios: $ 14.000,50');
+  });
+
+  it('al modificar un gasto importado conserva lo que no cambió', async () => {
+    await tocar('Modificar el gasto de Laboratorio');
+    escribir('v4-gasto-8-observaciones', 'Agosto');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/4/gastos/8');
+    expect(pedido.request.body).toEqual({
+      categoria: 'LABORATORIO',
+      fecha: null,
+      importe: 1500.5,
+      observaciones: 'Agosto',
+    });
+  });
+
+  it.each([
+    ['12500', 12500],
+    ['$ 12.500', 12500],
+    ['12.500,5', 12500.5],
+    ['1500.50', 1500.5],
+    ['-5', null],
+    ['doce', null],
+    ['', null],
+  ])('lee el importe "%s" como %s', (escrito, importe) => {
+    expect(leerPesos(escrito)).toBe(importe);
+  });
+});

@@ -71,7 +71,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (atencionId is not null && (visita = BuscarVisita(vinculo, atencionId)) is null)
             return NotFound(new { mensaje = "No se encontró la atención." });
 
-        var (errores, _) = Ficha.GuardarVisita(db.Model, vinculo.RegistroUpcm ??= new RegistroUpcm(), visita, request.Valores);
+        var (errores, _) = Ficha.GuardarVisita(db.Model, vinculo.RegistroUpcm ??= new RegistroUpcm { FechaIngreso = vinculo.FechaIngreso }, visita, request.Valores);
         return errores.Count > 0 ? ConErrores(errores) : await Guardar(vinculo, cancellationToken);
     }
 
@@ -124,7 +124,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
             return ConErrores(errores);
 
         if (gasto is null)
-            (vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar()).Gastos.Add(gasto = new GastoSaludFamiliar());
+            (vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso }).Gastos.Add(gasto = new GastoSaludFamiliar());
         gasto.Fecha = request.Fecha?.Date;
         gasto.Categoria = request.Categoria;
         gasto.Importe = request.Importe is { } importe ? decimal.Round(importe, 2, MidpointRounding.AwayFromZero) : null;

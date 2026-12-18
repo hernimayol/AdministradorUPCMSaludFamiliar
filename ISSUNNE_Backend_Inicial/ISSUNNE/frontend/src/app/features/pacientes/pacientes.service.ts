@@ -32,10 +32,6 @@ export class PacientesService {
     return this.http.get<Paciente[]>('/api/pacientes', { params });
   }
 
-  obtener(id: string): Observable<Paciente> {
-    return this.http.get<Paciente>(`/api/pacientes/${encodeURIComponent(id)}`);
-  }
-
   crear(datos: CrearPaciente): Observable<Paciente> {
     return this.http.post<Paciente>('/api/pacientes', datos);
   }
