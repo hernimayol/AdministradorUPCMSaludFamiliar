@@ -105,6 +105,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
+| `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, en las sedes del usuario |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.

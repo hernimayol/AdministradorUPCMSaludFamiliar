@@ -132,3 +132,7 @@ Content-Type: application/json
 {
   "valores": { "fecha": "2026-08-15", "cancelado": "Sí", "motivoAusencia": "Estaba de viaje" }
 }
+
+### Datos para los gráficos
+GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
+Authorization: Bearer {{token}}
