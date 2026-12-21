@@ -125,7 +125,8 @@ public static partial class Valores
         nombre.Split([' ', ',', '-', '.'], StringSplitOptions.RemoveEmptyEntries)
             .Select(Catalogo.Normalizar).Where(p => p is not ("" or "de" or "del" or "la" or "las" or "los")).ToHashSet();
 
-    private static string Mostrar(decimal valor) => valor.ToString("#,0.##", CultureInfo.GetCultureInfo("es-AR"));
+    /// <summary>"1.250,5".</summary>
+    public static string Mostrar(decimal valor) => valor.ToString("#,0.##", CultureInfo.GetCultureInfo("es-AR"));
 
     [GeneratedRegex(@"\s+")] private static partial Regex Espacios();
     [GeneratedRegex(@"^\d{1,3}(\.\d{3})+$")] private static partial Regex Miles();

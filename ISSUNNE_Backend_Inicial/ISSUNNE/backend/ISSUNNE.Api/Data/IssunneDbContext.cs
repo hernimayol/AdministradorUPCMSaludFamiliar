@@ -12,6 +12,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     public DbSet<Programa> Programas => Set<Programa>();
     public DbSet<Sede> Sedes => Set<Sede>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
+    public DbSet<MetaUpcm> Metas => Set<MetaUpcm>();
     public DbSet<Importacion> Importaciones => Set<Importacion>();
     public DbSet<FilaImportacion> FilasImportacion => Set<FilaImportacion>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
@@ -49,6 +50,13 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
         Auditoria.Add(Auditor.Consulta(accion, entidad, entidadId, detalle, UsuarioActualId));
         return SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>El valor de cada meta, por código, en cada una de esas sedes.</summary>
+    public async Task<Dictionary<string, Dictionary<string, decimal>>> ValoresDeMetasAsync(
+        IReadOnlyCollection<string> sedes, CancellationToken cancellationToken) =>
+        (await Metas.AsNoTracking().Where(m => sedes.Contains(m.Sede.Codigo))
+            .Select(m => new { Sede = m.Sede.Codigo, m.Codigo, m.Valor }).ToListAsync(cancellationToken))
+        .GroupBy(m => m.Sede).ToDictionary(g => g.Key, g => g.ToDictionary(m => m.Codigo, m => m.Valor));
 
     private long? UsuarioActualId =>
         long.TryParse(http.HttpContext?.User.FindFirst("sub")?.Value, out var id) ? id : null;
@@ -189,6 +197,14 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.EducacionRecibida).HasMaxLength(500);
             entity.Property(x => x.EstadoGlobal).HasMaxLength(100);
             entity.Property(x => x.FuenteHoja).HasMaxLength(80);
+        });
+        modelBuilder.Entity<MetaUpcm>(entity =>
+        {
+            entity.ToTable("MetasUPCM");
+            entity.HasKey(x => new { x.SedeId, x.Codigo });
+            entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+            entity.Property(x => x.Codigo).HasMaxLength(20).IsUnicode(false);
+            entity.Property(x => x.Valor).HasPrecision(7, 2);
         });
     }
 

@@ -10,6 +10,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - Sedes Corrientes y Chaco, ejecutando `database/scripts/004_ISSUNNE_Sedes.sql` (después del 003)
 - Importación de planillas, ejecutando `database/scripts/005_ISSUNNE_Importacion.sql` (después del 004)
 - Ficha del paciente, ejecutando `database/scripts/006_ISSUNNE_Ficha.sql` (después del 005)
+- Metas de UPCM, ejecutando `database/scripts/007_ISSUNNE_Metas.sql` (después del 006)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -105,7 +106,9 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
-| `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, en las sedes del usuario |
+| `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
+| `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
+| `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
@@ -165,5 +168,11 @@ segunda lo guarda. Las reglas están explicadas en `docs/cambios/feat-importar_e
 Usa las mismas columnas que las planillas. Los datos se envían como texto, igual que en la importación:
 `{ "valores": { "peso": "82,5", "hta": "Sí" } }`. Lo que no se envía queda igual y lo vacío se borra. Si hay errores,
 la API responde 400 con `errores`, uno por dato. Las reglas están en `docs/cambios/feat-ficha_paciente_backend.md`.
+
+## Metas
+
+Cada sede tiene las suyas, en la tabla `MetasUPCM`. Qué mide cada una está en `Planillas/Metas.cs`: para agregar una se suma ahí y
+en un script. Se comparan con la última medición de cada paciente en el momento de consultar, así que un cambio de meta
+se ve enseguida en todas las fichas. Las reglas están en `docs/cambios/feat-metas_backend.md`.
 
 No exponer la API en redes ni cargar datos reales hasta tener HTTPS y copias de seguridad.
