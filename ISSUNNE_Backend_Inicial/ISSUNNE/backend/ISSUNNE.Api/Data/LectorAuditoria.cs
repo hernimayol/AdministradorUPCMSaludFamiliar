@@ -75,6 +75,12 @@ public static partial class LectorAuditoria
 
     public static string Tabla(string entidad) => Tablas.GetValueOrDefault(entidad, entidad);
 
+    public static string Columna(string entidad, string columna) =>
+        Columnas.GetValueOrDefault($"{entidad}.{columna}") ?? Columnas.GetValueOrDefault(columna) ?? EnPalabras(columna);
+
+    /// <summary>Un valor suelto, con el mismo formato.</summary>
+    public static string? Mostrar(object? valor) => Texto(JsonSerializer.SerializeToElement(valor));
+
     /// <param name="referencias">Nombre de los programas y los perfiles, por columna e Id.</param>
     public static List<DatoAuditadoResponse> Datos(
         string entidad, string accion, string? detalle, IReadOnlyDictionary<(string Columna, string Id), string> referencias)
@@ -89,28 +95,28 @@ public static partial class LectorAuditoria
                 continue;
             var (antes, despues) = accion switch
             {
-                "MODIFICACION" => (Texto(p.Name, p.Value.GetProperty("antes")), Texto(p.Name, p.Value.GetProperty("despues"))),
-                "BAJA" => (Texto(p.Name, p.Value), null),
-                _ => (null, Texto(p.Name, p.Value))
+                "MODIFICACION" => (Leer(p.Name, p.Value.GetProperty("antes")), Leer(p.Name, p.Value.GetProperty("despues"))),
+                "BAJA" => (Leer(p.Name, p.Value), null),
+                _ => (null, Leer(p.Name, p.Value))
             };
             if (antes is not null || despues is not null)
-                datos.Add(new DatoAuditadoResponse(
-                    Columnas.GetValueOrDefault($"{entidad}.{p.Name}") ?? Columnas.GetValueOrDefault(p.Name) ?? EnPalabras(p.Name), antes, despues));
+                datos.Add(new DatoAuditadoResponse(Columna(entidad, p.Name), antes, despues));
         }
         return datos;
 
-        string? Texto(string columna, JsonElement valor) => valor.ValueKind switch
-        {
-            JsonValueKind.Null => null,
-            JsonValueKind.True => "Sí",
-            JsonValueKind.False => "No",
-            JsonValueKind.Array => valor.GetArrayLength().ToString(Argentina),
-            JsonValueKind.Number => referencias.GetValueOrDefault((columna, valor.GetRawText()))
-                ?? valor.GetDecimal().ToString("0.##", Argentina),
-            JsonValueKind.String => TextoOFecha(valor.GetString()!),
-            _ => valor.GetRawText()
-        };
+        string? Leer(string columna, JsonElement valor) => referencias.GetValueOrDefault((columna, valor.GetRawText())) ?? Texto(valor);
     }
+
+    private static string? Texto(JsonElement valor) => valor.ValueKind switch
+    {
+        JsonValueKind.Null => null,
+        JsonValueKind.True => "Sí",
+        JsonValueKind.False => "No",
+        JsonValueKind.Array => valor.GetArrayLength().ToString(Argentina),
+        JsonValueKind.Number => valor.GetDecimal().ToString("0.##", Argentina),
+        JsonValueKind.String => TextoOFecha(valor.GetString()!),
+        _ => valor.GetRawText()
+    };
 
     /// <summary>Las fechas quedan como dd/mm/aaaa. Las que tienen hora y huso horario, con la hora de Argentina.</summary>
     private static string? TextoOFecha(string texto)
