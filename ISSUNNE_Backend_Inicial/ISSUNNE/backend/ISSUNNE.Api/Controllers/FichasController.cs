@@ -41,6 +41,8 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
             return SinPrograma();
         var errores = Ficha.GuardarRegistro(db.Model, vinculo, request.Valores);
+        if (errores.Count == 0 && vinculo.FechaIngreso > vinculo.FechaEgreso)
+            errores[vinculo.RegistroUpcm is not null ? "fechaIngreso" : "fechaRegistro"] = "No puede ser posterior a la fecha de la baja.";
         // El importador reconoce a las personas sin DNI por el ID: no se puede repetir en la sede y el programa.
         var id = vinculo.RegistroUpcm?.IdPacienteOrigen ?? vinculo.RegistroSaludFamiliar?.NumeroPacienteOrigen;
         if (errores.Count == 0 && request.Valores.ContainsKey("id") && id is not null && await db.PacienteProgramas.AnyAsync(v =>
@@ -200,6 +202,47 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (vinculo.Derivaciones.FirstOrDefault(d => d.DerivacionId == derivacionId) is not { } derivacion)
             return NotFound(new { mensaje = "No se encontró la derivación." });
         db.Remove(derivacion);
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    /// <summary>El paciente dejó el programa en esa sede. No borra nada. También corrige la fecha o el motivo.</summary>
+    [HttpPut("{vinculoId:long}/baja")]
+    public async Task<ActionResult<ProgramaFichaResponse>> DarDeBaja(
+        long pacienteId, long vinculoId, GuardarBajaRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        var fecha = request.Fecha?.Date;
+        var motivo = Valores.Limpiar(request.Motivo);
+        var errores = new Dictionary<string, string>();
+        if (fecha is null)
+            errores["fecha"] = "Indicá la fecha de la baja.";
+        else if (fecha > DateTime.Today)
+            errores["fecha"] = "La fecha no puede ser posterior a hoy.";
+        else if (fecha.Value.Year < 1900)
+            errores["fecha"] = "La fecha tiene un año incorrecto.";
+        else if (fecha < vinculo.FechaIngreso)
+            errores["fecha"] = $"No puede ser anterior al ingreso ({vinculo.FechaIngreso:dd'/'MM'/'yyyy}).";
+        if (motivo is null)
+            errores["motivo"] = "Indicá el motivo.";
+        if (errores.Count > 0)
+            return ConErrores(errores);
+
+        vinculo.Estado = PacientePrograma.DeBaja;
+        vinculo.FechaEgreso = fecha;
+        vinculo.Observaciones = motivo;
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    /// <summary>El paciente volvió, o la baja fue un error. La fecha y el motivo que tenía quedan en la auditoría.</summary>
+    [HttpDelete("{vinculoId:long}/baja")]
+    public async Task<ActionResult<ProgramaFichaResponse>> Reactivar(long pacienteId, long vinculoId, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        vinculo.Estado = PacientePrograma.Activo;
+        vinculo.FechaEgreso = null;
+        vinculo.Observaciones = null;
         return await Guardar(vinculo, cancellationToken);
     }
 

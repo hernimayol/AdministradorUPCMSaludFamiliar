@@ -1,6 +1,7 @@
 using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
+using ISSUNNE.Api.Models;
 using ISSUNNE.Api.Planillas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,9 +34,10 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var visitas = registros.Where(v => v.RegistroUpcm is not null).SelectMany(v => Visita.De(v.RegistroUpcm!),
             (v, visita) => new { Sede = v.Sede.Codigo, Mes = Mes(visita.Fecha), Visita = visita }).ToList();
 
-        // También cuentan los pacientes que todavía no tienen ningún dato cargado.
+        // Solo los pacientes activos, también los que todavía no tienen ningún dato cargado. Los gastos y las atenciones
+        // de quienes están de baja sí cuentan: ocurrieron.
         var valoresDeMetas = await db.ValoresDeMetasAsync(sedes, cancellationToken);
-        var metas = registros.SelectMany(v => Metas.Evaluar(v.RegistroUpcm, valoresDeMetas[v.Sede.Codigo]), (v, meta) => (Sede: v.Sede.Codigo, Meta: meta));
+        var metas = registros.Where(v => v.Estado != PacientePrograma.DeBaja).SelectMany(v => Metas.Evaluar(v.RegistroUpcm, valoresDeMetas[v.Sede.Codigo]), (v, meta) => (Sede: v.Sede.Codigo, Meta: meta));
 
         return Ok(new IndicadoresResponse(
             gastos.GroupBy(g => (g.Sede, Mes: Mes(g.Fecha ?? g.Registro), DelRegistro: g.Fecha is null && g.Registro is not null, g.Categoria))

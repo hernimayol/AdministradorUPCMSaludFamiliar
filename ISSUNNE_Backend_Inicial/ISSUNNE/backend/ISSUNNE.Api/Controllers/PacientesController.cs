@@ -173,7 +173,13 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
         var faltantes = programas.Where(p => !existente.Programas
             .Any(pp => pp.ProgramaId == p.ProgramaId && pp.SedeId == sede.SedeId)).ToList();
         if (faltantes.Count == 0)
-            return Conflict(new { mensaje = MensajeDniDuplicado });
+            return Conflict(new
+            {
+                mensaje = existente.Programas.Any(pp => pp.SedeId == sede.SedeId && pp.Estado == PacientePrograma.DeBaja
+                        && programas.Any(p => p.ProgramaId == pp.ProgramaId))
+                    ? "Ese paciente ya está registrado, pero está de baja. Buscalo y reactivalo desde su ficha."
+                    : MensajeDniDuplicado
+            });
         if (!confirmado)
             // Sin datos de la persona: puede ser de una sede que el usuario no ve.
             return Conflict(new
@@ -203,7 +209,6 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     {
         ProgramaId = programa.ProgramaId,
         SedeId = sede.SedeId,
-        Estado = "ACTIVO",
         FechaIngreso = fechaIngreso
     };
 

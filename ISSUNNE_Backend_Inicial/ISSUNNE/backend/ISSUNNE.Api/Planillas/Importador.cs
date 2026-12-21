@@ -209,11 +209,14 @@ public sealed class Importador(IssunneDbContext db)
                         "Ya hay una persona registrada con ese DNI: se agrega a esta sede y se conservan los datos que ya tiene.", false));
                 }
             }
-            vinculo = new PacientePrograma { ProgramaId = programaId, SedeId = _sede.SedeId, Estado = "ACTIVO", CodigoOrigen = persona.Id };
+            vinculo = new PacientePrograma { ProgramaId = programaId, SedeId = _sede.SedeId, CodigoOrigen = persona.Id };
             paciente.Programas.Add(vinculo);
         }
+        if (vinculo.Estado == PacientePrograma.DeBaja)
+            mensajes.Add(new Mensaje("dni", "Está de baja en este programa: los datos se cargan, pero sigue de baja.", false));
         // La fecha de ingreso es la más antigua que aparezca: la planilla mensual puede importarse antes que el registro.
-        if (fecha is not null && (vinculo.FechaIngreso is null || fecha < vinculo.FechaIngreso))
+        if (fecha is not null && (vinculo.FechaIngreso is null || fecha < vinculo.FechaIngreso)
+            && !(fecha > vinculo.FechaEgreso))
         {
             vinculo.FechaIngreso = fecha;
             if (accion == "SIN_CAMBIOS") accion = "ACTUALIZACION";
