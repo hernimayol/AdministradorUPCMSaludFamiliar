@@ -28,6 +28,10 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     private const string MensajeDniDuplicado =
         "Ya existe un paciente con ese DNI validado. Buscalo antes de intentar registrarlo nuevamente.";
 
+    // Sin datos de la otra persona: puede ser de una sede que el usuario no ve.
+    private const string MensajeDniDeOtro =
+        "Ese DNI validado ya lo tiene otra persona registrada. Comprobá el número: puede estar cargada dos veces.";
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PacienteResponse>>> Buscar(
         [FromQuery] string? dni, [FromQuery] string? nombre, CancellationToken cancellationToken)
@@ -65,12 +69,9 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<PacienteResponse>> Crear(CrearPacienteRequest request, CancellationToken cancellationToken)
     {
-        // Un DNI sin dígitos (por ejemplo "abc" o "--") se trata como ausente, nunca como texto vacío.
-        var dni = string.IsNullOrWhiteSpace(request.DNI) ? null : NormalizarDni(request.DNI);
-        if (request.DNIValidado && dni is null)
-            return BadRequest(new { mensaje = "No se puede validar un DNI vacío o sin números." });
-        if (request.DNIValidado && dni!.Length is < 7 or > 8)
-            return BadRequest(new { mensaje = "Un DNI validado debe tener 7 u 8 dígitos." });
+        var (dni, errorDni) = LeerDni(request);
+        if (errorDni is not null)
+            return BadRequest(new { mensaje = errorDni });
 
         var codigos = request.Programas
             .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -110,20 +111,8 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
         if (existente is not null)
             return await VincularExistente(existente, programas, sede, fechaIngreso, request.VincularExistente, cancellationToken);
 
-        var paciente = new Paciente
-        {
-            DNI = dni,
-            DNIValidado = request.DNIValidado,
-            Nombre = request.Nombre.Trim(),
-            Apellido = string.IsNullOrWhiteSpace(request.Apellido) ? null : request.Apellido.Trim(),
-            FechaNacimiento = request.FechaNacimiento?.Date,
-            Sexo = string.IsNullOrWhiteSpace(request.Sexo) ? null : Valores.Sexo(request.Sexo.Trim()),
-            Telefono = request.Telefono,
-            Email = request.Email,
-            ObservacionesIdentidad = request.ObservacionesIdentidad,
-            FechaAlta = DateTime.UtcNow,
-            Activo = true
-        };
+        var paciente = new Paciente { FechaAlta = DateTime.UtcNow, Activo = true };
+        Copiar(request, dni, paciente);
 
         foreach (var programa in programas)
             paciente.Programas.Add(NuevoVinculo(programa, sede, fechaIngreso));
@@ -142,6 +131,36 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
 
         return CreatedAtAction(nameof(Obtener), new { id = paciente.PacienteId },
             Mapear(await PacientesVisibles().SingleAsync(p => p.PacienteId == paciente.PacienteId, cancellationToken)));
+    }
+
+    /// <summary>
+    /// Corrige los datos personales. Reemplaza todos: lo que se envía vacío se borra.
+    /// La persona es una sola aunque se atienda en las dos sedes, así que el cambio lo ven las dos.
+    /// </summary>
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Modificar(long id, DatosPersonalesRequest request, CancellationToken cancellationToken)
+    {
+        var sedes = Roles.SedesDe(User).ToList();
+        var paciente = await db.Pacientes.FirstOrDefaultAsync(
+            p => p.PacienteId == id && p.Programas.Any(pp => sedes.Contains(pp.Sede.Codigo)), cancellationToken);
+        if (paciente is null)
+            return NotFound(new { mensaje = "No se encontró el paciente." });
+        var (dni, errorDni) = LeerDni(request);
+        if (errorDni is not null)
+            return BadRequest(new { mensaje = errorDni });
+        if (request.DNIValidado && await db.Pacientes.AnyAsync(p => p.PacienteId != id && p.DNI == dni && p.DNIValidado, cancellationToken))
+            return Conflict(new { mensaje = MensajeDniDeOtro });
+
+        Copiar(request, dni, paciente);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return Conflict(new { mensaje = MensajeDniDeOtro }); // se registró al mismo tiempo
+        }
+        return NoContent();
     }
 
     /// <summary>
@@ -200,6 +219,31 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             .Include(p => p.Programas.Where(pp => sedes.Contains(pp.Sede.Codigo))).ThenInclude(pp => pp.Programa)
             .Include(p => p.Programas.Where(pp => sedes.Contains(pp.Sede.Codigo))).ThenInclude(pp => pp.Sede);
     }
+
+    /// <summary>Un DNI sin dígitos (por ejemplo "abc" o "--") se trata como ausente, nunca como texto vacío.</summary>
+    private static (string? Dni, string? Error) LeerDni(DatosPersonalesRequest datos)
+    {
+        var dni = string.IsNullOrWhiteSpace(datos.DNI) ? null : NormalizarDni(datos.DNI);
+        return !datos.DNIValidado ? (dni, null)
+            : dni is null ? (null, "No se puede validar un DNI vacío o sin números.")
+            : dni.Length is < 7 or > 8 ? (null, "Un DNI validado debe tener 7 u 8 dígitos.")
+            : (dni, null);
+    }
+
+    private static void Copiar(DatosPersonalesRequest datos, string? dni, Paciente paciente)
+    {
+        paciente.DNI = dni;
+        paciente.DNIValidado = datos.DNIValidado;
+        paciente.Nombre = datos.Nombre.Trim();
+        paciente.Apellido = Texto(datos.Apellido);
+        paciente.FechaNacimiento = datos.FechaNacimiento?.Date;
+        paciente.Sexo = Texto(datos.Sexo) is { } sexo ? Valores.Sexo(sexo) : null;
+        paciente.Telefono = Texto(datos.Telefono);
+        paciente.Email = Texto(datos.Email);
+        paciente.ObservacionesIdentidad = Texto(datos.ObservacionesIdentidad);
+    }
+
+    private static string? Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
     /// <summary>Deja solo los dígitos del DNI. Devuelve null si no queda ninguno.</summary>
     private static string? NormalizarDni(string dni)
