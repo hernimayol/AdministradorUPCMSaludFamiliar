@@ -1,0 +1,190 @@
+<a class="d-inline-block mt-4" [routerLink]="['/pacientes', id()]">← Volver a la ficha</a>
+<h1 class="mt-2 mb-3">Unir fichas repetidas</h1>
+
+@if (queda(); as q) {
+  @if (union(); as u) {
+    @let o = otra()!;
+    <div class="row g-3 mb-4">
+      @for (lado of [q, o]; track lado.pacienteId) {
+        <section class="col-md-6">
+          <div class="card h-100" [class]="lado === q ? 'border-success' : 'border-danger'">
+            <h2 class="card-header h6 mb-0">
+              {{ lado === q ? 'Queda esta ficha' : 'Se borra esta ficha' }}
+            </h2>
+            <div class="card-body">
+              <p class="fw-bold mb-1 text-break">{{ nombreCompleto(lado) }}</p>
+              <p class="mb-0">
+                DNI: {{ lado.dni ?? '—' }}
+                @if (lado.dni) {
+                  ({{ lado.dniValidado ? 'validado' : 'sin validar' }})
+                }
+                <br />Nacimiento: {{ lado.fechaNacimiento | fecha }} <br />Programas:
+                {{ programas(lado) }}
+              </p>
+            </div>
+          </div>
+        </section>
+      }
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        [disabled]="ocupado()"
+        (click)="intercambiar()"
+      >
+        Que quede la otra
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="ocupado()"
+        (click)="elegirOtra()"
+      >
+        Elegir otra ficha
+      </button>
+    </div>
+
+    @if (u.impedimento) {
+      <div class="alert alert-danger" role="alert">
+        <strong>No se pueden unir.</strong> {{ u.impedimento }}
+      </div>
+    } @else {
+      <h2 class="h5">Datos que no coinciden</h2>
+      @if (u.distintos.length === 0) {
+        <p>Ninguno. Lo que le falte a la ficha que queda se completa con la otra.</p>
+      } @else {
+        <p>Lo que le falte a la ficha que queda se completa con la otra.</p>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Dato</th>
+                <th scope="col">Queda</th>
+                <th scope="col">Se descarta</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of u.distintos; track $index) {
+                <tr>
+                  <th scope="row" class="fw-normal">{{ d.dato }}</th>
+                  <td class="fw-bold text-break">{{ d.queda }}</td>
+                  <td class="text-muted text-break">{{ d.seDescarta }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h2 class="h5 mt-4">Lo que pasa a la ficha que queda</h2>
+      <ul>
+        @for (p of u.programas; track $index) {
+          <li>
+            <strong>{{ programa(p) }}:</strong> {{ cantidades(p) }}.
+            @if (!p.seJunta) {
+              Es un programa que la ficha que queda no tenía.
+            }
+            @if (p.repetidos === 1) {
+              1 ya estaba en las dos y queda una sola vez.
+            } @else if (p.repetidos > 1) {
+              {{ p.repetidos }} ya estaban en las dos y quedan una sola vez.
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="alert alert-warning mt-4">
+        <p>
+          <strong>No se puede deshacer.</strong> Revisá que las dos fichas sean de la misma persona.
+        </p>
+        <div class="form-check">
+          <input
+            id="confirmado"
+            type="checkbox"
+            class="form-check-input"
+            [checked]="confirmado()"
+            [disabled]="ocupado()"
+            (change)="confirmado.set(!confirmado())"
+          />
+          <label class="form-check-label" for="confirmado">Sí, son la misma persona</label>
+        </div>
+        <button
+          type="button"
+          class="btn btn-danger mt-3"
+          [disabled]="!confirmado() || ocupado()"
+          (click)="unir()"
+        >
+          {{ ocupado() === 'uniendo' ? 'Uniendo…' : 'Unir las fichas' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <p>
+      Si <strong>{{ nombreCompleto(q) }}</strong> quedó cargado dos veces, buscá la otra ficha.
+      Antes de unirlas vas a ver qué cambia.
+    </p>
+    <form role="search" class="mb-4" (submit)="$event.preventDefault(); buscar(texto.value)">
+      <label class="form-label" for="texto">DNI, nombre o apellido de la otra ficha</label>
+      <div class="input-group">
+        <input
+          #texto
+          id="texto"
+          type="search"
+          class="form-control"
+          maxlength="120"
+          autocomplete="off"
+          [value]="q.apellido ?? q.nombre"
+        />
+        <button type="submit" class="btn btn-outline-primary" [disabled]="ocupado()">Buscar</button>
+      </div>
+    </form>
+    <div aria-live="polite">
+      @if (ocupado() === 'buscando') {
+        <p class="text-muted">Buscando…</p>
+      } @else if (encontrados(); as lista) {
+        @if (lista.length >= maximo) {
+          <div class="alert alert-info">
+            Se muestran los primeros {{ maximo }} pacientes. Hacé una búsqueda más específica si no
+            está el que necesitás.
+          </div>
+        }
+        <ul class="list-group">
+          @for (p of lista; track p.pacienteId) {
+            @if (p.pacienteId !== q.pacienteId) {
+              <li
+                class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"
+              >
+                <div class="text-break">
+                  <strong>{{ nombreCompleto(p) }}</strong>
+                  <div class="small text-muted">
+                    DNI: {{ p.dni ?? '—' }} · Nacimiento: {{ p.fechaNacimiento | fecha }} ·
+                    {{ programas(p) }}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary"
+                  [attr.aria-label]="'Comparar con ' + nombreCompleto(p)"
+                  [disabled]="ocupado()"
+                  (click)="elegir(p)"
+                >
+                  Comparar
+                </button>
+              </li>
+            }
+          }
+        </ul>
+        @if (lista.length === 0 || (lista.length === 1 && lista[0].pacienteId === q.pacienteId)) {
+          <p class="text-muted">No se encontró otra ficha. Probá con el DNI o con el nombre.</p>
+        }
+      }
+    </div>
+  }
+} @else if (!error()) {
+  <p class="text-muted" role="status">Cargando…</p>
+}
+
+@if (error(); as mensaje) {
+  <div class="alert alert-danger mt-3" role="alert">{{ mensaje }}</div>
+}
