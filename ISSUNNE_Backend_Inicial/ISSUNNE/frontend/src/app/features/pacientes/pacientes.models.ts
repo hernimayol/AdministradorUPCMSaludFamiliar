@@ -52,6 +52,27 @@ export interface CrearPaciente extends DatosPersonales {
   fechaIngreso: string | null;
 }
 
+/** Lo que pasaría al unir dos fichas de la misma persona. */
+export interface Union {
+  /** Por qué no se pueden unir. Null si se puede. */
+  impedimento: string | null;
+  distintos: { dato: string; queda: string; seDescarta: string }[];
+  programas: ProgramaUnido[];
+}
+
+/** Lo que pasa de la ficha que se borra a la que queda. */
+export interface ProgramaUnido {
+  codigo: CodigoPrograma;
+  sede: Sede;
+  /** False: la otra ficha no está en ese programa y lo recibe entero. */
+  seJunta: boolean;
+  atenciones: number;
+  gastos: number;
+  derivaciones: number;
+  /** Ya están en la ficha que queda: no se duplican. */
+  repetidos: number;
+}
+
 /** Los programas del paciente agrupados por sede. */
 export function porSede(p: Paciente): { sede: Sede; programas: ProgramaPaciente[] }[] {
   return SEDES.map((sede) => ({

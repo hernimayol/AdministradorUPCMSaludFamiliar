@@ -45,6 +45,12 @@ export const routes: Routes = [
               import('./features/pacientes/nuevo-paciente').then((m) => m.NuevoPaciente),
           },
           {
+            path: ':id/unir',
+            title: 'Unir fichas | ISSUNNE',
+            loadComponent: () =>
+              import('./features/pacientes/unir-pacientes').then((m) => m.UnirPacientes),
+          },
+          {
             path: ':id',
             title: 'Paciente | ISSUNNE',
             loadComponent: () =>
