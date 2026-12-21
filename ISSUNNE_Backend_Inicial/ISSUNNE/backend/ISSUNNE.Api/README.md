@@ -110,6 +110,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/derivaciones` | cualquiera | Derivaciones, en los dos programas |
+| `PUT`, `DELETE .../ficha/{vinculoId}/baja` | cualquiera | Da de baja al paciente en un programa, o lo reactiva. No borra sus datos |
 | `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
