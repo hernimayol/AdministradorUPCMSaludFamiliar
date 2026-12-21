@@ -22,6 +22,7 @@ const MENU: OpcionMenu[] = [
     ruta: '/planillas',
     roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
   },
+  { texto: 'Auditoría', ruta: '/auditoria', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   { texto: 'Usuarios', ruta: '/usuarios', roles: ['ADMINISTRADOR'] },
   { texto: 'Mi contraseña', ruta: '/mi-contrasena' },
 ];

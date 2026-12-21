@@ -129,6 +129,7 @@ describe('Sesión y acceso', () => {
       'Gráficos',
       'Metas',
       'Importar y exportar',
+      'Auditoría',
       'Mi contraseña',
     ]);
   });
