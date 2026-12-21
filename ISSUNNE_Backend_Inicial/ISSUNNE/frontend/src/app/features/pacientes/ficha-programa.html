@@ -386,4 +386,6 @@
       </ul>
     </div>
   }
+
+  <app-derivaciones [pacienteId]="pacienteId()" [programa]="p" (cambio)="cambio.emit($event)" />
 </section>
