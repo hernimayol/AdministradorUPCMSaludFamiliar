@@ -77,9 +77,15 @@
                         <span class="small text-muted me-1">{{ nombresSede[grupo.sede] }}</span>
                       }
                       @for (programa of grupo.programas; track programa.codigo) {
-                        <span class="badge bg-secondary me-1">{{
-                          nombresPrograma[programa.codigo]
-                        }}</span>
+                        @if (programa.estado === 'ACTIVO') {
+                          <span class="badge bg-secondary me-1">{{
+                            nombresPrograma[programa.codigo]
+                          }}</span>
+                        } @else {
+                          <span class="badge bg-light text-dark border me-1"
+                            >{{ nombresPrograma[programa.codigo] }}: de baja</span
+                          >
+                        }
                       }
                     </div>
                   }
