@@ -148,6 +148,13 @@ Content-Type: application/json
   "valores": { "fecha": "2026-08-15", "cancelado": "Sí", "motivoAusencia": "Estaba de viaje" }
 }
 
+### Cargar una derivación (al modificarla, "asistio" va en true o false)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/derivaciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "profesion": "Nutrición", "fechaTurno": "2027-01-15" }
+
 ### Datos para los gráficos
 GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
 Authorization: Bearer {{token}}
