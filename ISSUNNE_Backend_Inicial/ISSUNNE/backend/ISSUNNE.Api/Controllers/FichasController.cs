@@ -27,9 +27,10 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (vinculos.Count == 0)
             return NotFound(new { mensaje = "No se encontró el paciente." });
         await db.RegistrarConsultaAsync("CONSULTA", "Pacientes", pacienteId.ToString(), null, cancellationToken);
+        var metas = await db.ValoresDeMetasAsync(vinculos.Select(v => v.Sede.Codigo).Distinct().ToList(), cancellationToken);
         var p = vinculos[0].Paciente;
         return Ok(new FichaResponse(p.PacienteId, p.DNI, p.DNIValidado, p.Nombre, p.Apellido, p.FechaNacimiento,
-            p.Sexo, p.Telefono, p.Email, vinculos.Select(Ficha.Leer).ToList()));
+            p.Sexo, p.Telefono, p.Email, vinculos.Select(v => Ficha.Leer(v, metas[v.Sede.Codigo])).ToList()));
     }
 
     /// <summary>Datos de ingreso y factores de riesgo de UPCM, o registro de Salud Familiar.</summary>
@@ -172,7 +173,8 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         {
             return Conflict(new { mensaje = "Otra persona cambió estos datos al mismo tiempo. Actualizá la ficha y volvé a intentarlo." });
         }
-        return Ok(Ficha.Leer(vinculo));
+        var sede = vinculo.Sede.Codigo;
+        return Ok(Ficha.Leer(vinculo, (await db.ValoresDeMetasAsync([sede], cancellationToken))[sede]));
     }
 
     private NotFoundObjectResult SinPrograma() => NotFound(new { mensaje = "No se encontró el paciente en ese programa." });

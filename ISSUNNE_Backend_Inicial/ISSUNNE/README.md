@@ -9,6 +9,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/004_ISSUNNE_Sedes.sql`: sedes Corrientes y Chaco (ejecutar después del 003).
 - `database/scripts/005_ISSUNNE_Importacion.sql`: importación de planillas (ejecutar después del 004).
 - `database/scripts/006_ISSUNNE_Ficha.sql`: ficha del paciente y turnos cancelados (ejecutar después del 005).
+- `database/scripts/007_ISSUNNE_Metas.sql`: metas de UPCM (ejecutar después del 006).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -33,7 +34,8 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: sedes Corrientes y Chaco.
 - [x] API: indicadores de gastos, atenciones y turnos cancelados por mes.
 - [x] Frontend Angular: gráficos de gastos, atenciones y turnos cancelados.
-- [ ] Metas editables.
+- [x] API: metas editables por sede y cuántos pacientes las cumplen.
+- [ ] Frontend Angular: metas editables, en la ficha y en los gráficos.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
