@@ -2,7 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { ColumnasFicha, Ficha, GuardarGasto, ProgramaFicha } from './ficha.models';
+import {
+  ColumnasFicha,
+  Ficha,
+  GuardarDerivacion,
+  GuardarGasto,
+  ProgramaFicha,
+} from './ficha.models';
 
 /** Todo lo que guarda o borra devuelve el programa completo, ya actualizado. */
 @Injectable({ providedIn: 'root' })
@@ -58,6 +64,23 @@ export class FichaService {
 
   borrarGasto(pacienteId: number, vinculoId: number, id: number): Observable<ProgramaFicha> {
     return this.http.delete<ProgramaFicha>(`${url(pacienteId, vinculoId)}/gastos/${id}`);
+  }
+
+  /** Con id null, carga una nueva. */
+  guardarDerivacion(
+    pacienteId: number,
+    vinculoId: number,
+    id: number | null,
+    derivacion: GuardarDerivacion,
+  ): Observable<ProgramaFicha> {
+    const base = `${url(pacienteId, vinculoId)}/derivaciones`;
+    return id === null
+      ? this.http.post<ProgramaFicha>(base, derivacion)
+      : this.http.put<ProgramaFicha>(`${base}/${id}`, derivacion);
+  }
+
+  borrarDerivacion(pacienteId: number, vinculoId: number, id: number): Observable<ProgramaFicha> {
+    return this.http.delete<ProgramaFicha>(`${url(pacienteId, vinculoId)}/derivaciones/${id}`);
   }
 }
 

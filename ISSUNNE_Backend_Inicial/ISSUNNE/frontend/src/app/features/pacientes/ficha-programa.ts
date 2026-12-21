@@ -6,6 +6,7 @@ import { NOMBRES_ROL } from '../../core/auth/auth.models';
 import { mensajeDeError } from '../../shared/errores';
 import { FechaPipe } from '../../shared/fechas';
 import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
+import { Derivaciones } from './derivaciones';
 import {
   Atencion,
   ColumnaFicha,
@@ -41,10 +42,10 @@ const EVOLUCION = [
   { clave: 'tg', titulo: 'TG' },
 ];
 
-/** Un programa de la ficha: datos de ingreso, y las atenciones (UPCM) o los gastos (Salud Familiar). */
+/** Un programa de la ficha: datos de ingreso, atenciones (UPCM) o gastos (Salud Familiar), y derivaciones. */
 @Component({
   selector: 'app-ficha-programa',
-  imports: [FechaPipe, FormularioDatos, ListaDatos],
+  imports: [Derivaciones, FechaPipe, FormularioDatos, ListaDatos],
   templateUrl: './ficha-programa.html',
 })
 export class FichaPrograma {

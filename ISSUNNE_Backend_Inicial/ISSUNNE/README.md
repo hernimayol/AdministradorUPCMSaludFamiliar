@@ -36,7 +36,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: indicadores de gastos, atenciones y turnos cancelados por mes.
 - [x] Frontend Angular: gráficos de gastos, atenciones y turnos cancelados.
 - [x] API: derivaciones, con la fecha del turno y si el paciente asistió.
-- [ ] Frontend Angular: derivaciones en la ficha.
+- [x] Frontend Angular: derivaciones en la ficha.
 - [x] API: metas editables por sede y cuántos pacientes las cumplen.
 - [x] Frontend Angular: metas editables por sede, en la ficha y en los gráficos.
 - [x] API: modificación de los datos personales del paciente.
