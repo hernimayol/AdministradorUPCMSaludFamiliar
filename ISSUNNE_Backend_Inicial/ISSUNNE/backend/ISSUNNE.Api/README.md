@@ -12,6 +12,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - Ficha del paciente, ejecutando `database/scripts/006_ISSUNNE_Ficha.sql` (después del 005)
 - Metas de UPCM, ejecutando `database/scripts/007_ISSUNNE_Metas.sql` (después del 006)
 - Derivaciones, ejecutando `database/scripts/008_ISSUNNE_Derivaciones.sql` (después del 007)
+- Consulta de la auditoría, ejecutando `database/scripts/009_ISSUNNE_Auditoria.sql` (después del 008)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -112,6 +113,8 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
+| `GET /api/auditoria` | cualquiera | Quién cambió o vio qué, en las sedes del usuario. Filtros: `desde`, `hasta`, `usuarioId`, `accion`, `pacienteId`, `antesDe` |
+| `GET /api/auditoria/usuarios` | cualquiera | Usuarios que figuran en esos registros |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
@@ -127,9 +130,12 @@ qué valores cambiaron. Se guarda sola, en la misma transacción que el cambio, 
 - También se registra quién **consulta** pacientes: `CONSULTA` al abrir una ficha y `BUSQUEDA` al buscar, con lo que
   se buscó y los pacientes que aparecieron. Los endpoints nuevos que muestren pacientes tienen que llamar a
   `RegistrarConsultaAsync`: a diferencia de los cambios, las consultas no se registran solas.
-- Todavía no hay una pantalla para ver los registros.
+- Cada registro guarda la sede y el paciente. `GET /api/auditoria` muestra a cada sede solo lo suyo. Los cambios de
+  usuarios los ve solo el administrador general.
+- Los datos personales son compartidos: su registro lleva la sede de quien los vio o los cambió. Si lo hizo alguien
+  que trabaja en las dos, lo ven las sedes en las que se atiende el paciente.
 
-Por ejemplo, para ver lo último que pasó:
+También se puede consultar la tabla. Por ejemplo, para ver lo último que pasó:
 
 ```sql
 SELECT TOP 50 a.Fecha, u.Nombre AS Usuario, a.Accion, a.Entidad, a.EntidadId, a.Detalle
