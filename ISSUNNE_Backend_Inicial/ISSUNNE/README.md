@@ -11,6 +11,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/006_ISSUNNE_Ficha.sql`: ficha del paciente y turnos cancelados (ejecutar después del 005).
 - `database/scripts/007_ISSUNNE_Metas.sql`: metas de UPCM (ejecutar después del 006).
 - `database/scripts/008_ISSUNNE_Derivaciones.sql`: derivaciones (ejecutar después del 007).
+- `database/scripts/009_ISSUNNE_Auditoria.sql`: sede y paciente de cada registro de auditoría (ejecutar después del 008).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -24,6 +25,8 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: cambio obligatorio de la contraseña inicial o restablecida.
 - [x] Auditoría automática de altas, modificaciones y bajas.
 - [x] Registro de quién consulta cada paciente.
+- [x] API: consulta de la auditoría, cada sede la suya.
+- [ ] Frontend Angular: pantalla de auditoría.
 - [x] API: importación de planillas Excel con revisión previa, exportación y planilla vacía.
 - [x] Frontend Angular: pantallas de importación y exportación.
 - [x] API: ficha del paciente, con sus atenciones, mediciones y gastos, y carga a mano.

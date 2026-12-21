@@ -47,7 +47,7 @@ public class PlanillasController(IssunneDbContext db) : ControllerBase
         var archivo = Exportador.Exportar(vinculos);
         // Salen del sistema los datos de toda la sede: queda registrado quién los descargó y de qué pacientes.
         await db.RegistrarConsultaAsync("EXPORTACION", "Pacientes", "-",
-            new { sede = codigo, pacientes = vinculos.Select(v => v.PacienteId).Distinct() }, cancellationToken);
+            new { sede = codigo, pacientes = vinculos.Select(v => v.PacienteId).Distinct() }, cancellationToken, codigo);
         return File(archivo, Excel, $"ISSUNNE {codigo} {DateTime.Today:yyyy-MM-dd}.xlsx");
     }
 }

@@ -214,7 +214,8 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
     {
         var respuesta = Mapear(importacion);
         db.ChangeTracker.Clear();
-        await db.RegistrarConsultaAsync("CONSULTA", "Importaciones", importacion.ImportacionId.ToString(), null, cancellationToken);
+        await db.RegistrarConsultaAsync("CONSULTA", "Importaciones", importacion.ImportacionId.ToString(), null, cancellationToken,
+            importacion.Sede.Codigo);
         return respuesta;
     }
 
