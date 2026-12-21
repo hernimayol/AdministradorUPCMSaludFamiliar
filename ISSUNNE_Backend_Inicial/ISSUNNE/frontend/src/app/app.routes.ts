@@ -83,6 +83,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'auditoria',
+        title: 'Auditoría | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/auditoria/auditoria').then((m) => m.Auditoria),
+      },
+      {
         path: 'usuarios',
         canActivate: [conRol('ADMINISTRADOR')],
         children: [

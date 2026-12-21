@@ -47,6 +47,15 @@ import { AuthService } from '../../core/auth/auth.service';
             </div>
           </div>
         </div>
+        <div class="col-md-6 col-xl-4">
+          <div class="card mb-4">
+            <div class="card-body">
+              <h2 class="h5">Auditoría</h2>
+              <p>Ver quién cargó, modificó, borró o vio cada dato.</p>
+              <a class="btn btn-primary" routerLink="/auditoria">Ir a auditoría</a>
+            </div>
+          </div>
+        </div>
       }
       @if (auth.tieneAlgunRol(['ADMINISTRADOR'])) {
         <div class="col-md-6 col-xl-4">
