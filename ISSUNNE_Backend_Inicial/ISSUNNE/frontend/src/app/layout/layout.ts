@@ -16,6 +16,7 @@ const MENU: OpcionMenu[] = [
   { texto: 'Inicio', ruta: '/' },
   { texto: 'Pacientes', ruta: '/pacientes', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   { texto: 'Gráficos', ruta: '/graficos', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
+  { texto: 'Metas', ruta: '/metas', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   {
     texto: 'Importar y exportar',
     ruta: '/planillas',

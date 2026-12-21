@@ -79,7 +79,7 @@
                 [style.background]="p.color"
               ></span>
             }
-            <span class="valor">{{ mostrar(f.total) }}</span>
+            <span class="valor">{{ f.resumen ?? mostrar(f.total) }}</span>
           </span>
         </div>
       }
