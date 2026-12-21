@@ -127,6 +127,7 @@ describe('Sesión y acceso', () => {
       'Inicio',
       'Pacientes',
       'Gráficos',
+      'Metas',
       'Importar y exportar',
       'Mi contraseña',
     ]);

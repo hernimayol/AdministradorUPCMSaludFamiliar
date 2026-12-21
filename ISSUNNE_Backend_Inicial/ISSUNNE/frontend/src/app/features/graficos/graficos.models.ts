@@ -17,6 +17,16 @@ export interface Indicadores {
   })[];
   atenciones: (DelMes & { atendidas: number; canceladas: number })[];
   cancelaciones: (DelMes & { tipo: string; cantidad: number; textos: string[] })[];
+  /** Según la última medición de cada paciente: no dependen del mes. */
+  metas: {
+    sede: Sede;
+    codigo: string;
+    nombre: string;
+    objetivo: string;
+    cumplen: number;
+    noCumplen: number;
+    sinMedicion: number;
+  }[];
 }
 
 /** El mes que pasó hace esa cantidad de meses. */

@@ -17,7 +17,13 @@ const COLORES_SEDE: Record<Sede, string> = { CORRIENTES: '#257de0', CHACO: '#f47
 const ATENCIONES: Serie = { nombre: 'Atenciones', color: '#00b894' };
 const CANCELADOS: Serie = { nombre: 'Turnos cancelados', color: '#6a4ce2' };
 
-/** Gastos de Salud Familiar y turnos de UPCM. La API envía todo sumado por mes, y acá se filtra. */
+const METAS: Serie[] = [
+  { nombre: 'Cumplen', color: '#008a17' },
+  { nombre: 'No cumplen', color: '#f2a600' },
+  { nombre: 'Sin medición', color: '#c2c2c2' },
+];
+
+/** Gastos de Salud Familiar, y turnos y metas de UPCM. La API envía todo sumado por mes, y acá se filtra. */
 @Component({
   selector: 'app-graficos',
   imports: [Grafico, RouterLink],
@@ -63,6 +69,7 @@ export class Graficos implements OnInit {
   );
   protected readonly seriesDeTurnos = [ATENCIONES, CANCELADOS];
   protected readonly seriesDeMotivos = [CANCELADOS];
+  protected readonly seriesDeMetas = METAS;
 
   protected readonly gastos = computed(() => {
     const gastos = this.datos()?.gastos ?? [];
@@ -115,6 +122,26 @@ export class Graficos implements OnInit {
       motivos,
     };
   });
+
+  /** Un gráfico por sede, porque cada una tiene sus metas. No depende del período. */
+  protected readonly metas = computed(() =>
+    this.sedesVisibles().map((sede) => ({
+      sede,
+      datos: (this.indicadores()?.metas ?? [])
+        .filter((m) => m.sede === sede)
+        .map((m): Dato => {
+          const medidos = m.cumplen + m.noCumplen;
+          return {
+            etiqueta: `${m.nombre}\n${m.objetivo}`,
+            nombre: `${m.nombre} (${m.objetivo})`,
+            valores: [m.cumplen, m.noCumplen, m.sinMedicion],
+            resumen: medidos
+              ? `${m.cumplen} de ${medidos} (${Math.round((m.cumplen / medidos) * 100)} %)`
+              : 'Sin medir',
+          };
+        }),
+    })),
+  );
 
   ngOnInit(): void {
     this.http.get<Indicadores>('/api/indicadores').subscribe({
