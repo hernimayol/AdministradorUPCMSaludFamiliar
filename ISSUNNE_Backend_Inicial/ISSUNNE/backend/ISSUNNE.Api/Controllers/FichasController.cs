@@ -30,7 +30,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         var metas = await db.ValoresDeMetasAsync(vinculos.Select(v => v.Sede.Codigo).Distinct().ToList(), cancellationToken);
         var p = vinculos[0].Paciente;
         return Ok(new FichaResponse(p.PacienteId, p.DNI, p.DNIValidado, p.Nombre, p.Apellido, p.FechaNacimiento,
-            p.Sexo, p.Telefono, p.Email, vinculos.Select(v => Ficha.Leer(v, metas[v.Sede.Codigo])).ToList()));
+            p.Sexo, p.Telefono, p.Email, p.ObservacionesIdentidad, vinculos.Select(v => Ficha.Leer(v, metas[v.Sede.Codigo])).ToList()));
     }
 
     /// <summary>Datos de ingreso y factores de riesgo de UPCM, o registro de Salud Familiar.</summary>

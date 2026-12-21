@@ -111,6 +111,21 @@ Content-Type: application/json
 POST {{ISSUNNE.Api_HostAddress}}/api/importaciones/1/confirmar
 Authorization: Bearer {{token}}
 
+### Corregir los datos personales (reemplaza todos)
+PUT {{ISSUNNE.Api_HostAddress}}/api/pacientes/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellido": "Prueba",
+  "dni": "30123456",
+  "dniValidado": true,
+  "fechaNacimiento": "1980-02-03",
+  "sexo": "Femenino",
+  "telefono": "3794000000"
+}
+
 ### Ficha de un paciente
 GET {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha
 Authorization: Bearer {{token}}
