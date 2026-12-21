@@ -82,6 +82,19 @@ export class FichaService {
   borrarDerivacion(pacienteId: number, vinculoId: number, id: number): Observable<ProgramaFicha> {
     return this.http.delete<ProgramaFicha>(`${url(pacienteId, vinculoId)}/derivaciones/${id}`);
   }
+
+  /** También corrige la fecha o el motivo de una baja. */
+  darDeBaja(
+    pacienteId: number,
+    vinculoId: number,
+    baja: { fecha: string; motivo: string },
+  ): Observable<ProgramaFicha> {
+    return this.http.put<ProgramaFicha>(`${url(pacienteId, vinculoId)}/baja`, baja);
+  }
+
+  reactivar(pacienteId: number, vinculoId: number): Observable<ProgramaFicha> {
+    return this.http.delete<ProgramaFicha>(`${url(pacienteId, vinculoId)}/baja`);
+  }
 }
 
 function url(pacienteId: number, vinculoId: number): string {

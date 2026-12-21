@@ -1,0 +1,131 @@
+@let baja = programa().baja;
+
+<div role="status">
+  @if (aviso(); as mensaje) {
+    <div class="alert alert-success">{{ mensaje }}</div>
+  }
+</div>
+
+@if (abierto() === 'formulario') {
+  <form class="card card-body mb-4" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h3 class="h6">
+      {{ baja ? 'Modificar la baja de ' + nombre() : 'Dar de baja en ' + nombre() }}
+    </h3>
+    <p class="small text-muted">
+      No se borra ningún dato, y se puede reactivar después. Es solo para este programa en esta
+      sede.
+    </p>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small mb-1" [attr.for]="prefijo() + '-fecha'"
+          >Fecha de la baja *</label
+        >
+        <input
+          type="date"
+          class="form-control"
+          min="1900-01-01"
+          formControlName="fecha"
+          [max]="hoy"
+          [id]="prefijo() + '-fecha'"
+          [class.is-invalid]="errores()['fecha']"
+          [attr.aria-invalid]="!!errores()['fecha']"
+          [attr.aria-describedby]="prefijo() + '-fecha-error'"
+        />
+        <div class="invalid-feedback" [id]="prefijo() + '-fecha-error'">
+          {{ errores()['fecha'] }}
+        </div>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small mb-1" [attr.for]="prefijo() + '-motivo'">Motivo *</label>
+        <input
+          class="form-control"
+          maxlength="500"
+          autocomplete="off"
+          placeholder="Por ejemplo: se mudó, alta médica, dejó de asistir"
+          formControlName="motivo"
+          [id]="prefijo() + '-motivo'"
+          [class.is-invalid]="errores()['motivo']"
+          [attr.aria-invalid]="!!errores()['motivo']"
+          [attr.aria-describedby]="prefijo() + '-motivo-error'"
+        />
+        <div class="invalid-feedback" [id]="prefijo() + '-motivo-error'">
+          {{ errores()['motivo'] }}
+        </div>
+      </div>
+    </div>
+    @if (error(); as mensaje) {
+      <div class="alert alert-danger mt-3 mb-0" role="alert">{{ mensaje }}</div>
+    }
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button
+        type="submit"
+        class="btn"
+        [class]="baja ? 'btn-primary' : 'btn-danger'"
+        [disabled]="guardando()"
+      >
+        {{ guardando() ? 'Guardando…' : baja ? 'Guardar' : 'Dar de baja' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="guardando()"
+        (click)="abrir(null)"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+} @else if (baja) {
+  <div class="alert alert-secondary mb-4">
+    <p class="text-break">
+      <strong>De baja desde el {{ baja.fecha | fecha }}.</strong> Motivo: {{ baja.motivo || '—' }}
+    </p>
+    @if (abierto() === 'reactivar') {
+      <p>¿Reactivar al paciente en {{ nombre() }}? Se quitan la fecha y el motivo de la baja.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="guardando()"
+          (click)="reactivar()"
+        >
+          {{ guardando() ? 'Reactivando…' : 'Sí, reactivar' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="guardando()"
+          (click)="abrir(null)"
+        >
+          Cancelar
+        </button>
+      </div>
+      @if (error(); as mensaje) {
+        <p class="text-danger mt-2 mb-0" role="alert">{{ mensaje }}</p>
+      }
+    } @else {
+      <div class="d-flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [attr.aria-label]="'Reactivar en ' + nombre()"
+          (click)="abrir('reactivar')"
+        >
+          Reactivar
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [attr.aria-label]="'Modificar la baja de ' + nombre()"
+          (click)="abrir('formulario')"
+        >
+          Modificar
+        </button>
+      </div>
+    }
+  </div>
+} @else {
+  <button type="button" class="btn btn-sm btn-outline-secondary mb-3" (click)="abrir('formulario')">
+    Dar de baja en {{ nombre() }}
+  </button>
+}

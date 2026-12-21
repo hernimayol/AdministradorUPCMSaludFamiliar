@@ -5,12 +5,14 @@
   <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
     <h2 class="h4 mb-0" [id]="prefijo + '-titulo'">{{ p.nombre }}</h2>
     <span class="badge" [class]="p.estado === 'ACTIVO' ? 'bg-success' : 'bg-secondary'">{{
-      p.estado
+      p.estado === 'ACTIVO' ? 'Activo' : 'De baja'
     }}</span>
     <span class="text-muted small"
       >Sede {{ nombresSede[p.sede] }} · Ingreso: {{ p.fechaIngreso | fecha }}</span
     >
   </div>
+
+  <app-baja [pacienteId]="pacienteId()" [programa]="p" (cambio)="cambio.emit($event)" />
 
   <div role="status">
     @if (aviso(); as mensaje) {
