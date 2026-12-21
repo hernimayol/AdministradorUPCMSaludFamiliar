@@ -31,7 +31,8 @@ export interface Paciente {
   programas: ProgramaPaciente[];
 }
 
-export interface CrearPaciente {
+/** Los datos de la persona, sin importar en qué programa o sede se atiende. */
+export interface DatosPersonales {
   nombre: string;
   apellido: string | null;
   dni: string | null;
@@ -41,6 +42,9 @@ export interface CrearPaciente {
   telefono: string | null;
   email: string | null;
   observacionesIdentidad: string | null;
+}
+
+export interface CrearPaciente extends DatosPersonales {
   programas: CodigoPrograma[];
   sede: Sede;
   /** Si el DNI validado ya está registrado, agrega a esa persona los programas en la sede. */
