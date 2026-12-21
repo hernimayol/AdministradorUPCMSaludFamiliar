@@ -37,7 +37,9 @@ public static class Ficha
             visitas.Select(v => new AtencionResponse(v.Id, v.Orden, v.Fecha, v.Cancelada,
                 Datos(DeLaVisita, c => Exportador.Valor(vinculo, registro, v, c)), Imc(v.Seguimiento?.PesoKg, talla))).ToList(),
             gastos, gastos.Sum(g => g.Importe ?? 0),
-            hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas));
+            hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas),
+            vinculo.Derivaciones.OrderBy(d => d.FechaTurno).ThenBy(d => d.DerivacionId)
+                .Select(d => new DerivacionResponse(d.DerivacionId, d.Profesion, d.FechaTurno, d.Asistio)).ToList());
     }
 
     /// <summary>Las fechas y los Sí/No salen como texto, con el mismo formato con el que se envían al guardar.</summary>

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ISSUNNE.Api.Controllers;
 
 /// <summary>
-/// Ficha de un paciente: los datos con los que ingresó a cada programa, sus atenciones y sus gastos.
+/// Ficha de un paciente: los datos con los que ingresó a cada programa, sus atenciones, sus gastos y sus derivaciones.
 /// Cada usuario ve y modifica solo lo de sus sedes. Lo de otra sede responde 404, sin decir que existe.
 /// </summary>
 [ApiController]
@@ -145,6 +145,64 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         return await Guardar(vinculo, cancellationToken);
     }
 
+    /// <summary>En los dos programas.</summary>
+    [HttpPost("{vinculoId:long}/derivaciones")]
+    public Task<ActionResult<ProgramaFichaResponse>> CrearDerivacion(
+        long pacienteId, long vinculoId, GuardarDerivacionRequest request, CancellationToken cancellationToken) =>
+        GuardarDerivacion(pacienteId, vinculoId, null, request, cancellationToken);
+
+    /// <summary>También para indicar si asistió, o cambiar el día del turno.</summary>
+    [HttpPut("{vinculoId:long}/derivaciones/{derivacionId:long}")]
+    public Task<ActionResult<ProgramaFichaResponse>> ModificarDerivacion(
+        long pacienteId, long vinculoId, long derivacionId, GuardarDerivacionRequest request, CancellationToken cancellationToken) =>
+        GuardarDerivacion(pacienteId, vinculoId, derivacionId, request, cancellationToken);
+
+    private async Task<ActionResult<ProgramaFichaResponse>> GuardarDerivacion(
+        long pacienteId, long vinculoId, long? derivacionId, GuardarDerivacionRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        var derivacion = vinculo.Derivaciones.FirstOrDefault(d => d.DerivacionId == derivacionId);
+        if (derivacionId is not null && derivacion is null)
+            return NotFound(new { mensaje = "No se encontró la derivación." });
+
+        var profesion = Valores.Limpiar(request.Profesion);
+        var fecha = request.FechaTurno?.Date;
+        var errores = new Dictionary<string, string>();
+        if (profesion is null)
+            errores["profesion"] = "Indicá a quién se deriva.";
+        if (fecha is null)
+            errores["fechaTurno"] = "Indicá la fecha del turno.";
+        else if (fecha.Value.Year < 1900 || fecha > DateTime.Today.AddYears(5))
+            errores["fechaTurno"] = "La fecha tiene un año incorrecto.";
+        else if (request.Asistio is not null && fecha > DateTime.Today)
+            errores["asistio"] = "El turno todavía no pasó: no se puede indicar si asistió.";
+        else if (profesion is not null && vinculo.Derivaciones.Any(d => d != derivacion && d.FechaTurno == fecha
+                     && Catalogo.Normalizar(d.Profesion) == Catalogo.Normalizar(profesion)))
+            errores["fechaTurno"] = "Ya hay una derivación igual para ese día.";
+        if (errores.Count > 0)
+            return ConErrores(errores);
+
+        if (derivacion is null)
+            vinculo.Derivaciones.Add(derivacion = new Derivacion());
+        derivacion.Profesion = profesion!;
+        derivacion.FechaTurno = fecha!.Value;
+        derivacion.Asistio = request.Asistio;
+        return await Guardar(vinculo, cancellationToken);
+    }
+
+    [HttpDelete("{vinculoId:long}/derivaciones/{derivacionId:long}")]
+    public async Task<ActionResult<ProgramaFichaResponse>> BorrarDerivacion(
+        long pacienteId, long vinculoId, long derivacionId, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.Derivaciones.FirstOrDefault(d => d.DerivacionId == derivacionId) is not { } derivacion)
+            return NotFound(new { mensaje = "No se encontró la derivación." });
+        db.Remove(derivacion);
+        return await Guardar(vinculo, cancellationToken);
+    }
+
     private IQueryable<PacientePrograma> Vinculos(long pacienteId)
     {
         var sedes = Roles.SedesDe(User).ToList();
@@ -154,6 +212,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Atenciones)
             .Include(v => v.RegistroUpcm!.Seguimientos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
+            .Include(v => v.Derivaciones)
             .AsSplitQuery();
     }
 
