@@ -60,8 +60,10 @@ public static class Auditor
     }
 
     /// <summary>Hay que llamarlo después de guardar.</summary>
-    public static RegistroAuditoria Registrar(Cambio cambio, long? usuarioId) => new()
+    public static RegistroAuditoria Registrar(Cambio cambio, long? usuarioId, short? sedeId, long? pacienteId) => new()
     {
+        SedeId = sedeId,
+        PacienteId = pacienteId,
         UsuarioId = usuarioId,
         Entidad = cambio.Entrada.Metadata.GetTableName()!,
         EntidadId = string.Join('-', cambio.Entrada.Metadata.FindPrimaryKey()!.Properties
@@ -72,8 +74,10 @@ public static class Auditor
     };
 
     public static RegistroAuditoria Consulta(
-        string accion, string entidad, string entidadId, object? detalle, long? usuarioId) => new()
+        string accion, string entidad, string entidadId, object? detalle, long? usuarioId, short? sedeId) => new()
     {
+        SedeId = sedeId,
+        PacienteId = entidad == "Pacientes" && long.TryParse(entidadId, out var id) ? id : null,
         UsuarioId = usuarioId,
         Entidad = entidad,
         EntidadId = entidadId,

@@ -155,6 +155,10 @@ Content-Type: application/json
 
 { "profesion": "Nutrición", "fechaTurno": "2027-01-15" }
 
+### Auditoría: quién modificó o borró datos (se puede filtrar también por usuarioId y pacienteId)
+GET {{ISSUNNE.Api_HostAddress}}/api/auditoria?accion=MODIFICACION&accion=BAJA&desde=2026-12-01
+Authorization: Bearer {{token}}
+
 ### Datos para los gráficos
 GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
 Authorization: Bearer {{token}}

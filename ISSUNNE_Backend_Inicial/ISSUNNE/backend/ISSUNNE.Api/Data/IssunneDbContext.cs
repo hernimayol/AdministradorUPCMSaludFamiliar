@@ -2,6 +2,9 @@ using ISSUNNE.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+// El contexto ya tiene una propiedad Roles, la de Identity.
+using RolesIssunne = ISSUNNE.Api.Auth.Roles;
 
 namespace ISSUNNE.Api.Data;
 
@@ -33,7 +36,11 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             : null;
 
         var filas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-        Auditoria.AddRange(cambios.Select(c => Auditor.Registrar(c, UsuarioActualId)));
+        foreach (var cambio in cambios)
+        {
+            var (sedeId, pacienteId) = await PertenenciaAsync(cambio.Entrada, cancellationToken);
+            Auditoria.Add(Auditor.Registrar(cambio, UsuarioActualId, sedeId, pacienteId));
+        }
         await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         if (transaccion is not null)
@@ -44,12 +51,56 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     /// <summary>
     /// Registra que el usuario vio datos. Hay que llamarlo antes de responder: si falla, los datos no se muestran.
     /// </summary>
-    public Task RegistrarConsultaAsync(
-        string accion, string entidad, string entidadId, object? detalle, CancellationToken cancellationToken)
+    /// <param name="sede">Si los datos son de una sola sede. Si no se indica, la de quien consulta.</param>
+    public async Task RegistrarConsultaAsync(
+        string accion, string entidad, string entidadId, object? detalle, CancellationToken cancellationToken, string? sede = null)
     {
-        Auditoria.Add(Auditor.Consulta(accion, entidad, entidadId, detalle, UsuarioActualId));
-        return SaveChangesAsync(cancellationToken);
+        var sedeId = sede is null ? await SedeActualIdAsync(cancellationToken) : await SedeIdAsync(sede, cancellationToken);
+        Auditoria.Add(Auditor.Consulta(accion, entidad, entidadId, detalle, UsuarioActualId, sedeId));
+        await SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// De qué sede y de qué paciente es un dato. Lo que cuelga de un programa del paciente se reconoce por su clave
+    /// foránea, así que una tabla nueva funciona sin agregarla acá. FindAsync no consulta la base si ya está cargado.
+    /// </summary>
+    private async Task<(short? SedeId, long? PacienteId)> PertenenciaAsync(EntityEntry entrada, CancellationToken cancellationToken)
+    {
+        switch (entrada.Entity)
+        {
+            case Paciente p: return (await SedeActualIdAsync(cancellationToken), p.PacienteId);
+            case PacientePrograma v: return (v.SedeId, v.PacienteId);
+            case Importacion i: return (i.SedeId, null);
+            case MetaUpcm m: return (m.SedeId, null);
+        }
+        var vinculoId = Clave("PacienteProgramaId");
+        if (vinculoId is null && Clave("RegistroUPCMId") is { } upcm)
+            vinculoId = (await FindAsync<RegistroUpcm>([upcm], cancellationToken))?.PacienteProgramaId;
+        if (vinculoId is null && Clave("RegistroSFId") is { } saludFamiliar)
+            vinculoId = (await FindAsync<RegistroSaludFamiliar>([saludFamiliar], cancellationToken))?.PacienteProgramaId;
+        if (vinculoId is null)
+            return (null, null);
+        var vinculo = await FindAsync<PacientePrograma>([vinculoId.Value], cancellationToken);
+        return (vinculo?.SedeId, vinculo?.PacienteId);
+
+        long? Clave(string nombre) =>
+            entrada.Metadata.FindProperty(nombre) is null ? null : (long?)entrada.Property(nombre).CurrentValue;
+    }
+
+    /// <summary>La sede de quien está usando la API. Null si trabaja en las dos o si no hay una sesión iniciada.</summary>
+    private async Task<short?> SedeActualIdAsync(CancellationToken cancellationToken) =>
+        http.HttpContext?.User is { } usuario && RolesIssunne.SedesDe(usuario) is { Count: 1 } sedes
+            ? await SedeIdAsync(sedes.Single(), cancellationToken)
+            : null;
+
+    private async Task<short> SedeIdAsync(string codigo, CancellationToken cancellationToken)
+    {
+        if (!_sedes.TryGetValue(codigo, out var id))
+            _sedes[codigo] = id = await Sedes.Where(s => s.Codigo == codigo).Select(s => s.SedeId).SingleAsync(cancellationToken);
+        return id;
+    }
+
+    private readonly Dictionary<string, short> _sedes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>El valor de cada meta, por código, en cada una de esas sedes.</summary>
     public async Task<Dictionary<string, Dictionary<string, decimal>>> ValoresDeMetasAsync(
