@@ -87,6 +87,7 @@ describe('Mi contraseña', () => {
       'Gráficos',
       'Metas',
       'Importar y exportar',
+      'Auditoría',
       'Mi contraseña',
     ]);
     await harness.navigateByUrl('/pacientes');

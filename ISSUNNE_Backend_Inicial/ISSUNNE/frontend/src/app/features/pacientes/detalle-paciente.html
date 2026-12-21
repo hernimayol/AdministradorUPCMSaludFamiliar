@@ -8,7 +8,12 @@
       <div class="alert alert-success mt-3">{{ mensaje }}</div>
     }
   </div>
-  <h1 class="mt-2 mb-4">{{ nombreCompleto(p) }}</h1>
+  <h1 class="mt-2 mb-1">{{ nombreCompleto(p) }}</h1>
+  <p class="mb-4">
+    <a routerLink="/auditoria" [queryParams]="{ paciente: p.pacienteId }"
+      >Quién vio o modificó esta ficha</a
+    >
+  </p>
 
   <div class="row">
     <section class="col-lg-8" aria-labelledby="titulo-datos">
