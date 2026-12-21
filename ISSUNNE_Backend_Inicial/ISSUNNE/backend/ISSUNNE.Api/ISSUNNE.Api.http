@@ -166,6 +166,10 @@ Content-Type: application/json
 
 { "fecha": "2026-12-15", "motivo": "Se mudó" }
 
+### Qué pasaría al unir dos fichas de la misma persona (con POST se unen: queda la 1 y se borra la 2)
+GET {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/unir/2
+Authorization: Bearer {{token}}
+
 ### Datos para los gráficos
 GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
 Authorization: Bearer {{token}}

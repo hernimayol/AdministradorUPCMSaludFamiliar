@@ -98,6 +98,8 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/pacientes/{id}` | cualquiera | Detalle |
 | `POST /api/pacientes` | cualquiera | Alta, solo en las sedes del usuario |
 | `PUT /api/pacientes/{id}` | cualquiera | Corrige los datos personales, en las sedes del usuario |
+| `GET /api/pacientes/{id}/unir/{otraId}` | cualquiera | Qué pasaría al unir dos fichas de la misma persona |
+| `POST /api/pacientes/{id}/unir/{otraId}` | cualquiera | Las une: queda la primera y la otra se borra. No se puede deshacer |
 | `POST /api/importaciones` | cualquiera | Sube y revisa un Excel. Todavía no carga pacientes |
 | `GET /api/importaciones` / `/{id}` | cualquiera | Lista y detalle, en las sedes del usuario |
 | `PUT /api/importaciones/{id}/filas/{filaId}` | cualquiera | Corrige o excluye una fila |
