@@ -168,6 +168,7 @@ const FICHA: Ficha = {
   sexo: 'Femenino',
   telefono: null,
   email: null,
+  observacionesIdentidad: 'Revisar el DNI',
   programas: [UPCM, SALUD_FAMILIAR],
 };
 
@@ -232,6 +233,62 @@ describe('Ficha del paciente', () => {
     expect(texto()).toContain('2ª atención · 10/06/2026');
     expect(texto()).toContain('Turno cancelado · 10/07/2026 Viaje');
     expect(texto()).toContain('3ª atención · 10/08/2026 Presión 130/85');
+  });
+
+  it('corrige los datos personales y vuelve a mostrarlos', async () => {
+    expect(texto()).toContain('Revisar el DNI');
+    await tocar('Modificar los datos personales');
+    expect(campo('nombre')!.value).toBe('Ana');
+    expect(campo('dniValidado')!.checked).toBe(true);
+    await guardar();
+    expect(texto()).toContain('No cambiaste ningún dato');
+    http.expectNone('/api/pacientes/7');
+
+    escribir('telefono', ' 379 4000000 ');
+    escribir('observaciones', '');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({
+      nombre: 'Ana',
+      apellido: 'Prueba',
+      dni: '30111222',
+      dniValidado: true,
+      fechaNacimiento: null,
+      sexo: 'Femenino',
+      telefono: '379 4000000',
+      email: null,
+      observacionesIdentidad: null,
+    });
+    pedido.flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne('/api/pacientes/7/ficha')
+      .flush({ ...FICHA, telefono: '379 4000000', observacionesIdentidad: null });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se guardaron los datos personales');
+    expect(texto()).toContain('Teléfono379 4000000');
+    expect(texto()).not.toContain('Revisar el DNI');
+    expect(campo('nombre')).toBeNull();
+  });
+
+  it('un DNI de otra persona avisa sin perder lo escrito, y cancelar descarta los cambios', async () => {
+    await tocar('Modificar los datos personales');
+    escribir('dni', '123');
+    await guardar();
+    expect(campo('dni')!.classList).toContain('is-invalid');
+    escribir('dni', '20.333.444');
+    await guardar();
+    http
+      .expectOne('/api/pacientes/7')
+      .flush(
+        { mensaje: 'Ese DNI validado ya lo tiene otra persona registrada.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+    expect(texto()).toContain('ya lo tiene otra persona');
+    expect(campo('dni')!.value).toBe('20.333.444');
+    await tocar('Cancelar');
+    expect(texto()).toContain('DNI 30111222');
   });
 
   it('los datos sin subtítulo van antes que los factores de riesgo', () => {

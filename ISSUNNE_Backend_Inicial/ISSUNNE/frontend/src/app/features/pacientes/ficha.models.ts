@@ -82,6 +82,8 @@ export interface ProgramaFicha {
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {
+  /** Por ejemplo, si hay dudas sobre el DNI. */
+  observacionesIdentidad: string | null;
   programas: ProgramaFicha[];
 }
 

@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { CrearPaciente, Paciente } from './pacientes.models';
+import { CrearPaciente, DatosPersonales, Paciente } from './pacientes.models';
 
 /** La API devuelve como máximo esta cantidad de pacientes por búsqueda. */
 export const MAXIMO_RESULTADOS = 100;
@@ -34,5 +34,10 @@ export class PacientesService {
 
   crear(datos: CrearPaciente): Observable<Paciente> {
     return this.http.post<Paciente>('/api/pacientes', datos);
+  }
+
+  /** Reemplaza todos los datos personales. */
+  modificar(pacienteId: number, datos: DatosPersonales): Observable<void> {
+    return this.http.put<void>(`/api/pacientes/${pacienteId}`, datos);
   }
 }
