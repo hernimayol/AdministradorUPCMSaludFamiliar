@@ -49,6 +49,16 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     }
 
     /// <summary>
+    /// Importar y unir fichas se hacen de a uno por vez en todo el sistema. Hay que abrir la transacción antes y leer los
+    /// datos después: el turno se suelta cuando la transacción termina.
+    /// </summary>
+    public Task EsperarTurnoAsync(CancellationToken cancellationToken) => Database.ExecuteSqlRawAsync("""
+        DECLARE @r INT;
+        EXEC @r = sp_getapplock @Resource = 'ISSUNNE_IMPORTACION', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 60000;
+        IF @r < 0 THROW 50000, 'Hay otra importación o unión de fichas en curso.', 1;
+        """, cancellationToken);
+
+    /// <summary>
     /// Registra que el usuario vio datos. Hay que llamarlo antes de responder: si falla, los datos no se muestran.
     /// </summary>
     /// <param name="sede">Si los datos son de una sola sede. Si no se indica, la de quien consulta.</param>

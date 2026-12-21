@@ -123,11 +123,7 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
         // De a una por vez: dos importaciones simultáneas podrían crear dos veces al mismo paciente.
-        await db.Database.ExecuteSqlRawAsync("""
-            DECLARE @r INT;
-            EXEC @r = sp_getapplock @Resource = 'ISSUNNE_IMPORTACION', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 60000;
-            IF @r < 0 THROW 50000, 'Hay otra importación en curso.', 1;
-            """, cancellationToken);
+        await db.EsperarTurnoAsync(cancellationToken);
 
         var importacion = await Visibles().Include(i => i.Filas).FirstOrDefaultAsync(i => i.ImportacionId == id, cancellationToken);
         if (importacion is null) return NoExiste();
