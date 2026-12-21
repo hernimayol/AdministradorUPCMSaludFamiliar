@@ -110,6 +110,15 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
             entity.HasOne(x => x.RegistroUpcm).WithOne().HasForeignKey<RegistroUpcm>(x => x.PacienteProgramaId);
             entity.HasOne(x => x.RegistroSaludFamiliar).WithOne().HasForeignKey<RegistroSaludFamiliar>(x => x.PacienteProgramaId);
+            entity.HasMany(x => x.Derivaciones).WithOne().HasForeignKey(x => x.PacienteProgramaId);
+        });
+
+        modelBuilder.Entity<Derivacion>(entity =>
+        {
+            entity.ToTable("Derivaciones");
+            entity.HasKey(x => x.DerivacionId);
+            entity.Property(x => x.Profesion).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.FechaTurno).HasColumnType("date");
         });
 
         modelBuilder.Entity<Sede>(entity =>

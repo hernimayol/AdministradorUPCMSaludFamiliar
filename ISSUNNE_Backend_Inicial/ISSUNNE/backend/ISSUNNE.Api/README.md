@@ -11,6 +11,7 @@ Backend inicial ASP.NET Core Web API para .NET 9 (C# 13) y SQL Server.
 - Importación de planillas, ejecutando `database/scripts/005_ISSUNNE_Importacion.sql` (después del 004)
 - Ficha del paciente, ejecutando `database/scripts/006_ISSUNNE_Ficha.sql` (después del 005)
 - Metas de UPCM, ejecutando `database/scripts/007_ISSUNNE_Metas.sql` (después del 006)
+- Derivaciones, ejecutando `database/scripts/008_ISSUNNE_Derivaciones.sql` (después del 007)
 
 ## Configurar conexión
 Editar `appsettings.json` y adaptar `Server=` a la instancia local. Ejemplos frecuentes:
@@ -107,6 +108,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
+| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/derivaciones` | cualquiera | Derivaciones, en los dos programas |
 | `GET /api/indicadores` | cualquiera | Gastos, atenciones y turnos cancelados por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |

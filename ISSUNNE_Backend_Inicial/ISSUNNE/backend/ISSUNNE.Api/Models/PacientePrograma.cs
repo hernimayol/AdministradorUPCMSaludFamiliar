@@ -18,4 +18,5 @@ public class PacientePrograma
     public RegistroUpcm? RegistroUpcm { get; set; }
     /// <summary>Solo si el programa es Salud Familiar.</summary>
     public RegistroSaludFamiliar? RegistroSaludFamiliar { get; set; }
+    public ICollection<Derivacion> Derivaciones { get; set; } = new List<Derivacion>();
 }

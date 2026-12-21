@@ -14,12 +14,25 @@ public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, stri
 public record ProgramaFichaResponse(long VinculoId, string Codigo, string Nombre, string Sede, string Estado, DateTime? FechaIngreso,
     IReadOnlyDictionary<string, object> Valores, decimal? Imc, int VecesAtendido, int AtencionesCargadas, int TurnosCancelados,
     IReadOnlyList<AtencionResponse> Atenciones, IReadOnlyList<GastoResponse> Gastos, decimal TotalGastos,
-    IReadOnlyList<MetaPacienteResponse> Metas);
+    IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones);
 
 /// <param name="Orden">1 para la 1ª atención, 2 para la 2ª... Null si el turno se canceló.</param>
 public record AtencionResponse(string Id, int? Orden, DateTime? Fecha, bool Cancelada, IReadOnlyDictionary<string, object> Valores, decimal? Imc);
 
 public record GastoResponse(long GastoId, DateTime? Fecha, string Categoria, decimal? Importe, string? Observaciones);
+
+/// <param name="Asistio">Null: todavía no se sabe.</param>
+public record DerivacionResponse(long DerivacionId, string Profesion, DateTime FechaTurno, bool? Asistio);
+
+public class GuardarDerivacionRequest
+{
+    /// <summary>A quién se deriva: una profesión o un programa.</summary>
+    [StringLength(100)] public string? Profesion { get; set; }
+    /// <summary>Puede ser posterior a hoy.</summary>
+    public DateTime? FechaTurno { get; set; }
+    /// <summary>Null mientras no se sepa. No se puede indicar antes del día del turno.</summary>
+    public bool? Asistio { get; set; }
+}
 
 /// <summary>Los datos que cambian. Los que no se envían quedan como están, y los vacíos se borran.</summary>
 public class GuardarValoresRequest
