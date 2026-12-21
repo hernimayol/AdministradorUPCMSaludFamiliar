@@ -13,6 +13,8 @@
     <a routerLink="/auditoria" [queryParams]="{ paciente: p.pacienteId }"
       >Quién vio o modificó esta ficha</a
     >
+    ·
+    <a [routerLink]="['/pacientes', p.pacienteId, 'unir']">Unir con otra ficha repetida</a>
   </p>
 
   <div class="row">
