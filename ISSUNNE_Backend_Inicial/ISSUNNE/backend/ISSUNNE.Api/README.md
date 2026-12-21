@@ -95,6 +95,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/pacientes?dni=...` / `?nombre=...` | cualquiera | Búsqueda, en las sedes del usuario |
 | `GET /api/pacientes/{id}` | cualquiera | Detalle |
 | `POST /api/pacientes` | cualquiera | Alta, solo en las sedes del usuario |
+| `PUT /api/pacientes/{id}` | cualquiera | Corrige los datos personales, en las sedes del usuario |
 | `POST /api/importaciones` | cualquiera | Sube y revisa un Excel. Todavía no carga pacientes |
 | `GET /api/importaciones` / `/{id}` | cualquiera | Lista y detalle, en las sedes del usuario |
 | `PUT /api/importaciones/{id}/filas/{filaId}` | cualquiera | Corrige o excluye una fila |
@@ -154,6 +155,9 @@ El endpoint de alta crea la persona y sus vínculos a programas dentro de la mis
 Con más de una sede hay que indicar `sede` (`CORRIENTES` o `CHACO`). Si el DNI validado ya está registrado, la API
 responde 409 con `"codigo": "DNI_YA_REGISTRADO"`. Para agregar a esa persona los programas que le faltan en la sede,
 repetir el pedido con `"vincularExistente": true`: se conservan los datos que ya tenía, no los del pedido.
+
+`PUT /api/pacientes/{id}` reemplaza los datos personales con las mismas validaciones: lo que se envía vacío se borra. Si la
+persona se atiende en las dos sedes, el cambio lo ven las dos.
 
 ## Importar y exportar
 

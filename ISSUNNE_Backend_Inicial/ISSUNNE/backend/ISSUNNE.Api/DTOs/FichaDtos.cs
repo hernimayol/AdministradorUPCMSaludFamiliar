@@ -4,7 +4,8 @@ namespace ISSUNNE.Api.DTOs;
 
 /// <summary>Todo lo que se sabe de un paciente en las sedes del usuario.</summary>
 public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, string Nombre, string? Apellido,
-    DateTime? FechaNacimiento, string? Sexo, string? Telefono, string? Email, IReadOnlyList<ProgramaFichaResponse> Programas);
+    DateTime? FechaNacimiento, string? Sexo, string? Telefono, string? Email, string? ObservacionesIdentidad,
+    IReadOnlyList<ProgramaFichaResponse> Programas);
 
 /// <param name="Valores">Los datos con los que ingresó. Las claves son las de GET /api/planillas/columnas. Solo están los que tienen dato.</param>
 /// <param name="VecesAtendido">Incluye las atenciones anteriores que figuran en la planilla y no están cargadas.</param>
