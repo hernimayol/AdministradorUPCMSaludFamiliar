@@ -67,7 +67,9 @@ CREATE TABLE dbo.PacientePrograma (
     CONSTRAINT CK_PacientePrograma_Fechas CHECK (FechaEgreso IS NULL OR FechaIngreso IS NULL OR FechaEgreso>=FechaIngreso)
 );
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_PacientePrograma_Paciente_Programa' AND object_id=OBJECT_ID('dbo.PacientePrograma'))
+/* Con sedes (script 004), un paciente puede estar en el mismo programa en las dos: este índice ya no corresponde. */
+IF COL_LENGTH('dbo.PacientePrograma','SedeId') IS NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_PacientePrograma_Paciente_Programa' AND object_id=OBJECT_ID('dbo.PacientePrograma'))
     CREATE UNIQUE INDEX UX_PacientePrograma_Paciente_Programa ON dbo.PacientePrograma(PacienteId,ProgramaId);
 GO
 

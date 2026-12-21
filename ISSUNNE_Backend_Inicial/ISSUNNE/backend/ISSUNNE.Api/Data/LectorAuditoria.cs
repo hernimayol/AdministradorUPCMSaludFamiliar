@@ -111,7 +111,7 @@ public static partial class LectorAuditoria
         };
     }
 
-    /// <summary>Las fechas quedan como dd/mm/aaaa. Si tienen huso horario, con la hora de Argentina.</summary>
+    /// <summary>Las fechas quedan como dd/mm/aaaa. Las que tienen hora y huso horario, con la hora de Argentina.</summary>
     private static string? TextoOFecha(string texto)
     {
         if (texto.Length == 0)
@@ -128,7 +128,7 @@ public static partial class LectorAuditoria
         string.Join(' ', CambioDePalabra().Split(columna)
             .Select((p, i) => i == 0 || p.All(char.IsUpper) ? p : p.ToLowerInvariant()));
 
-    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T00:00:00$")]
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T00:00:00(Z|[+-]\d{2}:\d{2})?$")]
     private static partial Regex FechaSola();
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$")]
