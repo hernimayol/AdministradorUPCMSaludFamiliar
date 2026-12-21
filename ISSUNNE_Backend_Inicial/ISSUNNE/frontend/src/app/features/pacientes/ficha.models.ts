@@ -47,6 +47,16 @@ export interface Gasto {
   observaciones: string | null;
 }
 
+/** Un turno con otro profesional o programa. */
+export interface Derivacion {
+  derivacionId: number;
+  /** "Nutrición", "UPCM"... Es texto libre. */
+  profesion: string;
+  fechaTurno: string;
+  /** Null: todavía no se sabe. */
+  asistio: boolean | null;
+}
+
 /** Cómo está el paciente respecto de una meta, según su última medición. */
 export interface MetaPaciente {
   codigo: string;
@@ -79,6 +89,7 @@ export interface ProgramaFicha {
   totalGastos: number;
   /** Solo en UPCM. */
   metas: MetaPaciente[];
+  derivaciones: Derivacion[];
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {
@@ -88,6 +99,7 @@ export interface Ficha extends Omit<Paciente, 'programas'> {
 }
 
 export type GuardarGasto = Omit<Gasto, 'gastoId'>;
+export type GuardarDerivacion = Omit<Derivacion, 'derivacionId'>;
 
 const NOMBRES_GRUPO: Partial<Record<ColumnaFicha['grupo'], string>> = {
   FACTOR: 'Factores de riesgo',

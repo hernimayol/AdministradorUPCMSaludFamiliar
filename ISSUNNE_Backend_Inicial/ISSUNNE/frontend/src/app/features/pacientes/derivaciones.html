@@ -1,0 +1,213 @@
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h3 class="h6 mb-0">Derivaciones</h3>
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      [attr.aria-label]="'+ Nueva derivación de ' + nombrePrograma()"
+      [disabled]="guardando()"
+      (click)="editar(null)"
+    >
+      + Nueva derivación
+    </button>
+  </div>
+
+  <div role="status">
+    @if (aviso(); as mensaje) {
+      <div class="alert alert-success m-3">{{ mensaje }}</div>
+    }
+  </div>
+  <!-- Los errores del formulario y de borrar se muestran en su lugar. -->
+  @if (error() && !edicion() && porBorrar() === null) {
+    <div class="alert alert-danger m-3" role="alert">{{ error() }}</div>
+  }
+
+  <ng-template #formulario let-actual>
+    <form [formGroup]="form" (ngSubmit)="guardar(actual)" novalidate>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small mb-1" [attr.for]="prefijo() + '-profesion'"
+            >Profesión o programa *</label
+          >
+          <input
+            class="form-control"
+            autocomplete="off"
+            maxlength="100"
+            formControlName="profesion"
+            [id]="prefijo() + '-profesion'"
+            [attr.list]="prefijo() + '-sugerencias'"
+            [class.is-invalid]="errores()['profesion']"
+            [attr.aria-invalid]="!!errores()['profesion']"
+            [attr.aria-describedby]="prefijo() + '-profesion-error'"
+          />
+          <datalist [id]="prefijo() + '-sugerencias'">
+            @for (s of sugerencias(); track s) {
+              <option [value]="s"></option>
+            }
+          </datalist>
+          <div class="invalid-feedback" [id]="prefijo() + '-profesion-error'">
+            {{ errores()['profesion'] }}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small mb-1" [attr.for]="prefijo() + '-fecha'"
+            >Fecha del turno *</label
+          >
+          <input
+            type="date"
+            class="form-control"
+            min="1900-01-01"
+            formControlName="fechaTurno"
+            [id]="prefijo() + '-fecha'"
+            [class.is-invalid]="errores()['fechaTurno']"
+            [attr.aria-invalid]="!!errores()['fechaTurno']"
+            [attr.aria-describedby]="prefijo() + '-fecha-error'"
+          />
+          <div class="invalid-feedback" [id]="prefijo() + '-fecha-error'">
+            {{ errores()['fechaTurno'] }}
+          </div>
+        </div>
+      </div>
+      @if (error(); as mensaje) {
+        <div class="alert alert-danger mt-3 mb-0" role="alert">{{ mensaje }}</div>
+      }
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="guardando()"
+          (click)="cerrar()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </ng-template>
+
+  @if (editando(null)) {
+    <div class="card-body border-bottom">
+      <h4 class="h5 mb-3">Nueva derivación</h4>
+      <ng-container
+        [ngTemplateOutlet]="formulario"
+        [ngTemplateOutletContext]="{ $implicit: null }"
+      />
+    </div>
+  }
+
+  <ul class="list-group list-group-flush">
+    @for (d of programa().derivaciones; track d.derivacionId) {
+      @let turno = d.profesion + ' del ' + (d.fechaTurno | fecha);
+      <li class="list-group-item py-3">
+        @if (editando(d.derivacionId)) {
+          <ng-container
+            [ngTemplateOutlet]="formulario"
+            [ngTemplateOutletContext]="{ $implicit: d }"
+          />
+        } @else {
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            @if (yaPaso(d)) {
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break" [id]="prefijo() + '-' + d.derivacionId"
+                  >¿Asistió a <strong>{{ d.profesion }}</strong> el día
+                  {{ d.fechaTurno | fecha }}?</span
+                >
+                <div
+                  class="btn-group btn-group-sm"
+                  role="group"
+                  [attr.aria-labelledby]="prefijo() + '-' + d.derivacionId"
+                >
+                  <button
+                    type="button"
+                    class="btn"
+                    [class]="d.asistio === true ? 'btn-success' : 'btn-outline-secondary'"
+                    [attr.aria-pressed]="d.asistio === true"
+                    [disabled]="guardando()"
+                    (click)="responder(d, true)"
+                  >
+                    @if (d.asistio === true) {
+                      <span aria-hidden="true">✓ </span>
+                    }
+                    Sí
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    [class]="d.asistio === false ? 'btn-danger' : 'btn-outline-secondary'"
+                    [attr.aria-pressed]="d.asistio === false"
+                    [disabled]="guardando()"
+                    (click)="responder(d, false)"
+                  >
+                    @if (d.asistio === false) {
+                      <span aria-hidden="true">✓ </span>
+                    }
+                    No
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="text-break">
+                <strong>{{ d.profesion }}</strong>
+                <div class="small text-muted">
+                  Turno el {{ d.fechaTurno | fecha }}. Desde ese día vas a poder marcar si asistió.
+                </div>
+              </div>
+            }
+            @if (porBorrar() !== d.derivacionId) {
+              <div class="d-flex gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary"
+                  [attr.aria-label]="'Modificar la derivación a ' + turno"
+                  [disabled]="guardando()"
+                  (click)="editar(d)"
+                >
+                  Modificar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  [attr.aria-label]="'Borrar la derivación a ' + turno"
+                  [disabled]="guardando()"
+                  (click)="preguntarBorrar(d.derivacionId)"
+                >
+                  Borrar
+                </button>
+              </div>
+            }
+          </div>
+          @if (porBorrar() === d.derivacionId) {
+            <div class="alert alert-warning mt-3 mb-0">
+              <p>¿Borrar la derivación a {{ turno }}?</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  [disabled]="guardando()"
+                  (click)="borrar(d)"
+                >
+                  {{ guardando() ? 'Borrando…' : 'Sí, borrar' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  [disabled]="guardando()"
+                  (click)="preguntarBorrar(null)"
+                >
+                  No borrar
+                </button>
+              </div>
+              @if (error(); as mensaje) {
+                <p class="text-danger mt-2 mb-0" role="alert">{{ mensaje }}</p>
+              }
+            </div>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="list-group-item text-muted">Todavía no hay derivaciones cargadas.</li>
+    }
+  </ul>
+</div>

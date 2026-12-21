@@ -138,6 +138,20 @@ const UPCM: ProgramaFicha = {
       cumple: null,
     },
   ],
+  derivaciones: [
+    {
+      derivacionId: 11,
+      profesion: 'Nutrición',
+      fechaTurno: '2026-06-20T00:00:00',
+      asistio: null,
+    },
+    {
+      derivacionId: 12,
+      profesion: 'Oftalmología',
+      fechaTurno: '2099-01-15T00:00:00',
+      asistio: null,
+    },
+  ],
 };
 
 const SALUD_FAMILIAR: ProgramaFicha = {
@@ -156,6 +170,7 @@ const SALUD_FAMILIAR: ProgramaFicha = {
   ],
   totalGastos: 1500.5,
   metas: [],
+  derivaciones: [],
 };
 
 const FICHA: Ficha = {
@@ -469,6 +484,87 @@ describe('Ficha del paciente', () => {
       importe: 1500.5,
       observaciones: 'Agosto',
     });
+  });
+
+  it('pregunta si asistió desde el día del turno, y la respuesta se puede quitar', async () => {
+    expect(texto()).toContain('¿Asistió a Nutrición el día 20/06/2026?');
+    expect(texto()).toContain('Oftalmología Turno el 15/01/2099');
+    expect(texto()).not.toContain('¿Asistió a Oftalmología');
+    await tocar('Sí');
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/derivaciones/11');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({
+      profesion: 'Nutrición',
+      fechaTurno: '2026-06-20',
+      asistio: true,
+    });
+    pedido.flush({ ...UPCM, derivaciones: [{ ...UPCM.derivaciones[0], asistio: true }] });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se guardó la respuesta.');
+    expect(boton('✓ Sí').getAttribute('aria-pressed')).toBe('true');
+    await tocar('✓ Sí');
+    expect(
+      http.expectOne('/api/pacientes/7/ficha/3/derivaciones/11').request.body.asistio,
+    ).toBeNull();
+  });
+
+  it('carga una derivación en Salud Familiar, y muestra los errores junto a cada dato', async () => {
+    await tocar('+ Nueva derivación de Salud Familiar');
+    const sugeridas = [...raiz().querySelectorAll('#v4-derivacion-sugerencias option')];
+    expect(sugeridas.map((o) => o.getAttribute('value')).slice(-3)).toEqual([
+      'UPCM',
+      'Salud Familiar Chaco',
+      'UPCM Chaco',
+    ]);
+    await guardar();
+    http.expectNone('/api/pacientes/7/ficha/4/derivaciones');
+    expect(raiz().querySelector('#v4-derivacion-profesion-error')!.textContent).toContain('Indicá');
+    escribir('v4-derivacion-profesion', ' UPCM ');
+    escribir('v4-derivacion-fecha', '2026-09-01');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/4/derivaciones');
+    expect(pedido.request.body).toEqual({
+      profesion: 'UPCM',
+      fechaTurno: '2026-09-01',
+      asistio: null,
+    });
+    pedido.flush(
+      {
+        mensaje: 'Hay datos para corregir.',
+        errores: { fechaTurno: 'Ya hay una derivación igual para ese día.' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(raiz().querySelector('#v4-derivacion-fecha-error')!.textContent).toContain('Ya hay una');
+    expect(campo('v4-derivacion-profesion')!.value).toBe(' UPCM ');
+  });
+
+  it('al pasar el turno a un día futuro se quita la respuesta, y borrar pide confirmación', async () => {
+    await tocar('No');
+    http
+      .expectOne('/api/pacientes/7/ficha/3/derivaciones/11')
+      .flush({ ...UPCM, derivaciones: [{ ...UPCM.derivaciones[0], asistio: false }] });
+    await fixture.whenStable();
+    await tocar('Modificar la derivación a Nutrición');
+    expect(campo('v3-derivacion-fecha')!.value).toBe('2026-06-20');
+    escribir('v3-derivacion-fecha', '2099-02-01');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/derivaciones/11');
+    expect(pedido.request.body).toEqual({
+      profesion: 'Nutrición',
+      fechaTurno: '2099-02-01',
+      asistio: null,
+    });
+    pedido.flush(UPCM);
+    await fixture.whenStable();
+    await tocar('Borrar la derivación a Nutrición');
+    await tocar('Sí, borrar');
+    const borrado = http.expectOne('/api/pacientes/7/ficha/3/derivaciones/11');
+    expect(borrado.request.method).toBe('DELETE');
+    borrado.flush({ ...UPCM, derivaciones: [] });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se borró la derivación.');
   });
 
   it.each([
