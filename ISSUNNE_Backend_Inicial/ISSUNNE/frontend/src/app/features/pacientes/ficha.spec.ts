@@ -152,6 +152,7 @@ const UPCM: ProgramaFicha = {
       asistio: null,
     },
   ],
+  baja: null,
 };
 
 const SALUD_FAMILIAR: ProgramaFicha = {
@@ -565,6 +566,63 @@ describe('Ficha del paciente', () => {
     borrado.flush({ ...UPCM, derivaciones: [] });
     await fixture.whenStable();
     expect(texto()).toContain('Se borró la derivación.');
+  });
+
+  it('da de baja en un programa, con la fecha y el motivo', async () => {
+    await tocar('Dar de baja en UPCM');
+    expect(campo('v3-baja-fecha')!.value).toBe(hoy());
+    await guardar();
+    http.expectNone('/api/pacientes/7/ficha/3/baja');
+    expect(raiz().querySelector('#v3-baja-motivo-error')!.textContent).toContain('Indicá');
+    escribir('v3-baja-fecha', '2026-05-01');
+    escribir('v3-baja-motivo', ' Se mudó ');
+    await guardar();
+    let pedido = http.expectOne('/api/pacientes/7/ficha/3/baja');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({ fecha: '2026-05-01', motivo: 'Se mudó' });
+    pedido.flush(
+      {
+        mensaje: 'Hay datos para corregir.',
+        errores: { fecha: 'No puede ser anterior al ingreso (01/06/2026).' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(raiz().querySelector('#v3-baja-fecha-error')!.textContent).toContain('01/06/2026');
+    expect(campo('v3-baja-motivo')!.value).toBe(' Se mudó ');
+    escribir('v3-baja-fecha', '2026-09-01');
+    await guardar();
+    pedido = http.expectOne('/api/pacientes/7/ficha/3/baja');
+    pedido.flush({
+      ...UPCM,
+      estado: 'INACTIVO',
+      baja: { fecha: '2026-09-01T00:00:00', motivo: 'Se mudó' },
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('De baja desde el 01/09/2026. Motivo: Se mudó');
+    expect(texto()).toContain('Se dio de baja al paciente en UPCM');
+    expect(boton('Dar de baja en Salud Familiar')).toBeTruthy();
+  });
+
+  it('reactivar pide confirmación', async () => {
+    await tocar('Dar de baja en UPCM');
+    escribir('v3-baja-motivo', 'Error');
+    await guardar();
+    http.expectOne('/api/pacientes/7/ficha/3/baja').flush({
+      ...UPCM,
+      estado: 'INACTIVO',
+      baja: { fecha: '2026-09-01T00:00:00', motivo: 'Error' },
+    });
+    await fixture.whenStable();
+    await tocar('Reactivar en UPCM');
+    http.expectNone('/api/pacientes/7/ficha/3/baja');
+    await tocar('Sí, reactivar');
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/baja');
+    expect(pedido.request.method).toBe('DELETE');
+    pedido.flush(UPCM);
+    await fixture.whenStable();
+    expect(texto()).not.toContain('De baja');
+    expect(texto()).toContain('El paciente está activo de nuevo en UPCM');
   });
 
   it.each([

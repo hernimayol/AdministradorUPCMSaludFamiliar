@@ -57,6 +57,12 @@ export interface Derivacion {
   asistio: boolean | null;
 }
 
+/** El paciente dejó el programa en esa sede. */
+export interface BajaPrograma {
+  fecha: string | null;
+  motivo: string | null;
+}
+
 /** Cómo está el paciente respecto de una meta, según su última medición. */
 export interface MetaPaciente {
   codigo: string;
@@ -90,6 +96,8 @@ export interface ProgramaFicha {
   /** Solo en UPCM. */
   metas: MetaPaciente[];
   derivaciones: Derivacion[];
+  /** Null si está activo. */
+  baja: BajaPrograma | null;
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {
