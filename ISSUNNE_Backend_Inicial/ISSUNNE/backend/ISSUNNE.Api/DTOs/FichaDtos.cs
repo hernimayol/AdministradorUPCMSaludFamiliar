@@ -11,10 +11,19 @@ public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, stri
 /// <param name="VecesAtendido">Incluye las atenciones anteriores que figuran en la planilla y no están cargadas.</param>
 /// <param name="AtencionesCargadas">Las que tienen datos en el sistema, sin contar los turnos cancelados.</param>
 /// <param name="Metas">Solo en UPCM.</param>
+/// <param name="Baja">Null si está activo.</param>
 public record ProgramaFichaResponse(long VinculoId, string Codigo, string Nombre, string Sede, string Estado, DateTime? FechaIngreso,
     IReadOnlyDictionary<string, object> Valores, decimal? Imc, int VecesAtendido, int AtencionesCargadas, int TurnosCancelados,
     IReadOnlyList<AtencionResponse> Atenciones, IReadOnlyList<GastoResponse> Gastos, decimal TotalGastos,
-    IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones);
+    IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones, BajaResponse? Baja);
+
+public record BajaResponse(DateTime? Fecha, string? Motivo);
+
+public class GuardarBajaRequest
+{
+    public DateTime? Fecha { get; set; }
+    [StringLength(500)] public string? Motivo { get; set; }
+}
 
 /// <param name="Orden">1 para la 1ª atención, 2 para la 2ª... Null si el turno se canceló.</param>
 public record AtencionResponse(string Id, int? Orden, DateTime? Fecha, bool Cancelada, IReadOnlyDictionary<string, object> Valores, decimal? Imc);

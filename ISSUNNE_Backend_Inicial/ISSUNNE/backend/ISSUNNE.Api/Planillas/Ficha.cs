@@ -39,7 +39,8 @@ public static class Ficha
             gastos, gastos.Sum(g => g.Importe ?? 0),
             hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas),
             vinculo.Derivaciones.OrderBy(d => d.FechaTurno).ThenBy(d => d.DerivacionId)
-                .Select(d => new DerivacionResponse(d.DerivacionId, d.Profesion, d.FechaTurno, d.Asistio)).ToList());
+                .Select(d => new DerivacionResponse(d.DerivacionId, d.Profesion, d.FechaTurno, d.Asistio)).ToList(),
+            vinculo.Estado == PacientePrograma.DeBaja ? new BajaResponse(vinculo.FechaEgreso, vinculo.Observaciones) : null);
     }
 
     /// <summary>Las fechas y los Sí/No salen como texto, con el mismo formato con el que se envían al guardar.</summary>

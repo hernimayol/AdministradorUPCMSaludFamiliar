@@ -43,7 +43,7 @@ public static partial class LectorAuditoria
     {
         ["DNIValidado"] = "DNI validado", ["Telefono"] = "Teléfono", ["ObservacionesIdentidad"] = "Observaciones sobre la identidad",
         ["FechaNacimiento"] = "Fecha de nacimiento", ["ProgramaId"] = "Programa", ["RolId"] = "Perfil", ["CodigoOrigen"] = "Código de origen",
-        ["FechaIngreso"] = "Fecha de ingreso", ["FechaEgreso"] = "Fecha de egreso", ["IdPacienteOrigen"] = "ID en la planilla",
+        ["FechaIngreso"] = "Fecha de ingreso", ["FechaEgreso"] = "Fecha de la baja", ["PacientePrograma.Observaciones"] = "Motivo de la baja", ["IdPacienteOrigen"] = "ID en la planilla",
         ["EdadAlIngreso"] = "Edad al ingreso", ["ObraSocialSector"] = "Obra social / sector", ["MotivoIngreso"] = "Motivo de ingreso",
         ["DiagnosticosCVMetabolicos"] = "Diagnósticos CV / metabólicos", ["RiesgoCVInicial"] = "Riesgo CV inicial",
         ["PesoInicialKg"] = "Peso inicial kg", ["TallaInicialM"] = "Talla inicial m", ["CinturaInicialCm"] = "Cintura inicial cm",
@@ -94,7 +94,8 @@ public static partial class LectorAuditoria
                 _ => (null, Texto(p.Name, p.Value))
             };
             if (antes is not null || despues is not null)
-                datos.Add(new DatoAuditadoResponse(Columnas.GetValueOrDefault(p.Name) ?? EnPalabras(p.Name), antes, despues));
+                datos.Add(new DatoAuditadoResponse(
+                    Columnas.GetValueOrDefault($"{entidad}.{p.Name}") ?? Columnas.GetValueOrDefault(p.Name) ?? EnPalabras(p.Name), antes, despues));
         }
         return datos;
 

@@ -14,7 +14,7 @@ public record GastosDelMes(string Sede, string? Mes, bool MesDelRegistro, string
 
 public record AtencionesDelMes(string Sede, string? Mes, int Atendidas, int Canceladas);
 
-/// <summary>Cuántos pacientes de UPCM cumplen una meta, según su última medición. No depende del mes.</summary>
+/// <summary>Cuántos pacientes activos de UPCM cumplen una meta, según su última medición. No depende del mes.</summary>
 /// <param name="SinMedicion">Los que nunca se midieron: no se sabe si la cumplen.</param>
 public record PacientesEnMeta(string Sede, string Codigo, string Nombre, string Objetivo, int Cumplen, int NoCumplen, int SinMedicion);
 

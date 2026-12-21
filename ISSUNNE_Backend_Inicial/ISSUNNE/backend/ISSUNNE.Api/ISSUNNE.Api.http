@@ -159,6 +159,13 @@ Content-Type: application/json
 GET {{ISSUNNE.Api_HostAddress}}/api/auditoria?accion=MODIFICACION&accion=BAJA&desde=2026-12-01
 Authorization: Bearer {{token}}
 
+### Dar de baja a un paciente en un programa (con DELETE se reactiva)
+PUT {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/baja
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "fecha": "2026-12-15", "motivo": "Se mudó" }
+
 ### Datos para los gráficos
 GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
 Authorization: Bearer {{token}}

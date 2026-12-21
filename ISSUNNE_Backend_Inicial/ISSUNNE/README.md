@@ -44,6 +44,8 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: metas editables por sede, en la ficha y en los gráficos.
 - [x] API: modificación de los datos personales del paciente.
 - [x] Frontend Angular: modificación de los datos personales del paciente.
+- [x] API: baja y reactivación de un paciente en un programa.
+- [ ] Frontend Angular: baja y reactivación desde la ficha.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
