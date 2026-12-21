@@ -26,7 +26,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Auditoría automática de altas, modificaciones y bajas.
 - [x] Registro de quién consulta cada paciente.
 - [x] API: consulta de la auditoría, cada sede la suya.
-- [ ] Frontend Angular: pantalla de auditoría.
+- [x] Frontend Angular: pantalla de auditoría.
 - [x] API: importación de planillas Excel con revisión previa, exportación y planilla vacía.
 - [x] Frontend Angular: pantallas de importación y exportación.
 - [x] API: ficha del paciente, con sus atenciones, mediciones y gastos, y carga a mano.
