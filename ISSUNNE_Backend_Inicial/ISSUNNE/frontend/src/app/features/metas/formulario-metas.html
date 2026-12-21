@@ -1,0 +1,45 @@
+@let d = datos();
+<form class="card mb-4" novalidate (submit)="guardar($event)">
+  <h2 class="card-header h6 mb-0">Sede {{ nombre() }}</h2>
+  <div class="card-body">
+    @for (m of d.metas; track m.codigo) {
+      @for (l of m.limites; track l.codigo) {
+        @let id = d.sede + '-' + l.codigo;
+        <div class="mb-3">
+          <label class="form-label" [for]="id">{{ l.titulo }}</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text px-2" [id]="id + '-regla'">{{
+              m.esMinimo ? 'Al menos' : 'Menor a'
+            }}</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="form-control"
+              [id]="id"
+              [value]="mostrar(l.codigo, l.valor)"
+              [class.is-invalid]="!!errores()[l.codigo]"
+              [attr.aria-invalid]="!!errores()[l.codigo]"
+              [attr.aria-describedby]="id + '-regla ' + id + '-unidad ' + id + '-error'"
+              (input)="escribir(l.codigo, $event)"
+            />
+            <span class="input-group-text px-2" [id]="id + '-unidad'">{{ m.unidad }}</span>
+            <div class="invalid-feedback" [id]="id + '-error'">{{ errores()[l.codigo] }}</div>
+          </div>
+        </div>
+      }
+    }
+
+    <div role="status">
+      @if (aviso(); as mensaje) {
+        <div class="alert alert-success">{{ mensaje }}</div>
+      }
+    </div>
+    @if (error(); as mensaje) {
+      <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

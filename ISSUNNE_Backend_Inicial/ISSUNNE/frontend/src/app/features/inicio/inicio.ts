@@ -24,8 +24,17 @@ import { AuthService } from '../../core/auth/auth.service';
           <div class="card mb-4">
             <div class="card-body">
               <h2 class="h5">Gráficos</h2>
-              <p>Ver los gastos en estudios, las atenciones y los turnos cancelados.</p>
+              <p>Ver los gastos, las atenciones, los turnos cancelados y las metas.</p>
               <a class="btn btn-primary" routerLink="/graficos">Ir a gráficos</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <div class="card mb-4">
+            <div class="card-body">
+              <h2 class="h5">Metas</h2>
+              <p>Ver y cambiar las metas de presión, LDL y las demás mediciones de UPCM.</p>
+              <a class="btn btn-primary" routerLink="/metas">Ir a metas</a>
             </div>
           </div>
         </div>

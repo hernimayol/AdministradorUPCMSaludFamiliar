@@ -59,6 +59,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/graficos/graficos').then((m) => m.Graficos),
       },
       {
+        path: 'metas',
+        title: 'Metas | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/metas/metas').then((m) => m.Metas),
+      },
+      {
         path: 'planillas',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
         children: [

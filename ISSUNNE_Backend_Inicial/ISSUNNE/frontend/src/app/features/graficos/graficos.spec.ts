@@ -39,6 +39,15 @@ const INDICADORES: Indicadores = {
     { sede: 'CORRIENTES', mes: VIEJO, tipo: 'Salud', cantidad: 1, textos: ['Enfermo'] },
     { sede: 'CORRIENTES', mes: ACTUAL, tipo: 'Salud', cantidad: 1, textos: ['Con fiebre'] },
   ],
+  metas: (['CORRIENTES', 'CHACO'] as const).map((sede) => ({
+    sede,
+    codigo: 'LDL',
+    nombre: 'LDL',
+    objetivo: `menor a ${sede === 'CHACO' ? 80 : 70} mg/dL`,
+    cumplen: sede === 'CHACO' ? 0 : 1,
+    noCumplen: sede === 'CHACO' ? 0 : 2,
+    sinMedicion: 4,
+  })),
 };
 
 describe('Gráficos', () => {
@@ -89,7 +98,7 @@ describe('Gráficos', () => {
 
   it('completa los meses vacíos y ordena los estudios por importe', async () => {
     await abrir();
-    const [porMes, porEstudio, turnos, motivos] = graficos();
+    const [porMes, porEstudio, turnos, motivos, corrientes, chaco] = graficos();
     expect(porMes).toHaveLength(6);
     expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
     expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
@@ -101,6 +110,20 @@ describe('Gráficos', () => {
     expect(turnos[0]).toContain('Atenciones 6, Turnos cancelados 1');
     expect(motivos).toEqual(['Salud: Turnos cancelados 2']);
     expect(texto()).toContain('Con fiebre');
+    expect(corrientes).toEqual(['LDL (menor a 70 mg/dL): Cumplen 1, No cumplen 2, Sin medición 4']);
+    expect(chaco[0]).toContain('LDL (menor a 80 mg/dL): Cumplen 0');
+  });
+
+  it('las metas muestran el porcentaje de los medidos y no dependen del período', async () => {
+    await abrir();
+    const metas = () => raiz().querySelector('section:last-of-type')!.textContent!;
+    expect(metas()).toContain('1 de 3 (33 %)');
+    expect(metas()).toContain('Sin medir');
+    const antes = metas();
+    await elegir('periodo', '3');
+    expect(metas()).toBe(antes);
+    await elegir('sede', 'CHACO');
+    expect(metas()).not.toContain('1 de 3');
   });
 
   it('los filtros cambian todos los números', async () => {
@@ -137,7 +160,7 @@ describe('Gráficos', () => {
   });
 
   it('el administrador de una sede no elige sede, y sin datos se explica cómo cargarlos', async () => {
-    await abrir({ gastos: [], atenciones: [], cancelaciones: [] }, 'CORRIENTES');
+    await abrir({ gastos: [], atenciones: [], cancelaciones: [], metas: [] }, 'CORRIENTES');
     expect(raiz().querySelector('#sede')).toBeNull();
     expect(raiz().querySelector('app-grafico')).toBeNull();
     expect(texto()).toContain('importar desde una planilla');

@@ -47,6 +47,20 @@ export interface Gasto {
   observaciones: string | null;
 }
 
+/** Cómo está el paciente respecto de una meta, según su última medición. */
+export interface MetaPaciente {
+  codigo: string;
+  nombre: string;
+  /** "menor a 70 mg/dL". */
+  objetivo: string;
+  /** "69,5 mg/dL". Null si nunca se midió. */
+  medido: string | null;
+  fecha: string | null;
+  /** Todavía no se midió en ningún control: es el dato con el que ingresó. */
+  alIngreso: boolean;
+  cumple: boolean | null;
+}
+
 export interface ProgramaFicha {
   vinculoId: number;
   codigo: CodigoPrograma;
@@ -63,6 +77,8 @@ export interface ProgramaFicha {
   atenciones: Atencion[];
   gastos: Gasto[];
   totalGastos: number;
+  /** Solo en UPCM. */
+  metas: MetaPaciente[];
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {

@@ -22,6 +22,8 @@ export interface Dato {
   nombre?: string;
   /** Uno por serie. */
   valores: number[];
+  /** Qué se escribe al lado de la barra. Si falta, el total. */
+  resumen?: string;
 }
 
 interface Detalle {

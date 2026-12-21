@@ -215,6 +215,33 @@
       </ul>
     </div>
 
+    <div class="card mb-4">
+      <h3 class="card-header h6 mb-0">Metas</h3>
+      <ul class="list-group list-group-flush">
+        @for (m of p.metas; track m.codigo) {
+          <li
+            class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              {{ m.nombre }}: <strong>{{ m.medido ?? 'sin medición' }}</strong>
+              <div class="small text-muted">
+                Meta: {{ m.objetivo }}
+                @if (m.medido) {
+                  · {{ m.alIngreso ? 'Dato de ingreso' : 'Medido el' }} {{ m.fecha | fecha }}
+                }
+              </div>
+            </div>
+            @if (m.cumple !== null) {
+              <span class="badge" [class]="m.cumple ? 'bg-success' : 'bg-danger'"
+                ><span aria-hidden="true">{{ m.cumple ? '✓' : '✗' }}</span>
+                {{ m.cumple ? 'Cumple' : 'No cumple' }}</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    </div>
+
     @if (evolucion(); as e) {
       <div class="card mb-4">
         <h3 class="card-header h6 mb-0">Evolución</h3>

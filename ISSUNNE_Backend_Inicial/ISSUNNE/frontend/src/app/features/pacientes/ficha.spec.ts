@@ -109,6 +109,35 @@ const UPCM: ProgramaFicha = {
   ],
   gastos: [],
   totalGastos: 0,
+  metas: [
+    {
+      codigo: 'PRESION',
+      nombre: 'Presión arterial',
+      objetivo: 'menor a 130/80 mmHg',
+      medido: '130/85 mmHg',
+      fecha: '2026-08-10T00:00:00',
+      alIngreso: false,
+      cumple: false,
+    },
+    {
+      codigo: 'LDL',
+      nombre: 'LDL',
+      objetivo: 'menor a 70 mg/dL',
+      medido: '69,5 mg/dL',
+      fecha: '2026-06-01T00:00:00',
+      alIngreso: true,
+      cumple: true,
+    },
+    {
+      codigo: 'TG',
+      nombre: 'Triglicéridos',
+      objetivo: 'menor a 150 mg/dL',
+      medido: null,
+      fecha: null,
+      alIngreso: false,
+      cumple: null,
+    },
+  ],
 };
 
 const SALUD_FAMILIAR: ProgramaFicha = {
@@ -126,6 +155,7 @@ const SALUD_FAMILIAR: ProgramaFicha = {
     { gastoId: 8, fecha: null, categoria: 'LABORATORIO', importe: 1500.5, observaciones: null },
   ],
   totalGastos: 1500.5,
+  metas: [],
 };
 
 const FICHA: Ficha = {
@@ -234,6 +264,17 @@ describe('Ficha del paciente', () => {
       ['80', '29,4', '—'],
       ['—', '—', '130/85'],
     ]);
+  });
+
+  it('muestra si cumple cada meta, y cuándo se midió', () => {
+    expect(texto()).toContain(
+      'Presión arterial: 130/85 mmHg Meta: menor a 130/80 mmHg · Medido el 10/08/2026 ✗ No cumple',
+    );
+    expect(texto()).toContain(
+      'LDL: 69,5 mg/dL Meta: menor a 70 mg/dL · Dato de ingreso 01/06/2026',
+    );
+    expect(texto()).toContain('Triglicéridos: sin medición Meta: menor a 150 mg/dL');
+    expect(raiz().querySelectorAll('.bg-danger')).toHaveLength(1);
   });
 
   it('al modificar el registro envía solo lo que cambió', async () => {

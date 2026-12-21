@@ -182,6 +182,36 @@
       </div>
     }
   </section>
+
+  <section aria-labelledby="titulo-metas">
+    <h2 id="titulo-metas" class="h4 border-bottom pb-2 mb-3">Metas de UPCM</h2>
+    <p class="text-muted">
+      Cuántos pacientes cumplen cada meta, entre los que tienen esa medición. Se usa la última de
+      cada uno, así que no cambia con el período. <a routerLink="/metas">Ver o cambiar las metas</a>
+    </p>
+    <div class="row">
+      @for (m of metas(); track m.sede) {
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">{{ nombresSede[m.sede] }}</h3>
+            <div class="card-body">
+              @if (m.datos.length > 0) {
+                <app-grafico
+                  tipo="barras"
+                  [titulo]="'Pacientes que cumplen cada meta en ' + nombresSede[m.sede]"
+                  categoria="Meta"
+                  [series]="seriesDeMetas"
+                  [datos]="m.datos"
+                />
+              } @else {
+                <p class="text-muted mb-0">Todavía no hay pacientes de UPCM.</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
 } @else {
   <p class="text-muted" role="status">Cargando…</p>
 }
