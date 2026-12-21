@@ -136,3 +136,16 @@ Content-Type: application/json
 ### Datos para los gráficos
 GET {{ISSUNNE.Api_HostAddress}}/api/indicadores
 Authorization: Bearer {{token}}
+
+### Metas de UPCM
+GET {{ISSUNNE.Api_HostAddress}}/api/metas
+Authorization: Bearer {{token}}
+
+### Cambiar las metas de una sede
+PUT {{ISSUNNE.Api_HostAddress}}/api/metas/CORRIENTES
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valores": { "LDL": 70, "PAS": 130, "PAD": 80 }
+}

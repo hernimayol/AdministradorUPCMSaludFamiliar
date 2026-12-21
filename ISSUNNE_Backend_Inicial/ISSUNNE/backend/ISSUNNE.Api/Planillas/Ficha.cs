@@ -19,7 +19,8 @@ public static class Ficha
 
     // ---- Lectura ----
 
-    public static ProgramaFichaResponse Leer(PacientePrograma vinculo)
+    /// <param name="metas">El valor de cada meta de UPCM en la sede del vínculo, por código.</param>
+    public static ProgramaFichaResponse Leer(PacientePrograma vinculo, IReadOnlyDictionary<string, decimal> metas)
     {
         var hoja = HojaDe(vinculo);
         var registro = (object?)vinculo.RegistroUpcm ?? vinculo.RegistroSaludFamiliar;
@@ -35,7 +36,8 @@ public static class Ficha
             visitas.Max(v => v.Orden) ?? 0, visitas.Count(v => !v.Cancelada), visitas.Count(v => v.Cancelada),
             visitas.Select(v => new AtencionResponse(v.Id, v.Orden, v.Fecha, v.Cancelada,
                 Datos(DeLaVisita, c => Exportador.Valor(vinculo, registro, v, c)), Imc(v.Seguimiento?.PesoKg, talla))).ToList(),
-            gastos, gastos.Sum(g => g.Importe ?? 0));
+            gastos, gastos.Sum(g => g.Importe ?? 0),
+            hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas));
     }
 
     /// <summary>Las fechas y los Sí/No salen como texto, con el mismo formato con el que se envían al guardar.</summary>
