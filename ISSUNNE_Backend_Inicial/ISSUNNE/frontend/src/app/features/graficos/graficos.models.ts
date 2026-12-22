@@ -1,4 +1,5 @@
 import { Sede } from '../../core/auth/auth.models';
+import { CodigoPrograma } from '../pacientes/pacientes.models';
 
 interface DelMes {
   sede: Sede;
@@ -27,6 +28,15 @@ export interface Indicadores {
     noCumplen: number;
     sinMedicion: number;
   }[];
+  /** Ingresos por la fecha de ingreso al programa; bajas por la fecha de la baja, solo de quienes siguen de baja. */
+  movimientos: (DelMes & { programa: CodigoPrograma; ingresos: number; bajas: number })[];
+  /** Por el mes del turno. Sin dato: todavía no se cargó si fue, también los turnos que aún no llegaron. */
+  derivaciones: (DelMes & {
+    profesion: string;
+    asistieron: number;
+    faltaron: number;
+    sinDato: number;
+  })[];
 }
 
 /** El mes que pasó hace esa cantidad de meses. */

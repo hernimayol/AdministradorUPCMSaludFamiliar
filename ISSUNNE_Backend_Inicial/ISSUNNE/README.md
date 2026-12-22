@@ -49,7 +49,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: unión de dos fichas de la misma persona.
 - [x] Frontend Angular: unión de fichas.
 - [x] API: ingresos, bajas y derivaciones por mes en los indicadores y en la exportación.
-- [ ] Frontend Angular: ingresos, bajas y derivaciones en los gráficos.
+- [x] Frontend Angular: ingresos, bajas y derivaciones en los gráficos.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
