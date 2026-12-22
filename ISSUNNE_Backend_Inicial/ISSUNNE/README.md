@@ -55,7 +55,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: búsqueda de pacientes y derivaciones de los gráficos separadas por programa.
 - [x] Frontend Angular: Pacientes y Gráficos separados en UPCM y Salud Familiar.
 - [x] API: gastos de estudios y atenciones en los dos programas, con tipos por sede.
-- [ ] Frontend Angular: gastos en la ficha de los dos programas, tipos de gasto por sede y gastos en los gráficos.
+- [x] Frontend Angular: gastos en la ficha de los dos programas, tipos de gasto por sede y gastos en los gráficos.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.

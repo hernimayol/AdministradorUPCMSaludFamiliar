@@ -36,8 +36,25 @@
                 [attr.aria-describedby]="id + '-error'"
               >
                 <option value="">Sin dato</option>
-                @for (opcion of opciones(c); track opcion) {
-                  <option [value]="opcion">{{ opcion }}</option>
+                @if (c.gruposDeOpciones; as grupos) {
+                  @for (grupo of grupos; track grupo.titulo) {
+                    @if (grupo.opciones.length > 0) {
+                      <optgroup [label]="grupo.titulo">
+                        @for (opcion of grupo.opciones; track opcion) {
+                          <option [value]="opcion">{{ opcion }}</option>
+                        }
+                      </optgroup>
+                    }
+                  }
+                  @for (opcion of opciones(c); track opcion) {
+                    @if (!c.opciones.includes(opcion)) {
+                      <option [value]="opcion">{{ opcion }}</option>
+                    }
+                  }
+                } @else {
+                  @for (opcion of opciones(c); track opcion) {
+                    <option [value]="opcion">{{ opcion }}</option>
+                  }
                 }
               </select>
             }

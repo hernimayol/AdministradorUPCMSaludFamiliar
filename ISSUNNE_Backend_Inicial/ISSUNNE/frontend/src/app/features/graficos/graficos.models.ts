@@ -1,4 +1,5 @@
 import { Sede } from '../../core/auth/auth.models';
+import { ClaseGasto } from '../pacientes/ficha.models';
 import { CodigoPrograma } from '../pacientes/pacientes.models';
 
 interface DelMes {
@@ -9,8 +10,11 @@ interface DelMes {
 
 export interface Indicadores {
   gastos: (DelMes & {
+    programa: CodigoPrograma;
     /** El gasto no tiene fecha: se ubicó en el mes en que se registró el paciente. */
     mesDelRegistro: boolean;
+    clase: ClaseGasto;
+    /** El nombre del estudio o de la atención. */
     estudio: string;
     importe: number;
     cantidad: number;

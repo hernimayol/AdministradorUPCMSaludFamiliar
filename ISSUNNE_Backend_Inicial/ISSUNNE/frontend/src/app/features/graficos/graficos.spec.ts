@@ -15,8 +15,10 @@ const VIEJO = mesHace(ACTUAL, 5);
 
 const gasto = (otros: Partial<Indicadores['gastos'][number]>) => ({
   sede: 'CORRIENTES' as const,
+  programa: 'SALUD_FAMILIAR' as CodigoPrograma,
   mes: ACTUAL as string | null,
   mesDelRegistro: false,
+  clase: 'ESTUDIO' as 'ESTUDIO' | 'ATENCION',
   estudio: 'Laboratorio',
   importe: 1000,
   cantidad: 1,
@@ -31,6 +33,9 @@ const INDICADORES: Indicadores = {
     gasto({ estudio: 'Mamografía', importe: 30000 }),
     gasto({ estudio: 'Radiografías', importe: 0, sinImporte: 1 }),
     gasto({ mes: null, importe: 500 }),
+    gasto({ clase: 'ATENCION', estudio: 'Nutrición', importe: 700 }),
+    gasto({ programa: 'UPCM', clase: 'ATENCION', estudio: 'Cardiología', importe: 4000 }),
+    gasto({ programa: 'UPCM', estudio: 'Fondo de ojo', importe: 2000, mes: VIEJO }),
   ],
   atenciones: [
     { sede: 'CORRIENTES', mes: VIEJO, atendidas: 6, canceladas: 1 },
@@ -139,36 +144,44 @@ describe('Gráficos', () => {
   it('Salud Familiar muestra los gastos y aclara cuáles no tienen fecha o importe', async () => {
     await abrir('SALUD_FAMILIAR');
     expect(raiz().querySelector('h1')!.textContent).toBe('Gráficos de Salud Familiar');
-    expect(texto()).toContain('$ 51.500 en 7 estudios');
+    expect(texto()).toContain('$ 52.200 en 7 estudios y 1 atención');
+    expect(texto()).toContain('Estudios: $ 51.500 · Atenciones con profesionales: $ 700');
     expect(texto()).toContain('$ 20.000 corresponden a gastos sin fecha');
     expect(texto()).toContain('$ 500 no tienen fecha y no están en este gráfico');
     expect(texto()).toContain('Hay 1 estudio sin importe');
     // Lo de UPCM no aparece.
-    expect(texto()).not.toContain('atenciones');
+    expect(texto()).not.toContain('Atenciones y turnos cancelados');
+    expect(texto()).not.toContain('Cardiología');
     expect(texto()).not.toContain('Metas de UPCM');
     expect(texto()).not.toContain('Psicología');
   });
 
-  it('UPCM muestra los turnos y las metas, sin los gastos', async () => {
+  it('UPCM muestra los turnos, las metas y sus propios gastos', async () => {
     await abrir('UPCM');
     expect(raiz().querySelector('h1')!.textContent).toBe('Gráficos de UPCM');
     expect(texto()).toContain('8 atenciones');
     expect(texto()).toContain('2 turnos cancelados (20 % del total)');
     expect(texto()).toContain('Metas de UPCM');
-    expect(texto()).not.toContain('Gastos en estudios');
+    expect(texto()).toContain('$ 6.000 en 1 estudio y 1 atención');
+    expect(texto()).not.toContain('Mamografía');
+    const [, , porMes, porEstudio, porAtencion] = graficos();
+    expect(porMes[0]).toContain('Corrientes $ 2.000');
+    expect(porEstudio).toEqual(['Fondo de ojo: Corrientes $ 2.000, Chaco $ 0']);
+    expect(porAtencion).toEqual(['Cardiología: Corrientes $ 4.000, Chaco $ 0']);
   });
 
   it('completa los meses vacíos y ordena los estudios por importe', async () => {
     await abrir('SALUD_FAMILIAR');
-    const [porMes, porEstudio] = graficos();
+    const [porMes, porEstudio, porAtencion] = graficos();
     expect(porMes).toHaveLength(6);
     expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
     expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
-    expect(porMes[5]).toContain('Corrientes $ 30.000, Chaco $ 1.000');
+    expect(porMes[5]).toContain('Corrientes $ 30.700, Chaco $ 1.000');
     expect(porEstudio).toEqual([
       'Mamografía: Corrientes $ 30.000, Chaco $ 0',
       'Laboratorio: Corrientes $ 20.500, Chaco $ 1.000',
     ]);
+    expect(porAtencion).toEqual(['Nutrición: Corrientes $ 700, Chaco $ 0']);
   });
 
   it('ordena los turnos, los motivos y las metas de cada sede', async () => {
@@ -185,7 +198,7 @@ describe('Gráficos', () => {
 
   it('cada programa muestra solo sus ingresos, bajas y derivaciones', async () => {
     await abrir('UPCM');
-    let [, , ingresos, bajas, porMes, porProfesion] = graficos();
+    let [, , , , , ingresos, bajas, porMes, porProfesion] = graficos();
     expect(texto()).toContain('4 ingresos');
     expect(texto()).toContain('2 bajas');
     expect(ingresos).toHaveLength(6);
@@ -203,7 +216,7 @@ describe('Gráficos', () => {
 
     TestBed.resetTestingModule();
     await abrir('SALUD_FAMILIAR');
-    [, , ingresos, bajas, porMes, porProfesion] = graficos();
+    [, , , ingresos, bajas, porMes, porProfesion] = graficos();
     expect(texto()).toContain('7 ingresos');
     expect(texto()).toContain('1 baja');
     expect(texto()).toContain('Los que no tienen fecha de ingreso (5)');
@@ -227,7 +240,7 @@ describe('Gráficos', () => {
   it('los filtros cambian todos los números', async () => {
     await abrir('SALUD_FAMILIAR');
     await elegir('periodo', '3');
-    expect(texto()).toContain('$ 31.000 en 3 estudios');
+    expect(texto()).toContain('$ 31.700 en 3 estudios y 1 atención');
     await elegir('sede', 'CHACO');
     expect(texto()).toContain('$ 1.000 en 1 estudio');
     expect(graficos()[0][0]).toMatch(/: Chaco \$ 1.000$/);
@@ -282,7 +295,7 @@ describe('Gráficos', () => {
     ultima.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
     expect(raiz().querySelector('.detalle')!.textContent!.replace(/\s+/g, ' ')).toContain(
-      '$ 30.000 Corrientes $ 1.000 Chaco $ 31.000 en total',
+      '$ 30.700 Corrientes $ 1.000 Chaco $ 31.700 en total',
     );
     ultima.dispatchEvent(new Event('blur'));
     await fixture.whenStable();

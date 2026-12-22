@@ -1,0 +1,132 @@
+@let id = prefijo();
+<div class="card mb-4">
+  <h3 class="card-header h6 mb-0" [id]="id + '-titulo'">{{ titulo() }}</h3>
+  <div role="status">
+    @if (aviso(); as mensaje) {
+      <div class="alert alert-success m-3">{{ mensaje }}</div>
+    }
+  </div>
+  @if (error(); as mensaje) {
+    <div class="alert alert-danger m-3" role="alert">{{ mensaje }}</div>
+  }
+
+  @for (c of porClase(); track c.clase) {
+    <h4 class="h6 mb-0 px-3 py-2 bg-light border-bottom">{{ c.titulo }}</h4>
+    <ul class="list-group list-group-flush" [attr.aria-label]="c.titulo + ' de ' + titulo()">
+      @for (t of c.tipos; track t.codigo) {
+        <li class="list-group-item">
+          @if (renombrando() === t.codigo) {
+            <form novalidate (submit)="guardarNombre($event, t)">
+              <label class="form-label" [for]="id + '-' + t.codigo">Nuevo nombre</label>
+              <input
+                type="text"
+                class="form-control mb-2"
+                maxlength="100"
+                autocomplete="off"
+                [id]="id + '-' + t.codigo"
+                [value]="nombreNuevo()"
+                [class.is-invalid]="!!errores()['renombre']"
+                [attr.aria-invalid]="!!errores()['renombre']"
+                [attr.aria-describedby]="id + '-' + t.codigo + '-error'"
+                (input)="nombreNuevo.set(texto($event))"
+              />
+              <div class="invalid-feedback mb-2" [id]="id + '-' + t.codigo + '-error'">
+                {{ errores()['renombre'] }}
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-sm btn-primary" [disabled]="guardando()">
+                  {{ guardando() ? 'Guardando…' : 'Guardar' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  [disabled]="guardando()"
+                  (click)="renombrar(null)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span [class.text-muted]="!t.activo" class="text-break">
+                {{ t.nombre }}
+                @if (!t.activo) {
+                  <span class="badge bg-secondary ms-1">No se usa</span>
+                }
+              </span>
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary"
+                  [attr.aria-label]="'Cambiar el nombre de ' + t.nombre"
+                  [disabled]="guardando()"
+                  (click)="renombrar(t)"
+                >
+                  Cambiar nombre
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class]="t.activo ? 'btn-outline-secondary' : 'btn-outline-success'"
+                  [attr.aria-label]="(t.activo ? 'Dejar de usar ' : 'Volver a usar ') + t.nombre"
+                  [disabled]="guardando()"
+                  (click)="alternar(t)"
+                >
+                  {{ t.activo ? 'Dejar de usar' : 'Volver a usar' }}
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="list-group-item text-muted">Todavía no hay ninguno.</li>
+      }
+    </ul>
+  }
+
+  <form class="card-body border-top" novalidate (submit)="agregar($event)">
+    <h4 class="h6">Agregar</h4>
+    <div class="mb-3">
+      <label class="form-label" [for]="id + '-nuevo'">Nombre</label>
+      <input
+        type="text"
+        class="form-control"
+        maxlength="100"
+        autocomplete="off"
+        [id]="id + '-nuevo'"
+        [value]="nuevo()"
+        [class.is-invalid]="!!errores()['nombre']"
+        [attr.aria-invalid]="!!errores()['nombre']"
+        [attr.aria-describedby]="id + '-nuevo-error'"
+        (input)="nuevo.set(texto($event))"
+      />
+      <div class="invalid-feedback" [id]="id + '-nuevo-error'">{{ errores()['nombre'] }}</div>
+    </div>
+    <fieldset class="mb-3" [attr.aria-describedby]="id + '-clase-error'">
+      <legend class="form-label fs-6">Es</legend>
+      @for (c of clases; track c.clase) {
+        <div class="form-check">
+          <input
+            type="radio"
+            class="form-check-input"
+            [name]="id + '-clase'"
+            [id]="id + '-' + c.clase"
+            [value]="c.clase"
+            [checked]="claseNueva() === c.clase"
+            [class.is-invalid]="!!errores()['clase']"
+            (change)="claseNueva.set(c.clase)"
+          />
+          <label class="form-check-label" [for]="id + '-' + c.clase">{{ c.uno }}</label>
+        </div>
+      }
+      @if (errores()['clase']; as mensaje) {
+        <div class="text-danger small" [id]="id + '-clase-error'">{{ mensaje }}</div>
+      }
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+      {{ guardando() && !renombrando() ? 'Agregando…' : 'Agregar' }}
+    </button>
+  </form>
+</div>

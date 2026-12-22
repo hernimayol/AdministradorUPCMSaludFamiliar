@@ -10,6 +10,7 @@ import { Baja } from './baja';
 import { Derivaciones } from './derivaciones';
 import {
   Atencion,
+  ClaseGasto,
   ColumnaFicha,
   ColumnasFicha,
   Gasto,
@@ -43,7 +44,12 @@ const EVOLUCION = [
   { clave: 'tg', titulo: 'TG' },
 ];
 
-/** Un programa de la ficha: datos de ingreso, atenciones (UPCM) o gastos (Salud Familiar), y derivaciones. */
+const CLASES: { clase: ClaseGasto; titulo: string }[] = [
+  { clase: 'ESTUDIO', titulo: 'Estudios' },
+  { clase: 'ATENCION', titulo: 'Atenciones' },
+];
+
+/** Un programa de la ficha: datos de ingreso, atenciones (UPCM), gastos y derivaciones. */
 @Component({
   selector: 'app-ficha-programa',
   imports: [Baja, Derivaciones, FechaPipe, FormularioDatos, ListaDatos],
@@ -113,13 +119,38 @@ export class FichaPrograma {
       futura: false,
       codigo: null,
     };
-    const estudios = this.columnas().gastos.map((c) => sinPesos(c.titulo));
+    // Solo los que se usan. Uno que se dejó de usar sigue en el gasto que ya lo tiene.
+    const activos = this.programa().tiposDeGasto.filter((t) => t.activo);
+    const grupos = CLASES.map(({ clase, titulo }) => ({
+      titulo,
+      opciones: activos.filter((t) => t.clase === clase).map((t) => t.nombre),
+    }));
     return [
       { ...base, clave: 'fecha', titulo: 'Fecha', tipo: 'FECHA' },
-      { ...base, clave: 'categoria', titulo: 'Estudio', opciones: estudios },
+      {
+        ...base,
+        clave: 'categoria',
+        titulo: 'Estudio o atención',
+        opciones: grupos.flatMap((g) => g.opciones),
+        gruposDeOpciones: grupos,
+      },
       { ...base, clave: 'importe', titulo: 'Importe en pesos', tipo: 'IMPORTE', minimo: 0 },
       { ...base, clave: 'observaciones', titulo: 'Observaciones' },
     ];
+  });
+
+  /** Los gastos separados en estudios y atenciones, con el total de cada uno. Solo los que tienen alguno. */
+  protected readonly gastosPorClase = computed(() => {
+    const gastos = this.programa().gastos;
+    return CLASES.map(({ clase, titulo }) => {
+      const lista = gastos.filter((g) => g.clase === clase);
+      return {
+        clase,
+        titulo,
+        gastos: lista,
+        total: lista.reduce((s, g) => s + (g.importe ?? 0), 0),
+      };
+    }).filter((g) => g.gastos.length > 0);
   });
 
   protected titulo(a: Atencion): string {
@@ -133,14 +164,9 @@ export class FichaPrograma {
     return [peso && `${peso} kg`, pa && `Presión ${pa}`].filter(Boolean).join(' · ');
   }
 
-  protected estudio(g: Gasto): string {
-    const columna = this.columnas().gastos.find((c) => c.codigo === g.categoria);
-    return columna ? sinPesos(columna.titulo) : g.categoria;
-  }
-
   protected valoresDeGasto(g: Gasto): Valores {
     return {
-      categoria: this.estudio(g),
+      categoria: g.nombre,
       fecha: g.fecha?.slice(0, 10) ?? '',
       importe: g.importe ?? '',
       observaciones: g.observaciones ?? '',
@@ -218,11 +244,11 @@ export class FichaPrograma {
       this.errores.set({ importe: 'Escribí solo el número, por ejemplo 12500 o 12.500,50.' });
       return;
     }
-    const estudio = cambios['categoria'] ?? (gasto ? this.estudio(gasto) : '');
-    const codigo = this.columnas().gastos.find((c) => sinPesos(c.titulo) === estudio)?.codigo;
+    const nombre = cambios['categoria'] ?? gasto?.nombre ?? '';
+    const codigo = this.programa().tiposDeGasto.find((t) => t.nombre === nombre)?.codigo;
     if (!codigo) {
       this.error.set('Hay datos para corregir.');
-      this.errores.set({ categoria: 'Elegí un estudio.' });
+      this.errores.set({ categoria: 'Elegí un estudio o una atención.' });
       return;
     }
     this.enviar(
@@ -298,9 +324,4 @@ function medidas(valores: Valores, imc: number | null): Record<string, string> {
   if (valores['pas'] !== undefined || valores['pad'] !== undefined)
     datos['pa'] = `${valores['pas'] ?? '—'}/${valores['pad'] ?? '—'}`;
   return datos;
-}
-
-/** "Laboratorio ($)" es el encabezado de la planilla. En la pantalla, los pesos ya están en el importe. */
-function sinPesos(titulo: string): string {
-  return titulo.replace(' ($)', '');
 }

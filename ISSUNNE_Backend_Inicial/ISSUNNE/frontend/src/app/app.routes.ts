@@ -94,6 +94,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/metas/metas').then((m) => m.Metas),
       },
       {
+        path: 'tipos-gasto',
+        title: 'Estudios y atenciones | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/tipos-gasto/tipos-gasto').then((m) => m.TiposGasto),
+      },
+      {
         path: 'planillas',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
         children: [
