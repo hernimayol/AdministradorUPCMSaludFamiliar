@@ -50,7 +50,7 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
             .Select(g => new MovimientosDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes, g.Sum(m => m.Ingresos), g.Sum(m => m.Bajas)))
             .ToList();
 
-        var derivaciones = await vinculos.SelectMany(v => v.Derivaciones, (v, d) => new { Sede = v.Sede.Codigo, d.Profesion, d.FechaTurno, d.Asistio })
+        var derivaciones = await vinculos.SelectMany(v => v.Derivaciones, (v, d) => new { Sede = v.Sede.Codigo, Programa = v.Programa.Codigo, d.Profesion, d.FechaTurno, d.Asistio })
             .ToListAsync(cancellationToken);
         // La profesión es texto libre: se agrupan las que solo difieren en mayúsculas o tildes.
         var profesiones = derivaciones.GroupBy(d => Catalogo.Normalizar(d.Profesion)).ToDictionary(g => g.Key,
@@ -74,9 +74,9 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                 .Select(g => new PacientesEnMeta(g.Key.Sede, g.Key.Codigo, g.Key.Nombre, g.Key.Objetivo, g.Count(m => m.Meta.Cumple == true),
                     g.Count(m => m.Meta.Cumple == false), g.Count(m => m.Meta.Cumple is null))).ToList(),
             movimientos,
-            derivaciones.GroupBy(d => (d.Sede, Mes: Mes(d.FechaTurno), Profesion: profesiones[Catalogo.Normalizar(d.Profesion)]))
-                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Profesion)
-                .Select(g => new DerivacionesDelMes(g.Key.Sede, g.Key.Mes, g.Key.Profesion,
+            derivaciones.GroupBy(d => (d.Sede, d.Programa, Mes: Mes(d.FechaTurno), Profesion: profesiones[Catalogo.Normalizar(d.Profesion)]))
+                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Programa).ThenBy(g => g.Key.Profesion)
+                .Select(g => new DerivacionesDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes, g.Key.Profesion,
                     g.Count(d => d.Asistio == true), g.Count(d => d.Asistio == false), g.Count(d => d.Asistio is null))).ToList()));
     }
 

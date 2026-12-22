@@ -56,7 +56,7 @@ Content-Type: application/json
 }
 
 ### Buscar por DNI (cada usuario encuentra solo los de su sede)
-GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456
+GET {{ISSUNNE.Api_HostAddress}}/api/pacientes?dni=30123456&programa=UPCM
 Authorization: Bearer {{token}}
 
 ### Crear paciente (usar datos ficticios para probar)
