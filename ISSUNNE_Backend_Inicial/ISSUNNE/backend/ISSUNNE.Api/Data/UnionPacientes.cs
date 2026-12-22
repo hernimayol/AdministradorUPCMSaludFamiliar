@@ -45,6 +45,7 @@ public sealed class UnionPacientes
         .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Factores)
         .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Atenciones)
         .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Seguimientos)
+        .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Gastos)
         .Include(p => p.Programas).ThenInclude(v => v.RegistroSaludFamiliar!.Gastos)
         .AsSplitQuery();
 
@@ -117,7 +118,7 @@ public sealed class UnionPacientes
     private void Planear(PacientePrograma de, PacientePrograma? a)
     {
         var visitas = de.RegistroUpcm is null ? [] : Visita.De(de.RegistroUpcm);
-        var gastos = de.RegistroSaludFamiliar?.Gastos.ToList() ?? [];
+        var gastos = Ficha.GastosDe(de).ToList();
         var derivaciones = de.Derivaciones.ToList();
         if (a is null)
         {
@@ -128,7 +129,7 @@ public sealed class UnionPacientes
         {
             _vinculos.Add(de);
             UnirVinculos(de, a);
-            UnirUpcm(de, a, visitas);
+            UnirUpcm(de, a, visitas, gastos);
             UnirSaludFamiliar(de, a, gastos);
             foreach (var d in derivaciones)
             {
@@ -167,7 +168,7 @@ public sealed class UnionPacientes
         });
     }
 
-    private void UnirUpcm(PacientePrograma de, PacientePrograma a, List<Visita> visitas)
+    private void UnirUpcm(PacientePrograma de, PacientePrograma a, List<Visita> visitas, List<IGasto> gastos)
     {
         if (de.RegistroUpcm is not { } origen)
             return;
@@ -204,6 +205,11 @@ public sealed class UnionPacientes
                 else
                     Pasar(parte, "RegistroUPCMId", destino.RegistroUPCMId);
         }
+        foreach (var gasto in gastos)
+            if (destino.Gastos.Any(g => Iguales(g, gasto)))
+                _hijos.Add(gasto);
+            else
+                Pasar(gasto, "RegistroUPCMId", destino.RegistroUPCMId);
 
         static string? Texto(FactorRiesgoUpcm f) => (f.Presente, f.Detalle) switch
         {
@@ -213,7 +219,7 @@ public sealed class UnionPacientes
         };
     }
 
-    private void UnirSaludFamiliar(PacientePrograma de, PacientePrograma a, List<GastoSaludFamiliar> gastos)
+    private void UnirSaludFamiliar(PacientePrograma de, PacientePrograma a, List<IGasto> gastos)
     {
         if (de.RegistroSaludFamiliar is not { } origen)
             return;

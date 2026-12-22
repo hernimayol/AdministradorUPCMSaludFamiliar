@@ -110,12 +110,15 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/pacientes/{id}/ficha` | cualquiera | Ficha completa, en las sedes del usuario |
 | `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
-| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de Salud Familiar |
+| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de estudios y atenciones, en los dos programas |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/derivaciones` | cualquiera | Derivaciones, en los dos programas |
 | `PUT`, `DELETE .../ficha/{vinculoId}/baja` | cualquiera | Da de baja al paciente en un programa, o lo reactiva. No borra sus datos |
 | `GET /api/indicadores` | cualquiera | Gastos, atenciones, turnos cancelados, ingresos, bajas y derivaciones por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
+| `GET /api/tipos-gasto` | cualquiera | Estudios y atenciones que se pueden elegir al cargar un gasto, en las sedes del usuario |
+| `POST /api/tipos-gasto` | cualquiera | Agrega uno a una sede y un programa del usuario |
+| `PUT /api/tipos-gasto/{sede}/{programa}/{codigo}` | cualquiera | Le cambia el nombre, o lo deja de usar y lo vuelve a usar |
 | `GET /api/auditoria` | cualquiera | Quién cambió o vio qué, en las sedes del usuario. Filtros: `desde`, `hasta`, `usuarioId`, `accion`, `pacienteId`, `antesDe` |
 | `GET /api/auditoria/usuarios` | cualquiera | Usuarios que figuran en esos registros |
 | `GET /api/health` | — | Estado de la API |
@@ -189,5 +192,12 @@ la API responde 400 con `errores`, uno por dato. Las reglas están en `docs/camb
 Cada sede tiene las suyas, en la tabla `MetasUPCM`. Qué mide cada una está en `Planillas/Metas.cs`: para agregar una se suma ahí y
 en un script. Se comparan con la última medición de cada paciente en el momento de consultar, así que un cambio de meta
 se ve enseguida en todas las fichas. Las reglas están en `docs/cambios/feat-metas_backend.md`.
+
+## Gastos
+
+Cada programa mide sus propios gastos: estudios (laboratorio, electrocardiograma...) y atenciones con un profesional
+(cardiología, nutrición...). Cada sede tiene su lista para cada programa, en la tabla `TiposGasto`, y la puede ampliar.
+Un tipo no se borra: se deja de usar, y los gastos ya cargados lo conservan. Las reglas están en
+`docs/cambios/feat-gastos_por_programa_backend.md`.
 
 No exponer la API en redes ni cargar datos reales hasta tener HTTPS y copias de seguridad.
