@@ -39,6 +39,31 @@ const INDICADORES: Indicadores = {
     { sede: 'CORRIENTES', mes: VIEJO, tipo: 'Salud', cantidad: 1, textos: ['Enfermo'] },
     { sede: 'CORRIENTES', mes: ACTUAL, tipo: 'Salud', cantidad: 1, textos: ['Con fiebre'] },
   ],
+  movimientos: [
+    { sede: 'CORRIENTES', programa: 'UPCM', mes: VIEJO, ingresos: 3, bajas: 0 },
+    { sede: 'CORRIENTES', programa: 'UPCM', mes: ACTUAL, ingresos: 1, bajas: 2 },
+    { sede: 'CHACO', programa: 'SALUD_FAMILIAR', mes: ACTUAL, ingresos: 2, bajas: 1 },
+    { sede: 'CORRIENTES', programa: 'SALUD_FAMILIAR', mes: null, ingresos: 5, bajas: 0 },
+  ],
+  derivaciones: [
+    {
+      sede: 'CORRIENTES',
+      mes: VIEJO,
+      profesion: 'Nutrición',
+      asistieron: 2,
+      faltaron: 1,
+      sinDato: 0,
+    },
+    {
+      sede: 'CORRIENTES',
+      mes: ACTUAL,
+      profesion: 'Psicología',
+      asistieron: 1,
+      faltaron: 0,
+      sinDato: 3,
+    },
+    { sede: 'CHACO', mes: ACTUAL, profesion: 'Nutrición', asistieron: 0, faltaron: 1, sinDato: 0 },
+  ],
   metas: (['CORRIENTES', 'CHACO'] as const).map((sede) => ({
     sede,
     codigo: 'LDL',
@@ -98,7 +123,7 @@ describe('Gráficos', () => {
 
   it('completa los meses vacíos y ordena los estudios por importe', async () => {
     await abrir();
-    const [porMes, porEstudio, turnos, motivos, corrientes, chaco] = graficos();
+    const [porMes, porEstudio, turnos, motivos, , , , , corrientes, chaco] = graficos();
     expect(porMes).toHaveLength(6);
     expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
     expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
@@ -112,6 +137,34 @@ describe('Gráficos', () => {
     expect(texto()).toContain('Con fiebre');
     expect(corrientes).toEqual(['LDL (menor a 70 mg/dL): Cumplen 1, No cumplen 2, Sin medición 4']);
     expect(chaco[0]).toContain('LDL (menor a 80 mg/dL): Cumplen 0');
+  });
+
+  it('muestra los ingresos, las bajas y las derivaciones', async () => {
+    await abrir();
+    const [, , , , ingresos, bajas, porMes, porProfesion] = graficos();
+    expect(texto()).toContain('11 ingresos');
+    expect(texto()).toContain('3 bajas');
+    expect(texto()).toContain('Salud Familiar: 7 ingresos y 1 baja · UPCM: 4 ingresos y 2 bajas.');
+    expect(texto()).toContain('Los que no tienen fecha de ingreso (5)');
+    expect(ingresos).toHaveLength(6);
+    expect(ingresos[0]).toContain('Corrientes 3, Chaco 0');
+    expect(ingresos[5]).toContain('Corrientes 1, Chaco 2');
+    // Las bajas empiezan en el primer mes que tiene alguna.
+    expect(bajas).toHaveLength(1);
+    expect(bajas[0]).toContain('Corrientes 2, Chaco 1');
+    expect(texto()).toContain('8 turnos');
+    expect(texto()).toContain('60 % de asistencia (3 de 5 con dato)');
+    expect(porMes[5]).toContain('Asistieron 1, Faltaron 1, Sin dato 3');
+    expect(porProfesion).toEqual([
+      'Nutrición: Asistieron 2, Faltaron 2, Sin dato 0',
+      'Psicología: Asistieron 1, Faltaron 0, Sin dato 3',
+    ]);
+    await elegir('sede', 'CHACO');
+    expect(texto()).toContain('2 ingresos');
+    expect(texto()).toContain('0 % de asistencia (0 de 1 con dato)');
+    await elegir('periodo', '3');
+    await elegir('sede', '');
+    expect(texto()).toContain('3 ingresos');
   });
 
   it('las metas muestran el porcentaje de los medidos y no dependen del período', async () => {
@@ -160,7 +213,17 @@ describe('Gráficos', () => {
   });
 
   it('el administrador de una sede no elige sede, y sin datos se explica cómo cargarlos', async () => {
-    await abrir({ gastos: [], atenciones: [], cancelaciones: [], metas: [] }, 'CORRIENTES');
+    await abrir(
+      {
+        gastos: [],
+        atenciones: [],
+        cancelaciones: [],
+        metas: [],
+        movimientos: [],
+        derivaciones: [],
+      },
+      'CORRIENTES',
+    );
     expect(raiz().querySelector('#sede')).toBeNull();
     expect(raiz().querySelector('app-grafico')).toBeNull();
     expect(texto()).toContain('importar desde una planilla');

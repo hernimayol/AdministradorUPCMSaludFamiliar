@@ -8,6 +8,7 @@ import { mensajeDeError } from '../../shared/errores';
 import { hoy } from '../../shared/fechas';
 import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
 import { Dato, Grafico, Serie } from './grafico';
+import { CodigoPrograma, NOMBRES_PROGRAMA, PROGRAMAS } from '../pacientes/pacientes.models';
 import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
 
 type Periodo = 'todo' | 'anio' | '12' | '6' | '3';
@@ -22,8 +23,14 @@ const METAS: Serie[] = [
   { nombre: 'No cumplen', color: '#f2a600' },
   { nombre: 'Sin medición', color: '#c2c2c2' },
 ];
+// Los mismos colores que las metas: bien, mal y sin dato.
+const DERIVACIONES: Serie[] = [
+  { nombre: 'Asistieron', color: METAS[0].color },
+  { nombre: 'Faltaron', color: METAS[1].color },
+  { nombre: 'Sin dato', color: METAS[2].color },
+];
 
-/** Gastos de Salud Familiar, y turnos y metas de UPCM. La API envía todo sumado por mes, y acá se filtra. */
+/** Gastos de Salud Familiar, turnos y metas de UPCM, ingresos, bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
 @Component({
   selector: 'app-graficos',
   imports: [Grafico, RouterLink],
@@ -61,6 +68,8 @@ export class Graficos implements OnInit {
       gastos: i.gastos.filter(entra),
       atenciones: i.atenciones.filter(entra),
       cancelaciones: i.cancelaciones.filter(entra),
+      movimientos: i.movimientos.filter(entra),
+      derivaciones: i.derivaciones.filter(entra),
     };
   });
 
@@ -70,6 +79,7 @@ export class Graficos implements OnInit {
   protected readonly seriesDeTurnos = [ATENCIONES, CANCELADOS];
   protected readonly seriesDeMotivos = [CANCELADOS];
   protected readonly seriesDeMetas = METAS;
+  protected readonly seriesDeDerivaciones = DERIVACIONES;
 
   protected readonly gastos = computed(() => {
     const gastos = this.datos()?.gastos ?? [];
@@ -120,6 +130,55 @@ export class Graficos implements OnInit {
         sumar(filas, (a) => a.canceladas),
       ]),
       motivos,
+    };
+  });
+
+  protected readonly movimientos = computed(() => {
+    const movimientos = this.datos()?.movimientos ?? [];
+    const porSede = (dato: 'ingresos' | 'bajas') => (filas: typeof movimientos) =>
+      this.sedesVisibles().map((s) => sumar(filas, (m) => (m.sede === s ? m[dato] : 0)));
+    const conDato = (dato: 'ingresos' | 'bajas') => movimientos.filter((m) => m[dato] > 0);
+    return {
+      ingresos: sumar(movimientos, (m) => m.ingresos),
+      bajas: sumar(movimientos, (m) => m.bajas),
+      porPrograma: PROGRAMAS.map((codigo: CodigoPrograma) => {
+        const delPrograma = movimientos.filter((m) => m.programa === codigo);
+        return {
+          nombre: NOMBRES_PROGRAMA[codigo],
+          ingresos: sumar(delPrograma, (m) => m.ingresos),
+          bajas: sumar(delPrograma, (m) => m.bajas),
+        };
+      }).filter((p) => p.ingresos + p.bajas > 0),
+      ingresosSinMes: sumar(movimientos, (m) => (m.mes === null ? m.ingresos : 0)),
+      bajasSinMes: sumar(movimientos, (m) => (m.mes === null ? m.bajas : 0)),
+      ingresosPorMes: porMes(conDato('ingresos'), porSede('ingresos')),
+      bajasPorMes: porMes(conDato('bajas'), porSede('bajas')),
+    };
+  });
+
+  protected readonly derivaciones = computed(() => {
+    const derivaciones = this.datos()?.derivaciones ?? [];
+    const valores = (filas: typeof derivaciones) => [
+      sumar(filas, (d) => d.asistieron),
+      sumar(filas, (d) => d.faltaron),
+      sumar(filas, (d) => d.sinDato),
+    ];
+    const [asistieron, faltaron, sinDato] = valores(derivaciones);
+    const porProfesion = [...new Set(derivaciones.map((d) => d.profesion))]
+      .map((profesion) => ({
+        etiqueta: profesion,
+        valores: valores(derivaciones.filter((d) => d.profesion === profesion)),
+      }))
+      .sort((a, b) => sumar(b.valores, (v) => v) - sumar(a.valores, (v) => v));
+    return {
+      total: asistieron + faltaron + sinDato,
+      asistieron,
+      faltaron,
+      /** De los que se sabe si fueron. */
+      porcentaje: Math.round((asistieron / (asistieron + faltaron || 1)) * 100),
+      sinMes: sumar(derivaciones, (d) => (d.mes === null ? sumar(valores([d]), (v) => v) : 0)),
+      porMes: porMes(derivaciones, valores),
+      porProfesion,
     };
   });
 
