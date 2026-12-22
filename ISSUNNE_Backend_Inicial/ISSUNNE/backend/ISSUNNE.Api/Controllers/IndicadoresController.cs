@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Controllers;
 
-/// <summary>Gastos de Salud Familiar, y turnos y metas de UPCM, en las sedes del usuario.</summary>
+/// <summary>Gastos de Salud Familiar, turnos y metas de UPCM, ingresos, bajas y derivaciones, en las sedes del usuario.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = Roles.CualquierSede)]
@@ -39,6 +39,23 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var valoresDeMetas = await db.ValoresDeMetasAsync(sedes, cancellationToken);
         var metas = registros.Where(v => v.Estado != PacientePrograma.DeBaja).SelectMany(v => Metas.Evaluar(v.RegistroUpcm, valoresDeMetas[v.Sede.Codigo]), (v, meta) => (Sede: v.Sede.Codigo, Meta: meta));
 
+        var programas = await vinculos.Select(v => new
+        {
+            Sede = v.Sede.Codigo, Programa = v.Programa.Codigo, v.FechaIngreso,
+            DeBaja = v.Estado == PacientePrograma.DeBaja, v.FechaEgreso
+        }).ToListAsync(cancellationToken);
+        var movimientos = programas.Select(p => (p.Sede, p.Programa, Mes: Mes(p.FechaIngreso), Ingresos: 1, Bajas: 0))
+            .Concat(programas.Where(p => p.DeBaja).Select(p => (p.Sede, p.Programa, Mes: Mes(p.FechaEgreso), Ingresos: 0, Bajas: 1)))
+            .GroupBy(m => (m.Sede, m.Programa, m.Mes)).OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Programa)
+            .Select(g => new MovimientosDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes, g.Sum(m => m.Ingresos), g.Sum(m => m.Bajas)))
+            .ToList();
+
+        var derivaciones = await vinculos.SelectMany(v => v.Derivaciones, (v, d) => new { Sede = v.Sede.Codigo, d.Profesion, d.FechaTurno, d.Asistio })
+            .ToListAsync(cancellationToken);
+        // La profesión es texto libre: se agrupan las que solo difieren en mayúsculas o tildes.
+        var profesiones = derivaciones.GroupBy(d => Catalogo.Normalizar(d.Profesion)).ToDictionary(g => g.Key,
+            g => g.GroupBy(d => d.Profesion.Trim()).OrderByDescending(x => x.Count()).ThenBy(x => x.Key, StringComparer.Ordinal).First().Key);
+
         return Ok(new IndicadoresResponse(
             gastos.GroupBy(g => (g.Sede, Mes: Mes(g.Fecha ?? g.Registro), DelRegistro: g.Fecha is null && g.Registro is not null, g.Categoria))
                 .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Categoria)
@@ -55,7 +72,12 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                     g.Select(v => v.Motivo).OfType<string>().Distinct().ToList())).ToList(),
             metas.GroupBy(m => (m.Sede, m.Meta.Codigo, m.Meta.Nombre, m.Meta.Objetivo)).OrderBy(g => g.Key.Sede)
                 .Select(g => new PacientesEnMeta(g.Key.Sede, g.Key.Codigo, g.Key.Nombre, g.Key.Objetivo, g.Count(m => m.Meta.Cumple == true),
-                    g.Count(m => m.Meta.Cumple == false), g.Count(m => m.Meta.Cumple is null))).ToList()));
+                    g.Count(m => m.Meta.Cumple == false), g.Count(m => m.Meta.Cumple is null))).ToList(),
+            movimientos,
+            derivaciones.GroupBy(d => (d.Sede, Mes: Mes(d.FechaTurno), Profesion: profesiones[Catalogo.Normalizar(d.Profesion)]))
+                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Profesion)
+                .Select(g => new DerivacionesDelMes(g.Key.Sede, g.Key.Mes, g.Key.Profesion,
+                    g.Count(d => d.Asistio == true), g.Count(d => d.Asistio == false), g.Count(d => d.Asistio is null))).ToList()));
     }
 
     private static string? Mes(DateTime? fecha) => fecha?.ToString("yyyy-MM");

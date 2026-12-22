@@ -42,6 +42,7 @@ public class PlanillasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Atenciones)
             .Include(v => v.RegistroUpcm!.Seguimientos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
+            .Include(v => v.Derivaciones)
             .OrderBy(v => v.Paciente.Apellido).ThenBy(v => v.Paciente.Nombre).ThenBy(v => v.PacienteProgramaId)
             .AsSplitQuery().ToListAsync(cancellationToken);
         var archivo = Exportador.Exportar(vinculos);
