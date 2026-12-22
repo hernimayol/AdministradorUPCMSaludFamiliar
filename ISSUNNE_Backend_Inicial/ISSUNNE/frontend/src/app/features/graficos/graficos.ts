@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { NOMBRES_ROL, Sede } from '../../core/auth/auth.models';
@@ -8,7 +8,7 @@ import { mensajeDeError } from '../../shared/errores';
 import { hoy } from '../../shared/fechas';
 import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
 import { Dato, Grafico, Serie } from './grafico';
-import { CodigoPrograma, NOMBRES_PROGRAMA, PROGRAMAS } from '../pacientes/pacientes.models';
+import { CodigoPrograma, NOMBRES_PROGRAMA } from '../pacientes/pacientes.models';
 import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
 
 type Periodo = 'todo' | 'anio' | '12' | '6' | '3' | 'mes';
@@ -30,7 +30,9 @@ const DERIVACIONES: Serie[] = [
   { nombre: 'Sin dato', color: METAS[2].color },
 ];
 
-/** Gastos de Salud Familiar, turnos y metas de UPCM, ingresos, bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
+/**
+ * Los gráficos de un programa: UPCM (turnos y metas) o Salud Familiar (gastos), y en los dos, ingresos,
+ * bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
 @Component({
   selector: 'app-graficos',
   imports: [Grafico, RouterLink],
@@ -38,6 +40,10 @@ const DERIVACIONES: Serie[] = [
 })
 export class Graficos implements OnInit {
   private readonly http = inject(HttpClient);
+
+  /** Viene de la ruta: cada programa es un submódulo. */
+  readonly programa = input.required<CodigoPrograma>();
+  protected readonly nombrePrograma = computed(() => NOMBRES_PROGRAMA[this.programa()]);
 
   protected readonly sedes = inject(AuthService).sedes();
   protected readonly nombresSede = NOMBRES_ROL;
@@ -62,8 +68,15 @@ export class Graficos implements OnInit {
   /** Para elegir un mes: desde el primero con datos hasta el actual, el más reciente primero. */
   protected readonly meses = computed(() => {
     const i = this.indicadores();
-    const conDatos = i
-      ? [i.gastos, i.atenciones, i.cancelaciones, i.movimientos, i.derivaciones]
+    const propios = this.propios();
+    const conDatos = propios
+      ? [
+          propios.gastos,
+          propios.atenciones,
+          propios.cancelaciones,
+          propios.movimientos,
+          propios.derivaciones,
+        ]
           .flat()
           .map((x) => x.mes)
           .filter((m) => m !== null)
@@ -73,9 +86,25 @@ export class Graficos implements OnInit {
       .map((valor) => ({ valor, texto: `${nombreDeMes(valor, 'long')} de ${valor.slice(0, 4)}` }));
   });
 
+  /** Lo de este programa. Los gastos son de Salud Familiar, y los turnos y las metas, de UPCM. */
+  private readonly propios = computed(() => {
+    const i = this.indicadores();
+    if (!i) return null;
+    const programa = this.programa();
+    const esUpcm = programa === 'UPCM';
+    return {
+      gastos: esUpcm ? [] : i.gastos,
+      atenciones: esUpcm ? i.atenciones : [],
+      cancelaciones: esUpcm ? i.cancelaciones : [],
+      metas: esUpcm ? i.metas : [],
+      movimientos: i.movimientos.filter((m) => m.programa === programa),
+      derivaciones: i.derivaciones.filter((d) => d.programa === programa),
+    };
+  });
+
   /** Lo que entra en los filtros. Al elegir un período, lo que no tiene fecha queda afuera. */
   protected readonly datos = computed(() => {
-    const i = this.indicadores();
+    const i = this.propios();
     if (!i) return null;
     const desde = this.desde();
     const hasta = this.periodo() === 'mes' ? desde : null;
@@ -160,14 +189,6 @@ export class Graficos implements OnInit {
     return {
       ingresos: sumar(movimientos, (m) => m.ingresos),
       bajas: sumar(movimientos, (m) => m.bajas),
-      porPrograma: PROGRAMAS.map((codigo: CodigoPrograma) => {
-        const delPrograma = movimientos.filter((m) => m.programa === codigo);
-        return {
-          nombre: NOMBRES_PROGRAMA[codigo],
-          ingresos: sumar(delPrograma, (m) => m.ingresos),
-          bajas: sumar(delPrograma, (m) => m.bajas),
-        };
-      }).filter((p) => p.ingresos + p.bajas > 0),
       ingresosSinMes: sumar(movimientos, (m) => (m.mes === null ? m.ingresos : 0)),
       bajasSinMes: sumar(movimientos, (m) => (m.mes === null ? m.bajas : 0)),
       ingresosPorMes: porMes(conDato('ingresos'), porSede('ingresos')),
@@ -205,7 +226,7 @@ export class Graficos implements OnInit {
   protected readonly metas = computed(() =>
     this.sedesVisibles().map((sede) => ({
       sede,
-      datos: (this.indicadores()?.metas ?? [])
+      datos: (this.propios()?.metas ?? [])
         .filter((m) => m.sede === sede)
         .map((m): Dato => {
           const medidos = m.cumplen + m.noCumplen;

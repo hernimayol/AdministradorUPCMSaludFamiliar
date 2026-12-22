@@ -1,4 +1,4 @@
-<a class="d-inline-block mt-4" [routerLink]="['/pacientes', id()]">← Volver a la ficha</a>
+<a class="d-inline-block mt-4" [routerLink]="[...ruta(), id()]">← Volver a la ficha</a>
 <h1 class="mt-2 mb-3">Unir fichas repetidas</h1>
 
 @if (queda(); as q) {
@@ -81,7 +81,7 @@
       <ul>
         @for (p of u.programas; track $index) {
           <li>
-            <strong>{{ programa(p) }}:</strong> {{ cantidades(p) }}.
+            <strong>{{ nombreDe(p) }}:</strong> {{ cantidades(p) }}.
             @if (!p.seJunta) {
               Es un programa que la ficha que queda no tenía.
             }

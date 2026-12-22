@@ -4,6 +4,12 @@ export type CodigoPrograma = 'SALUD_FAMILIAR' | 'UPCM';
 
 export const PROGRAMAS: readonly CodigoPrograma[] = ['SALUD_FAMILIAR', 'UPCM'];
 
+/** Cada programa es un submódulo de Pacientes y de Gráficos, con su parte de la URL. */
+export const RUTA_PROGRAMA: Record<CodigoPrograma, string> = {
+  UPCM: 'upcm',
+  SALUD_FAMILIAR: 'salud-familiar',
+};
+
 /** Nombres cortos: los completos no entran en la tabla en un celular. */
 export const NOMBRES_PROGRAMA: Record<CodigoPrograma, string> = {
   SALUD_FAMILIAR: 'Salud Familiar',

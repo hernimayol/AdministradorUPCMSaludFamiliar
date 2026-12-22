@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { conClavePropia, conRol, conSesion, sinSesion } from './core/auth/auth.guards';
+import { NOMBRES_PROGRAMA, PROGRAMAS, RUTA_PROGRAMA } from './features/pacientes/pacientes.models';
 
 export const routes: Routes = [
   {
@@ -31,26 +32,41 @@ export const routes: Routes = [
         path: 'pacientes',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
         children: [
+          { path: '', pathMatch: 'full', redirectTo: 'upcm' },
+          ...PROGRAMAS.map((programa) => ({
+            path: RUTA_PROGRAMA[programa],
+            // Llega a cada pantalla como input: "programa".
+            data: { programa },
+            children: [
+              {
+                path: '',
+                pathMatch: 'full' as const,
+                title: `Pacientes de ${NOMBRES_PROGRAMA[programa]} | ISSUNNE`,
+                loadComponent: () =>
+                  import('./features/pacientes/buscar-pacientes').then((m) => m.BuscarPacientes),
+              },
+              {
+                path: 'nuevo',
+                title: 'Nuevo paciente | ISSUNNE',
+                loadComponent: () =>
+                  import('./features/pacientes/nuevo-paciente').then((m) => m.NuevoPaciente),
+              },
+              {
+                path: ':id/unir',
+                title: 'Unir fichas | ISSUNNE',
+                loadComponent: () =>
+                  import('./features/pacientes/unir-pacientes').then((m) => m.UnirPacientes),
+              },
+              {
+                path: ':id',
+                title: 'Paciente | ISSUNNE',
+                loadComponent: () =>
+                  import('./features/pacientes/detalle-paciente').then((m) => m.DetallePaciente),
+              },
+            ],
+          })),
           {
-            path: '',
-            pathMatch: 'full',
-            title: 'Pacientes | ISSUNNE',
-            loadComponent: () =>
-              import('./features/pacientes/buscar-pacientes').then((m) => m.BuscarPacientes),
-          },
-          {
-            path: 'nuevo',
-            title: 'Nuevo paciente | ISSUNNE',
-            loadComponent: () =>
-              import('./features/pacientes/nuevo-paciente').then((m) => m.NuevoPaciente),
-          },
-          {
-            path: ':id/unir',
-            title: 'Unir fichas | ISSUNNE',
-            loadComponent: () =>
-              import('./features/pacientes/unir-pacientes').then((m) => m.UnirPacientes),
-          },
-          {
+            // Sin programa: los enlaces de la auditoría y de la importación.
             path: ':id',
             title: 'Paciente | ISSUNNE',
             loadComponent: () =>
@@ -60,9 +76,16 @@ export const routes: Routes = [
       },
       {
         path: 'graficos',
-        title: 'Gráficos | ISSUNNE',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
-        loadComponent: () => import('./features/graficos/graficos').then((m) => m.Graficos),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'upcm' },
+          ...PROGRAMAS.map((programa) => ({
+            path: RUTA_PROGRAMA[programa],
+            data: { programa },
+            title: `Gráficos de ${NOMBRES_PROGRAMA[programa]} | ISSUNNE`,
+            loadComponent: () => import('./features/graficos/graficos').then((m) => m.Graficos),
+          })),
+        ],
       },
       {
         path: 'metas',
