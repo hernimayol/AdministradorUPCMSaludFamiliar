@@ -11,7 +11,7 @@ import { Dato, Grafico, Serie } from './grafico';
 import { CodigoPrograma, NOMBRES_PROGRAMA, PROGRAMAS } from '../pacientes/pacientes.models';
 import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
 
-type Periodo = 'todo' | 'anio' | '12' | '6' | '3';
+type Periodo = 'todo' | 'anio' | '12' | '6' | '3' | 'mes';
 
 // Cada color representa siempre lo mismo. Los pares se distinguen también con daltonismo.
 const COLORES_SEDE: Record<Sede, string> = { CORRIENTES: '#257de0', CHACO: '#f47230' };
@@ -49,21 +49,40 @@ export class Graficos implements OnInit {
     { valor: '6', texto: 'Últimos 6 meses' },
     { valor: '12', texto: 'Últimos 12 meses' },
     { valor: 'anio', texto: 'Este año' },
+    { valor: 'mes', texto: 'Último mes' },
   ];
 
   private readonly indicadores = signal<Indicadores | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly periodo = signal<Periodo>('todo');
   protected readonly sede = signal<Sede | ''>('');
+  /** El mes elegido con el período "Un mes" (aaaa-mm). Empieza en el actual. */
+  protected readonly mes = signal(hoy().slice(0, 7));
+
+  /** Para elegir un mes: desde el primero con datos hasta el actual, el más reciente primero. */
+  protected readonly meses = computed(() => {
+    const i = this.indicadores();
+    const conDatos = i
+      ? [i.gastos, i.atenciones, i.cancelaciones, i.movimientos, i.derivaciones]
+          .flat()
+          .map((x) => x.mes)
+          .filter((m) => m !== null)
+      : [];
+    return mesesEntre([...conDatos, hoy().slice(0, 7), this.mes()])
+      .reverse()
+      .map((valor) => ({ valor, texto: `${nombreDeMes(valor, 'long')} de ${valor.slice(0, 4)}` }));
+  });
 
   /** Lo que entra en los filtros. Al elegir un período, lo que no tiene fecha queda afuera. */
   protected readonly datos = computed(() => {
     const i = this.indicadores();
     if (!i) return null;
     const desde = this.desde();
+    const hasta = this.periodo() === 'mes' ? desde : null;
     const entra = (x: { sede: Sede; mes: string | null }) =>
       (!this.sede() || x.sede === this.sede()) &&
-      (desde === null || (x.mes !== null && x.mes >= desde));
+      (desde === null || (x.mes !== null && x.mes >= desde)) &&
+      (hasta === null || (x.mes !== null && x.mes <= hasta));
     return {
       gastos: i.gastos.filter(entra),
       atenciones: i.atenciones.filter(entra),
@@ -213,6 +232,10 @@ export class Graficos implements OnInit {
     this.periodo.set((evento.target as HTMLSelectElement).value as Periodo);
   }
 
+  protected elegirMes(evento: Event): void {
+    this.mes.set((evento.target as HTMLSelectElement).value);
+  }
+
   protected elegirSede(evento: Event): void {
     this.sede.set((evento.target as HTMLSelectElement).value as Sede | '');
   }
@@ -222,6 +245,7 @@ export class Graficos implements OnInit {
     const actual = hoy().slice(0, 7);
     const periodo = this.periodo();
     if (periodo === 'todo') return null;
+    if (periodo === 'mes') return this.mes();
     return periodo === 'anio' ? `${actual.slice(0, 4)}-01` : mesHace(actual, Number(periodo) - 1);
   }
 
