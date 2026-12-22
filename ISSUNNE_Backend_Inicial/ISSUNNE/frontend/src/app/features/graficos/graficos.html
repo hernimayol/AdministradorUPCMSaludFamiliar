@@ -5,6 +5,8 @@
 } @else if (datos()) {
   @let g = gastos();
   @let t = turnos();
+  @let mv = movimientos();
+  @let dv = derivaciones();
 
   <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-3">
@@ -176,6 +178,147 @@
               } @else {
                 <p class="text-muted mb-0">No hay turnos cancelados en este período.</p>
               }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="titulo-movimientos">
+    <h2 id="titulo-movimientos" class="h4 border-bottom pb-2 mb-3">Ingresos y bajas</h2>
+    @if (mv.ingresos + mv.bajas === 0) {
+      <p class="text-muted mb-5">No hay ingresos ni bajas en este período.</p>
+    } @else {
+      <div class="d-flex flex-wrap mb-1">
+        <p class="me-5 mb-0">
+          <span class="fs-2 fw-semibold">{{ mostrarNumero(mv.ingresos) }}</span>
+          <span class="text-muted"> {{ mv.ingresos === 1 ? 'ingreso' : 'ingresos' }}</span>
+        </p>
+        <p class="mb-0">
+          <span class="fs-2 fw-semibold">{{ mostrarNumero(mv.bajas) }}</span>
+          <span class="text-muted"> {{ mv.bajas === 1 ? 'baja' : 'bajas' }}</span>
+        </p>
+      </div>
+      <p class="text-muted mb-3">
+        @for (p of mv.porPrograma; track p.nombre; let ultimo = $last) {
+          {{ p.nombre }}: {{ p.ingresos }} {{ p.ingresos === 1 ? 'ingreso' : 'ingresos' }} y
+          {{ p.bajas }} {{ p.bajas === 1 ? 'baja' : 'bajas' }}{{ ultimo ? '.' : ' · ' }}
+        }
+        Un paciente que está en los dos programas cuenta en cada uno. Si alguien fue reactivado, su
+        baja no cuenta.
+      </p>
+      <div class="row">
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Ingresos por mes</h3>
+            <div class="card-body">
+              @if (mv.ingresosPorMes.length > 0) {
+                <app-grafico
+                  tipo="columnas"
+                  titulo="Pacientes que ingresaron por mes"
+                  categoria="Mes"
+                  [series]="seriesDeSede()"
+                  [datos]="mv.ingresosPorMes"
+                />
+              } @else {
+                <p class="text-muted mb-0">No hay ingresos con fecha en este período.</p>
+              }
+              @if (mv.ingresosSinMes > 0) {
+                <p class="small text-muted mt-3 mb-0">
+                  Los que no tienen fecha de ingreso ({{ mv.ingresosSinMes }}) no están en este
+                  gráfico.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Bajas por mes</h3>
+            <div class="card-body">
+              @if (mv.bajasPorMes.length > 0) {
+                <app-grafico
+                  tipo="columnas"
+                  titulo="Pacientes que se dieron de baja por mes"
+                  categoria="Mes"
+                  [series]="seriesDeSede()"
+                  [datos]="mv.bajasPorMes"
+                />
+              } @else {
+                <p class="text-muted mb-0">No hay bajas con fecha en este período.</p>
+              }
+              @if (mv.bajasSinMes > 0) {
+                <p class="small text-muted mt-3 mb-0">
+                  Las que no tienen fecha ({{ mv.bajasSinMes }}) no están en este gráfico.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="titulo-derivaciones">
+    <h2 id="titulo-derivaciones" class="h4 border-bottom pb-2 mb-3">Derivaciones</h2>
+    @if (dv.total === 0) {
+      <p class="text-muted mb-5">
+        No hay turnos con otros profesionales en este período. Se cargan en la ficha de cada
+        paciente.
+      </p>
+    } @else {
+      <div class="d-flex flex-wrap mb-3">
+        <p class="me-5 mb-0">
+          <span class="fs-2 fw-semibold">{{ mostrarNumero(dv.total) }}</span>
+          <span class="text-muted"> {{ dv.total === 1 ? 'turno' : 'turnos' }}</span>
+        </p>
+        @if (dv.asistieron + dv.faltaron > 0) {
+          <p class="mb-0">
+            <span class="fs-2 fw-semibold">{{ dv.porcentaje }} %</span>
+            <span class="text-muted">
+              de asistencia ({{ dv.asistieron }} de {{ dv.asistieron + dv.faltaron }} con
+              dato)</span
+            >
+          </p>
+        }
+      </div>
+      <div class="row">
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Por mes del turno</h3>
+            <div class="card-body">
+              @if (dv.porMes.length > 0) {
+                <app-grafico
+                  tipo="columnas"
+                  titulo="Turnos de derivaciones por mes"
+                  categoria="Mes"
+                  [series]="seriesDeDerivaciones"
+                  [datos]="dv.porMes"
+                />
+              }
+              @if (dv.sinMes > 0) {
+                <p class="small text-muted mt-3 mb-0">
+                  Los que no tienen fecha ({{ dv.sinMes }}) no están en este gráfico.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Por profesión</h3>
+            <div class="card-body">
+              <app-grafico
+                tipo="barras"
+                titulo="Turnos de derivaciones por profesión"
+                categoria="Profesión"
+                [series]="seriesDeDerivaciones"
+                [datos]="dv.porProfesion"
+              />
+              <p class="small text-muted mt-3 mb-0">
+                "Sin dato" incluye los turnos que todavía no llegaron.
+              </p>
             </div>
           </div>
         </div>
