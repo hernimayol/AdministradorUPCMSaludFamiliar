@@ -31,15 +31,13 @@ public class RegistroSaludFamiliar
 }
 
 /// <summary>Lo que la universidad gastó en un estudio de un paciente, en pesos.</summary>
-public class GastoSaludFamiliar
+public class GastoSaludFamiliar : IGasto
 {
     public long GastoId { get; set; }
     public long RegistroSFId { get; set; }
-    /// <summary>La planilla no la indica: en los gastos importados queda vacía.</summary>
     public DateTime? Fecha { get; set; }
-    /// <summary>LABORATORIO, ELECTROCARDIOGRAMA, MAMOGRAFIA, ECO_DOPPLER, RADIOGRAFIAS u OTROS.</summary>
+    /// <summary>Los de la planilla: LABORATORIO, ELECTROCARDIOGRAMA, MAMOGRAFIA, ECO_DOPPLER, RADIOGRAFIAS u OTROS. Ver <see cref="TipoGasto"/>.</summary>
     public string Categoria { get; set; } = string.Empty;
-    /// <summary>Null si todavía no se conoce: el texto que tenía la celda queda en Observaciones.</summary>
     public decimal? Importe { get; set; }
     public string? Observaciones { get; set; }
 }

@@ -20,14 +20,19 @@ public static class Ficha
     // ---- Lectura ----
 
     /// <param name="metas">El valor de cada meta de UPCM en la sede del vínculo, por código.</param>
-    public static ProgramaFichaResponse Leer(PacientePrograma vinculo, IReadOnlyDictionary<string, decimal> metas)
+    /// <param name="tipos">Los tipos de gasto de la sede y el programa del vínculo, en orden.</param>
+    public static ProgramaFichaResponse Leer(PacientePrograma vinculo, IReadOnlyDictionary<string, decimal> metas, IReadOnlyList<TipoGasto> tipos)
     {
         var hoja = HojaDe(vinculo);
         var registro = (object?)vinculo.RegistroUpcm ?? vinculo.RegistroSaludFamiliar;
         var talla = vinculo.RegistroUpcm?.TallaInicialM;
         var visitas = vinculo.RegistroUpcm is null ? [] : Visita.De(vinculo.RegistroUpcm);
-        var gastos = vinculo.RegistroSaludFamiliar?.Gastos.OrderBy(g => g.Fecha ?? DateTime.MaxValue).ThenBy(g => g.GastoId)
-            .Select(g => new GastoResponse(g.GastoId, g.Fecha, g.Categoria, g.Importe, g.Observaciones)).ToList() ?? [];
+        var porCodigo = tipos.ToDictionary(t => t.Codigo);
+        var gastos = GastosDe(vinculo).OrderBy(g => g.Fecha ?? DateTime.MaxValue).ThenBy(g => g.GastoId)
+            .Select(g => new GastoResponse(g.GastoId, g.Fecha, g.Categoria, g.Importe, g.Observaciones,
+                porCodigo.GetValueOrDefault(g.Categoria)?.Nombre ?? NombreDeGasto(g.Categoria),
+                porCodigo.GetValueOrDefault(g.Categoria)?.Clase ?? TipoGasto.Estudio)).ToList();
+        var usados = gastos.Select(g => g.Categoria).ToHashSet();
 
         return new ProgramaFichaResponse(vinculo.PacienteProgramaId, vinculo.Programa.Codigo, vinculo.Programa.Nombre, vinculo.Sede.Codigo,
             vinculo.Estado, vinculo.FechaIngreso,
@@ -40,8 +45,13 @@ public static class Ficha
             hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas),
             vinculo.Derivaciones.OrderBy(d => d.FechaTurno).ThenBy(d => d.DerivacionId)
                 .Select(d => new DerivacionResponse(d.DerivacionId, d.Profesion, d.FechaTurno, d.Asistio)).ToList(),
-            vinculo.Estado == PacientePrograma.DeBaja ? new BajaResponse(vinculo.FechaEgreso, vinculo.Observaciones) : null);
+            vinculo.Estado == PacientePrograma.DeBaja ? new BajaResponse(vinculo.FechaEgreso, vinculo.Observaciones) : null,
+            tipos.Where(t => t.Activo || usados.Contains(t.Codigo)).Select(t => new TipoGastoResponse(t.Codigo, t.Nombre, t.Clase, t.Activo)).ToList());
     }
+
+    /// <summary>Los gastos del vínculo, del programa que sea.</summary>
+    public static IEnumerable<IGasto> GastosDe(PacientePrograma vinculo) =>
+        (IEnumerable<IGasto>?)vinculo.RegistroUpcm?.Gastos ?? vinculo.RegistroSaludFamiliar?.Gastos ?? [];
 
     /// <summary>Las fechas y los Sí/No salen como texto, con el mismo formato con el que se envían al guardar.</summary>
     private static Dictionary<string, object> Datos(IEnumerable<Columna> columnas, Func<Columna, object?> leer) => columnas
@@ -214,8 +224,6 @@ public static class Ficha
         Describir(DelRegistro(Catalogo.HojaRegistroUpcm)), Describir(DeLaVisita), Describir(DelRegistro(Catalogo.HojaSaludFamiliar)),
         Describir(Catalogo.HojaSaludFamiliar.Columnas.Where(c => c.Destino == Destino.Gasto)));
 
-    public static bool EsCategoriaDeGasto(string codigo) =>
-        Catalogo.HojaSaludFamiliar.Columnas.Any(c => c.Destino == Destino.Gasto && c.Propiedad == codigo);
 
     /// <summary>"Laboratorio", sin el "($)" del encabezado de la planilla.</summary>
     public static string NombreDeGasto(string codigo) => Catalogo.HojaSaludFamiliar.Columnas

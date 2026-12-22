@@ -15,7 +15,12 @@ public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, stri
 public record ProgramaFichaResponse(long VinculoId, string Codigo, string Nombre, string Sede, string Estado, DateTime? FechaIngreso,
     IReadOnlyDictionary<string, object> Valores, decimal? Imc, int VecesAtendido, int AtencionesCargadas, int TurnosCancelados,
     IReadOnlyList<AtencionResponse> Atenciones, IReadOnlyList<GastoResponse> Gastos, decimal TotalGastos,
-    IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones, BajaResponse? Baja);
+    IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones, BajaResponse? Baja,
+    IReadOnlyList<TipoGastoResponse> TiposDeGasto);
+
+/// <summary>Un estudio o una atención que se puede elegir al cargar un gasto. Los que ya no se usan aparecen solo si algún gasto los tiene.</summary>
+/// <param name="Clase">ESTUDIO o ATENCION.</param>
+public record TipoGastoResponse(string Codigo, string Nombre, string Clase, bool Activo);
 
 public record BajaResponse(DateTime? Fecha, string? Motivo);
 
@@ -28,7 +33,9 @@ public class GuardarBajaRequest
 /// <param name="Orden">1 para la 1ª atención, 2 para la 2ª... Null si el turno se canceló.</param>
 public record AtencionResponse(string Id, int? Orden, DateTime? Fecha, bool Cancelada, IReadOnlyDictionary<string, object> Valores, decimal? Imc);
 
-public record GastoResponse(long GastoId, DateTime? Fecha, string Categoria, decimal? Importe, string? Observaciones);
+/// <param name="Nombre">El del tipo de gasto: "Laboratorio", "Cardiología"...</param>
+/// <param name="Clase">ESTUDIO o ATENCION.</param>
+public record GastoResponse(long GastoId, DateTime? Fecha, string Categoria, decimal? Importe, string? Observaciones, string Nombre, string Clase);
 
 /// <param name="Asistio">Null: todavía no se sabe.</param>
 public record DerivacionResponse(long DerivacionId, string Profesion, DateTime FechaTurno, bool? Asistio);
