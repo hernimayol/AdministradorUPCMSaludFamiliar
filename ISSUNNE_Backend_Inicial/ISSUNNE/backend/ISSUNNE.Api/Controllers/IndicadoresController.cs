@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Controllers;
 
-/// <summary>Gastos de Salud Familiar, turnos y metas de UPCM, ingresos, bajas y derivaciones, en las sedes del usuario.</summary>
+/// <summary>Gastos de los dos programas, turnos y metas de UPCM, ingresos, bajas y derivaciones, en las sedes del usuario.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = Roles.CualquierSede)]
@@ -22,11 +22,17 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var vinculos = db.PacienteProgramas.AsNoTracking().Where(v => sedes.Contains(v.Sede.Codigo));
 
         // Los gastos importados no tienen fecha: se usa la de registro del paciente, y se informa cuáles son.
-        var gastos = await vinculos.Where(v => v.RegistroSaludFamiliar != null)
+        var gastos = (await vinculos.Where(v => v.RegistroSaludFamiliar != null)
             .SelectMany(v => v.RegistroSaludFamiliar!.Gastos, (v, g) => new
             {
-                Sede = v.Sede.Codigo, g.Fecha, Registro = v.RegistroSaludFamiliar!.FechaRegistro ?? v.FechaIngreso, g.Categoria, g.Importe
-            }).ToListAsync(cancellationToken);
+                Sede = v.Sede.Codigo, Programa = v.Programa.Codigo, g.Fecha, Registro = v.RegistroSaludFamiliar!.FechaRegistro ?? v.FechaIngreso, g.Categoria, g.Importe
+            }).ToListAsync(cancellationToken))
+            .Concat(await vinculos.Where(v => v.RegistroUpcm != null)
+            .SelectMany(v => v.RegistroUpcm!.Gastos, (v, g) => new
+            {
+                Sede = v.Sede.Codigo, Programa = v.Programa.Codigo, g.Fecha, Registro = v.RegistroUpcm!.FechaIngreso ?? v.FechaIngreso, g.Categoria, g.Importe
+            }).ToListAsync(cancellationToken)).ToList();
+        var tipos = (await db.TiposDeGastoAsync(sedes, cancellationToken)).ToDictionary(t => (t.Sede.Codigo, t.Programa.Codigo, t.Codigo));
 
         var registros = await vinculos.Where(v => v.Programa.Codigo == "UPCM")
             .Include(v => v.Sede).Include(v => v.RegistroUpcm!.Atenciones).Include(v => v.RegistroUpcm!.Seguimientos)
@@ -57,10 +63,13 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
             g => g.GroupBy(d => d.Profesion.Trim()).OrderByDescending(x => x.Count()).ThenBy(x => x.Key, StringComparer.Ordinal).First().Key);
 
         return Ok(new IndicadoresResponse(
-            gastos.GroupBy(g => (g.Sede, Mes: Mes(g.Fecha ?? g.Registro), DelRegistro: g.Fecha is null && g.Registro is not null, g.Categoria))
-                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Categoria)
-                .Select(g => new GastosDelMes(g.Key.Sede, g.Key.Mes, g.Key.DelRegistro, Ficha.NombreDeGasto(g.Key.Categoria),
-                    g.Sum(x => x.Importe ?? 0), g.Count(), g.Count(x => x.Importe is null))).ToList(),
+            gastos.GroupBy(g => (g.Sede, g.Programa, Mes: Mes(g.Fecha ?? g.Registro), DelRegistro: g.Fecha is null && g.Registro is not null, g.Categoria))
+                .Select(g => (Grupo: g, Tipo: tipos.GetValueOrDefault((g.Key.Sede, g.Key.Programa, g.Key.Categoria))))
+                .OrderBy(x => x.Grupo.Key.Mes).ThenBy(x => x.Grupo.Key.Sede).ThenBy(x => x.Grupo.Key.Programa)
+                .ThenByDescending(x => x.Tipo?.Clase ?? TipoGasto.Estudio).ThenBy(x => x.Tipo?.Orden).ThenBy(x => x.Grupo.Key.Categoria)
+                .Select(x => new GastosDelMes(x.Grupo.Key.Sede, x.Grupo.Key.Programa, x.Grupo.Key.Mes, x.Grupo.Key.DelRegistro,
+                    x.Tipo?.Clase ?? TipoGasto.Estudio, x.Tipo?.Nombre ?? Ficha.NombreDeGasto(x.Grupo.Key.Categoria),
+                    x.Grupo.Sum(g => g.Importe ?? 0), x.Grupo.Count(), x.Grupo.Count(g => g.Importe is null))).ToList(),
             visitas.GroupBy(v => (v.Sede, v.Mes)).OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede)
                 .Select(g => new AtencionesDelMes(g.Key.Sede, g.Key.Mes,
                     g.Count(v => !v.Visita.Cancelada), g.Count(v => v.Visita.Cancelada))).ToList(),

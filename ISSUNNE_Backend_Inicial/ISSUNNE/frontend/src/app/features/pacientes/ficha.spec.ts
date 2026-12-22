@@ -153,6 +153,11 @@ const UPCM: ProgramaFicha = {
     },
   ],
   baja: null,
+  tiposDeGasto: [
+    { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
+    { codigo: 'FONDO_DE_OJO', nombre: 'Fondo de ojo', clase: 'ESTUDIO', activo: true },
+    { codigo: 'CARDIOLOGIA', nombre: 'Cardiología', clase: 'ATENCION', activo: true },
+  ],
 };
 
 const SALUD_FAMILIAR: ProgramaFicha = {
@@ -167,11 +172,24 @@ const SALUD_FAMILIAR: ProgramaFicha = {
   turnosCancelados: 0,
   atenciones: [],
   gastos: [
-    { gastoId: 8, fecha: null, categoria: 'LABORATORIO', importe: 1500.5, observaciones: null },
+    {
+      gastoId: 8,
+      fecha: null,
+      categoria: 'LABORATORIO',
+      importe: 1500.5,
+      observaciones: null,
+      nombre: 'Laboratorio',
+      clase: 'ESTUDIO',
+    },
   ],
   totalGastos: 1500.5,
   metas: [],
   derivaciones: [],
+  tiposDeGasto: [
+    { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
+    { codigo: 'MAMOGRAFIA', nombre: 'Mamografía', clase: 'ESTUDIO', activo: true },
+    { codigo: 'NUTRICION', nombre: 'Nutrición', clase: 'ATENCION', activo: true },
+  ],
 };
 
 const FICHA: Ficha = {
@@ -458,7 +476,7 @@ describe('Ficha del paciente', () => {
 
   it('carga un gasto en pesos y actualiza el total', async () => {
     await verPrograma('SALUD_FAMILIAR');
-    expect(texto()).toContain('Gastos en estudios: $ 1.500,50');
+    expect(texto()).toContain('Gastos en estudios y atenciones: $ 1.500,50');
     await tocar('+ Nuevo gasto');
     await guardar();
     escribir('v4-gasto-fecha', '2026-09-01');
@@ -479,7 +497,88 @@ describe('Ficha del paciente', () => {
     });
     pedido.flush({ ...SALUD_FAMILIAR, totalGastos: 14000.5 });
     await fixture.whenStable();
-    expect(texto()).toContain('Gastos en estudios: $ 14.000,50');
+    expect(texto()).toContain('Gastos en estudios y atenciones: $ 14.000,50');
+  });
+
+  it('UPCM también tiene gastos, separados en estudios y atenciones', async () => {
+    expect(texto()).toContain('Gastos en estudios y atenciones: $ 0');
+    expect(texto()).toContain('Todavía no hay gastos cargados.');
+    await tocar('+ Nuevo gasto');
+    const lista = campo('v3-gasto-categoria') as unknown as HTMLSelectElement;
+    const grupos = [...lista.querySelectorAll('optgroup')].map(
+      (g) => g.label + ': ' + [...g.querySelectorAll('option')].map((o) => o.value).join(', '),
+    );
+    expect(grupos).toEqual(['Estudios: Laboratorio, Fondo de ojo', 'Atenciones: Cardiología']);
+    escribir('v3-gasto-fecha', '2026-09-01');
+    escribir('v3-gasto-categoria', 'Cardiología');
+    escribir('v3-gasto-importe', '15000');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/gastos');
+    expect(pedido.request.body).toEqual({
+      categoria: 'CARDIOLOGIA',
+      fecha: '2026-09-01',
+      importe: 15000,
+      observaciones: null,
+    });
+    const gasto = (id: number, nombre: string, clase: 'ESTUDIO' | 'ATENCION', importe: number) => ({
+      gastoId: id,
+      fecha: '2026-09-01T00:00:00',
+      categoria: nombre.toUpperCase(),
+      importe,
+      observaciones: null,
+      nombre,
+      clase,
+    });
+    pedido.flush({
+      ...UPCM,
+      gastos: [gasto(1, 'Cardiología', 'ATENCION', 15000), gasto(2, 'Laboratorio', 'ESTUDIO', 500)],
+      totalGastos: 15500,
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('Gastos en estudios y atenciones: $ 15.500');
+    expect(texto()).toContain('Estudios: $ 500 · Atenciones: $ 15.000');
+    // Primero los estudios.
+    const titulos = [...raiz().querySelectorAll('h4')].map((h) => h.textContent!.trim());
+    expect(titulos.indexOf('Estudios')).toBeLessThan(titulos.indexOf('Atenciones'));
+  });
+
+  it('un gasto conserva el estudio que se dejó de usar, pero no se elige en uno nuevo', async () => {
+    await verPrograma('SALUD_FAMILIAR');
+    fixture.componentRef.setInput('programa', 'SALUD_FAMILIAR');
+    const conViejo: ProgramaFicha = {
+      ...SALUD_FAMILIAR,
+      gastos: [{ ...SALUD_FAMILIAR.gastos[0], categoria: 'RX', nombre: 'Radiografías' }],
+      tiposDeGasto: [
+        ...SALUD_FAMILIAR.tiposDeGasto,
+        { codigo: 'RX', nombre: 'Radiografías', clase: 'ESTUDIO', activo: false },
+      ],
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DetallePaciente);
+    fixture.componentRef.setInput('id', '7');
+    fixture.componentRef.setInput('programa', 'SALUD_FAMILIAR');
+    await fixture.whenStable();
+    http.expectOne('/api/pacientes/7/ficha').flush({ ...FICHA, programas: [UPCM, conViejo] });
+    http.expectOne('/api/planillas/columnas').flush(COLUMNAS);
+    await fixture.whenStable();
+
+    await tocar('+ Nuevo gasto');
+    const opciones = () =>
+      [...raiz().querySelectorAll<HTMLOptionElement>('select option')].map((o) => o.value);
+    expect(opciones()).not.toContain('Radiografías');
+    await tocar('Cancelar');
+    await tocar('Modificar el gasto de Radiografías');
+    expect(opciones()).toContain('Radiografías');
+    expect((campo('v4-gasto-8-categoria') as unknown as HTMLSelectElement).value).toBe(
+      'Radiografías',
+    );
+    escribir('v4-gasto-8-importe', '2000');
+    await guardar();
+    expect(http.expectOne('/api/pacientes/7/ficha/4/gastos/8').request.body.categoria).toBe('RX');
   });
 
   it('al modificar un gasto importado conserva lo que no cambió', async () => {

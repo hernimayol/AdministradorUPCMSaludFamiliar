@@ -11,7 +11,11 @@ public record IndicadoresResponse(IReadOnlyList<GastosDelMes> Gastos, IReadOnlyL
 /// <param name="MesDelRegistro">True: el gasto no tiene fecha y se ubicó en el mes en que se registró el paciente.</param>
 /// <param name="Cantidad">Todos los gastos, también los que no tienen importe.</param>
 /// <param name="SinImporte">Los que todavía no tienen un importe (por ejemplo, "en proceso"): no suman en pesos.</param>
-public record GastosDelMes(string Sede, string? Mes, bool MesDelRegistro, string Estudio, decimal Importe, int Cantidad, int SinImporte);
+/// <param name="Programa">UPCM o SALUD_FAMILIAR.</param>
+/// <param name="Clase">ESTUDIO o ATENCION (con un profesional).</param>
+/// <param name="Estudio">El nombre del estudio o de la atención.</param>
+public record GastosDelMes(string Sede, string Programa, string? Mes, bool MesDelRegistro, string Clase, string Estudio,
+    decimal Importe, int Cantidad, int SinImporte);
 
 public record AtencionesDelMes(string Sede, string? Mes, int Atendidas, int Canceladas);
 

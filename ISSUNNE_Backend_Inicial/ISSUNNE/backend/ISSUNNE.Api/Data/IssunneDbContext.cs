@@ -16,6 +16,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     public DbSet<Sede> Sedes => Set<Sede>();
     public DbSet<PacientePrograma> PacienteProgramas => Set<PacientePrograma>();
     public DbSet<MetaUpcm> Metas => Set<MetaUpcm>();
+    public DbSet<TipoGasto> TiposGasto => Set<TipoGasto>();
     public DbSet<Importacion> Importaciones => Set<Importacion>();
     public DbSet<FilaImportacion> FilasImportacion => Set<FilaImportacion>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
@@ -82,6 +83,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             case PacientePrograma v: return (v.SedeId, v.PacienteId);
             case Importacion i: return (i.SedeId, null);
             case MetaUpcm m: return (m.SedeId, null);
+            case TipoGasto t: return (t.SedeId, null);
         }
         var vinculoId = Clave("PacienteProgramaId");
         if (vinculoId is null && Clave("RegistroUPCMId") is { } upcm)
@@ -111,6 +113,15 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     }
 
     private readonly Dictionary<string, short> _sedes = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Los tipos de gasto de esas sedes, en orden, con la sede y el programa cargados.</summary>
+    public Task<List<TipoGasto>> TiposDeGastoAsync(IReadOnlyCollection<string> sedes, CancellationToken cancellationToken) =>
+        TiposGasto.AsNoTracking().Include(t => t.Sede).Include(t => t.Programa).Where(t => sedes.Contains(t.Sede.Codigo))
+            .OrderByDescending(t => t.Clase).ThenBy(t => t.Orden).ThenBy(t => t.Nombre).ToListAsync(cancellationToken);
+
+    /// <summary>Los tipos de gasto de la sede y el programa del vínculo.</summary>
+    public static List<TipoGasto> TiposDel(IEnumerable<TipoGasto> tipos, PacientePrograma vinculo) =>
+        tipos.Where(t => t.Sede.Codigo == vinculo.Sede.Codigo && t.Programa.Codigo == vinculo.Programa.Codigo).ToList();
 
     /// <summary>El valor de cada meta, por código, en cada una de esas sedes.</summary>
     public async Task<Dictionary<string, Dictionary<string, decimal>>> ValoresDeMetasAsync(
@@ -223,6 +234,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.HasMany(x => x.Factores).WithOne().HasForeignKey(x => x.RegistroUPCMId);
             entity.HasMany(x => x.Atenciones).WithOne().HasForeignKey(x => x.RegistroUPCMId);
             entity.HasMany(x => x.Seguimientos).WithOne().HasForeignKey(x => x.RegistroUPCMId);
+            entity.HasMany(x => x.Gastos).WithOne().HasForeignKey(x => x.RegistroUPCMId);
         });
         modelBuilder.Entity<FactorRiesgoUpcm>(entity =>
         {
@@ -267,6 +279,25 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.EducacionRecibida).HasMaxLength(500);
             entity.Property(x => x.EstadoGlobal).HasMaxLength(100);
             entity.Property(x => x.FuenteHoja).HasMaxLength(80);
+        });
+        modelBuilder.Entity<GastoUpcm>(entity =>
+        {
+            entity.ToTable("GastosUPCM");
+            entity.HasKey(x => x.GastoId);
+            entity.Property(x => x.Fecha).HasColumnType("date");
+            entity.Property(x => x.Categoria).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Importe).HasPrecision(18, 2);
+            entity.Property(x => x.Observaciones).HasMaxLength(500);
+        });
+        modelBuilder.Entity<TipoGasto>(entity =>
+        {
+            entity.ToTable("TiposGasto");
+            entity.HasKey(x => x.TipoGastoId);
+            entity.HasOne(x => x.Sede).WithMany().HasForeignKey(x => x.SedeId);
+            entity.HasOne(x => x.Programa).WithMany().HasForeignKey(x => x.ProgramaId);
+            entity.Property(x => x.Codigo).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Clase).HasMaxLength(10).IsUnicode(false).IsRequired();
         });
         modelBuilder.Entity<MetaUpcm>(entity =>
         {

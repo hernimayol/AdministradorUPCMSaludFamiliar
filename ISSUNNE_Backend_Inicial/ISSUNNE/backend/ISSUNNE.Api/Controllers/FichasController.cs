@@ -27,10 +27,13 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (vinculos.Count == 0)
             return NotFound(new { mensaje = "No se encontró el paciente." });
         await db.RegistrarConsultaAsync("CONSULTA", "Pacientes", pacienteId.ToString(), null, cancellationToken);
-        var metas = await db.ValoresDeMetasAsync(vinculos.Select(v => v.Sede.Codigo).Distinct().ToList(), cancellationToken);
+        var sedes = vinculos.Select(v => v.Sede.Codigo).Distinct().ToList();
+        var metas = await db.ValoresDeMetasAsync(sedes, cancellationToken);
+        var tipos = await db.TiposDeGastoAsync(sedes, cancellationToken);
         var p = vinculos[0].Paciente;
         return Ok(new FichaResponse(p.PacienteId, p.DNI, p.DNIValidado, p.Nombre, p.Apellido, p.FechaNacimiento,
-            p.Sexo, p.Telefono, p.Email, p.ObservacionesIdentidad, vinculos.Select(v => Ficha.Leer(v, metas[v.Sede.Codigo])).ToList()));
+            p.Sexo, p.Telefono, p.Email, p.ObservacionesIdentidad,
+            vinculos.Select(v => Ficha.Leer(v, metas.GetValueOrDefault(v.Sede.Codigo) ?? [], IssunneDbContext.TiposDel(tipos, v))).ToList()));
     }
 
     /// <summary>Datos de ingreso y factores de riesgo de UPCM, o registro de Salud Familiar.</summary>
@@ -107,16 +110,16 @@ public class FichasController(IssunneDbContext db) : ControllerBase
     {
         if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
             return SinPrograma();
-        if (vinculo.Programa.Codigo != Catalogo.HojaSaludFamiliar.Programa)
-            return BadRequest(new { mensaje = "Los gastos se cargan solo en Salud Familiar." });
-        var gasto = vinculo.RegistroSaludFamiliar?.Gastos.FirstOrDefault(g => g.GastoId == gastoId);
+        var gasto = Ficha.GastosDe(vinculo).FirstOrDefault(g => g.GastoId == gastoId);
         if (gastoId is not null && gasto is null)
             return NotFound(new { mensaje = "No se encontró el gasto." });
 
+        // Un gasto ya cargado puede conservar un tipo que se dejó de usar; uno nuevo, no.
+        var tipos = IssunneDbContext.TiposDel(await db.TiposDeGastoAsync([vinculo.Sede.Codigo], cancellationToken), vinculo);
         var observaciones = Valores.Limpiar(request.Observaciones);
         var errores = new Dictionary<string, string>();
-        if (!Ficha.EsCategoriaDeGasto(request.Categoria))
-            errores["categoria"] = "Elegí un estudio de la lista.";
+        if (!tipos.Any(t => t.Codigo == request.Categoria && (t.Activo || gasto?.Categoria == request.Categoria)))
+            errores["categoria"] = "Elegí un estudio o una atención de la lista.";
         if (request.Fecha is null && (gasto is null || gasto.Fecha is not null))
             errores["fecha"] = "Indicá la fecha.";
         else if (request.Fecha is { } fecha && (fecha.Date > DateTime.Today || fecha.Year < 1900))
@@ -126,8 +129,10 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         if (errores.Count > 0)
             return ConErrores(errores);
 
-        if (gasto is null)
-            (vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso }).Gastos.Add(gasto = new GastoSaludFamiliar());
+        if (gasto is null && vinculo.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa)
+            (vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso }).Gastos.Add((GastoSaludFamiliar)(gasto = new GastoSaludFamiliar()));
+        else if (gasto is null)
+            (vinculo.RegistroUpcm ??= new RegistroUpcm { FechaIngreso = vinculo.FechaIngreso }).Gastos.Add((GastoUpcm)(gasto = new GastoUpcm()));
         gasto.Fecha = request.Fecha?.Date;
         gasto.Categoria = request.Categoria;
         gasto.Importe = request.Importe is { } importe ? decimal.Round(importe, 2, MidpointRounding.AwayFromZero) : null;
@@ -141,7 +146,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
     {
         if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
             return SinPrograma();
-        if (vinculo.RegistroSaludFamiliar?.Gastos.FirstOrDefault(g => g.GastoId == gastoId) is not { } gasto)
+        if (Ficha.GastosDe(vinculo).FirstOrDefault(g => g.GastoId == gastoId) is not { } gasto)
             return NotFound(new { mensaje = "No se encontró el gasto." });
         db.Remove(gasto);
         return await Guardar(vinculo, cancellationToken);
@@ -254,6 +259,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Factores)
             .Include(v => v.RegistroUpcm!.Atenciones)
             .Include(v => v.RegistroUpcm!.Seguimientos)
+            .Include(v => v.RegistroUpcm!.Gastos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
             .Include(v => v.Derivaciones)
             .AsSplitQuery();
@@ -276,7 +282,9 @@ public class FichasController(IssunneDbContext db) : ControllerBase
             return Conflict(new { mensaje = "Otra persona cambió estos datos al mismo tiempo. Actualizá la ficha y volvé a intentarlo." });
         }
         var sede = vinculo.Sede.Codigo;
-        return Ok(Ficha.Leer(vinculo, (await db.ValoresDeMetasAsync([sede], cancellationToken))[sede]));
+        var metas = await db.ValoresDeMetasAsync([sede], cancellationToken);
+        var tipos = await db.TiposDeGastoAsync([sede], cancellationToken);
+        return Ok(Ficha.Leer(vinculo, metas.GetValueOrDefault(sede) ?? [], IssunneDbContext.TiposDel(tipos, vinculo)));
     }
 
     private NotFoundObjectResult SinPrograma() => NotFound(new { mensaje = "No se encontró el paciente en ese programa." });

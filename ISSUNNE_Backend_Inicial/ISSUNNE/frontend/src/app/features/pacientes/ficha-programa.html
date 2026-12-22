@@ -274,36 +274,48 @@
         </div>
       </div>
     }
-  } @else {
-    <div class="card mb-4">
-      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h3 class="h6 mb-0">Gastos en estudios: {{ mostrarPesos(p.totalGastos) }}</h3>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          [disabled]="guardando()"
-          (click)="editar({ tipo: 'gasto', id: null })"
-        >
-          + Nuevo gasto
-        </button>
+  }
+
+  <div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h3 class="h6 mb-0">Gastos en estudios y atenciones: {{ mostrarPesos(p.totalGastos) }}</h3>
+        @if (gastosPorClase().length > 1) {
+          <div class="small text-muted">
+            @for (c of gastosPorClase(); track c.clase) {
+              {{ $first ? '' : ' · ' }}{{ c.titulo }}: {{ mostrarPesos(c.total) }}
+            }
+          </div>
+        }
       </div>
-      @if (editandoGasto(null)) {
-        <div class="card-body border-bottom">
-          <h4 class="h5 mb-3">Nuevo gasto</h4>
-          <app-formulario-datos
-            [columnas]="columnasGasto()"
-            [prefijo]="prefijo + '-gasto'"
-            [obligatorias]="['fecha', 'categoria', 'importe']"
-            [guardando]="guardando()"
-            [error]="error()"
-            [errores]="errores()"
-            (guardar)="guardarGasto(null, $event)"
-            (cancelar)="editar(null)"
-          />
-        </div>
-      }
-      <ul class="list-group list-group-flush">
-        @for (g of p.gastos; track g.gastoId) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="guardando()"
+        (click)="editar({ tipo: 'gasto', id: null })"
+      >
+        + Nuevo gasto
+      </button>
+    </div>
+    @if (editandoGasto(null)) {
+      <div class="card-body border-bottom">
+        <h4 class="h5 mb-3">Nuevo gasto</h4>
+        <app-formulario-datos
+          [columnas]="columnasGasto()"
+          [prefijo]="prefijo + '-gasto'"
+          [obligatorias]="['fecha', 'categoria', 'importe']"
+          [guardando]="guardando()"
+          [error]="error()"
+          [errores]="errores()"
+          (guardar)="guardarGasto(null, $event)"
+          (cancelar)="editar(null)"
+        />
+      </div>
+    }
+    @for (c of gastosPorClase(); track c.clase) {
+      <h4 class="h6 mb-0 px-3 py-2 bg-light border-bottom">{{ c.titulo }}</h4>
+      <ul class="list-group list-group-flush" [attr.aria-label]="c.titulo">
+        @for (g of c.gastos; track g.gastoId) {
           <li class="list-group-item py-3">
             @if (editandoGasto(g.gastoId)) {
               <app-formulario-datos
@@ -320,7 +332,7 @@
             } @else {
               <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div>
-                  {{ estudio(g) }}:
+                  {{ g.nombre }}:
                   <strong>{{
                     g.importe === null ? 'sin importe' : mostrarPesos(g.importe)
                   }}</strong>
@@ -336,7 +348,7 @@
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-primary"
-                      [attr.aria-label]="'Modificar el gasto de ' + estudio(g)"
+                      [attr.aria-label]="'Modificar el gasto de ' + g.nombre"
                       [disabled]="guardando()"
                       (click)="editar({ tipo: 'gasto', id: g.gastoId })"
                     >
@@ -345,7 +357,7 @@
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-danger"
-                      [attr.aria-label]="'Borrar el gasto de ' + estudio(g)"
+                      [attr.aria-label]="'Borrar el gasto de ' + g.nombre"
                       [disabled]="guardando()"
                       (click)="preguntarBorrar(g.gastoId)"
                     >
@@ -382,12 +394,12 @@
               }
             }
           </li>
-        } @empty {
-          <li class="list-group-item text-muted">Todavía no hay gastos cargados.</li>
         }
       </ul>
-    </div>
-  }
+    } @empty {
+      <p class="card-body text-muted mb-0">Todavía no hay gastos cargados.</p>
+    }
+  </div>
 
   <app-derivaciones [pacienteId]="pacienteId()" [programa]="p" (cambio)="cambio.emit($event)" />
 </section>
