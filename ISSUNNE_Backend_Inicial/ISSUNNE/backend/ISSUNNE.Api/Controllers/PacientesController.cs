@@ -34,9 +34,18 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PacienteResponse>>> Buscar(
-        [FromQuery] string? dni, [FromQuery] string? nombre, CancellationToken cancellationToken)
+        [FromQuery] string? dni, [FromQuery] string? nombre, [FromQuery] string? programa, CancellationToken cancellationToken)
     {
         var query = PacientesVisibles();
+        // Solo los que están en ese programa en alguna sede del usuario.
+        if (!string.IsNullOrWhiteSpace(programa))
+        {
+            programa = programa.Trim().ToUpperInvariant();
+            if (programa is not ("UPCM" or "SALUD_FAMILIAR"))
+                return BadRequest(new { mensaje = "El programa tiene que ser UPCM o SALUD_FAMILIAR." });
+            var sedes = Roles.SedesDe(User).ToList();
+            query = query.Where(p => p.Programas.Any(pp => sedes.Contains(pp.Sede.Codigo) && pp.Programa.Codigo == programa));
+        }
         string? dniNormalizado = null;
         if (!string.IsNullOrWhiteSpace(dni))
         {
@@ -52,7 +61,7 @@ public class PacientesController(IssunneDbContext db) : ControllerBase
             .Take(100).ToListAsync(cancellationToken);
         // La lista ya muestra datos personales: queda registrado qué se buscó y qué pacientes se vieron.
         await db.RegistrarConsultaAsync("BUSQUEDA", "Pacientes", "-",
-            new { dni = dniNormalizado, nombre, pacientes = pacientes.Select(p => p.PacienteId) }, cancellationToken);
+            new { dni = dniNormalizado, nombre, programa, pacientes = pacientes.Select(p => p.PacienteId) }, cancellationToken);
         return Ok(pacientes.Select(Mapear));
     }
 

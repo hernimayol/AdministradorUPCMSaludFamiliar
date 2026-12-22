@@ -24,7 +24,8 @@ public record MovimientosDelMes(string Sede, string Programa, string? Mes, int I
 /// <summary>Turnos con otros profesionales, por el mes del turno.</summary>
 /// <param name="Profesion">Escrita como la mayoría de las veces: "nutricion" y "Nutrición" son la misma.</param>
 /// <param name="SinDato">Todavía no se cargó si fue: también los turnos que aún no llegaron.</param>
-public record DerivacionesDelMes(string Sede, string? Mes, string Profesion, int Asistieron, int Faltaron, int SinDato);
+/// <param name="Programa">El que derivó: UPCM o SALUD_FAMILIAR.</param>
+public record DerivacionesDelMes(string Sede, string Programa, string? Mes, string Profesion, int Asistieron, int Faltaron, int SinDato);
 
 /// <summary>Cuántos pacientes activos de UPCM cumplen una meta, según su última medición. No depende del mes.</summary>
 /// <param name="SinMedicion">Los que nunca se midieron: no se sabe si la cumplen.</param>
