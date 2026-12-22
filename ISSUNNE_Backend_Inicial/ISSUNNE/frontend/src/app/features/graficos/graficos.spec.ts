@@ -191,6 +191,34 @@ describe('Gráficos', () => {
     expect(graficos()[0][0]).toMatch(/: Chaco \$ 1.000$/);
   });
 
+  it('con "Un mes" muestra solo el mes elegido', async () => {
+    await abrir();
+    expect(raiz().querySelector('#mes')).toBeNull();
+    await elegir('periodo', 'mes');
+    const opciones = [...raiz().querySelectorAll<HTMLOptionElement>('#mes option')];
+    // Del mes actual hacia atrás, hasta el primero con datos.
+    expect(opciones.map((o) => o.value)).toEqual([0, 1, 2, 3, 4, 5].map((n) => mesHace(ACTUAL, n)));
+    expect(opciones[0].selected).toBe(true);
+    expect(texto()).toContain('$ 31.000 en 3 estudios');
+    expect(texto()).toContain('2 atenciones');
+    expect(texto()).toContain('3 ingresos');
+    expect(texto()).toContain('5 turnos');
+    expect(texto()).not.toContain('Enfermo');
+
+    await elegir('mes', VIEJO);
+    expect(texto()).toContain('$ 20.000 en 3 estudios');
+    expect(texto()).toContain('6 atenciones');
+    expect(texto()).toContain('Enfermo');
+    expect(texto()).not.toContain('Con fiebre');
+    expect(texto()).toContain('No hay bajas con fecha en este período');
+    expect(graficos()[0]).toHaveLength(1);
+
+    await elegir('mes', mesHace(ACTUAL, 2));
+    expect(texto()).toContain('No hay gastos de Salud Familiar en este período');
+    // Las metas no dependen del mes.
+    expect(texto()).toContain('1 de 3 (33 %)');
+  });
+
   it('el color de cada sede no cambia al filtrar', async () => {
     const color = () => raiz().querySelector<HTMLElement>('.fila .parte')!.style.background;
     await abrir();
