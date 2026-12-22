@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
-  <h1 class="mb-0">Pacientes</h1>
-  <a class="btn btn-primary" routerLink="/pacientes/nuevo">Nuevo paciente</a>
+  <h1 class="mb-0">Pacientes de {{ nombrePrograma() }}</h1>
+  <a class="btn btn-primary" routerLink="nuevo">Nuevo paciente</a>
 </div>
 
 <form role="search" class="mb-4" (submit)="buscar($event, texto.value)">
@@ -14,7 +14,7 @@
       maxlength="120"
       autocomplete="off"
       aria-describedby="texto-ayuda"
-      [value]="textoInicial"
+      [value]="textoInicial()"
     />
     <button type="submit" class="btn btn-outline-primary">Buscar</button>
   </div>
@@ -34,7 +34,9 @@
     @if (lista.length === 0) {
       <p class="text-muted">
         {{
-          variasSedes ? 'No se encontraron pacientes.' : 'No se encontraron pacientes en tu sede.'
+          variasSedes
+            ? 'No se encontraron pacientes en ' + nombrePrograma() + '.'
+            : 'No se encontraron pacientes de ' + nombrePrograma() + ' en tu sede.'
         }}
       </p>
     } @else {
@@ -55,14 +57,14 @@
             <tr>
               <th scope="col">Paciente</th>
               <th scope="col">DNI</th>
-              <th scope="col">Programas</th>
+              <th scope="col">{{ variasSedes ? 'Sede' : 'Estado' }}</th>
             </tr>
           </thead>
           <tbody>
             @for (p of lista; track p.pacienteId) {
               <tr>
                 <td>
-                  <a [routerLink]="['/pacientes', p.pacienteId]">{{ nombreCompleto(p) }}</a>
+                  <a [routerLink]="[p.pacienteId]">{{ nombreCompleto(p) }}</a>
                 </td>
                 <td>
                   {{ p.dni ?? '—' }}
@@ -74,17 +76,13 @@
                   @for (grupo of porSede(p); track grupo.sede) {
                     <div>
                       @if (variasSedes) {
-                        <span class="small text-muted me-1">{{ nombresSede[grupo.sede] }}</span>
+                        <span class="me-1">{{ nombresSede[grupo.sede] }}</span>
                       }
                       @for (programa of grupo.programas; track programa.codigo) {
                         @if (programa.estado === 'ACTIVO') {
-                          <span class="badge bg-secondary me-1">{{
-                            nombresPrograma[programa.codigo]
-                          }}</span>
+                          <span class="badge bg-secondary me-1">Activo</span>
                         } @else {
-                          <span class="badge bg-light text-dark border me-1"
-                            >{{ nombresPrograma[programa.codigo] }}: de baja</span
-                          >
+                          <span class="badge bg-light text-dark border me-1">De baja</span>
                         }
                       }
                     </div>

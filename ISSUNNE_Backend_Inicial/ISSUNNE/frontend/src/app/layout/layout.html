@@ -27,15 +27,47 @@
       <div class="sb-sidenav-menu">
         <div class="nav pt-3">
           @for (opcion of menu(); track opcion.ruta) {
-            <a
-              class="nav-link"
-              [routerLink]="opcion.ruta"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: opcion.ruta === '/' }"
-              ariaCurrentWhenActive="page"
-              (click)="alElegirOpcion()"
-              >{{ opcion.texto }}</a
-            >
+            @if (opcion.hijos; as hijos) {
+              @let abierto = abiertos().has(opcion.ruta);
+              <button
+                type="button"
+                class="nav-link desplegable"
+                [class.collapsed]="!abierto"
+                [attr.aria-expanded]="abierto"
+                [attr.aria-controls]="'submenu-' + $index"
+                (click)="desplegar(opcion.ruta)"
+              >
+                {{ opcion.texto }}
+              </button>
+              @if (abierto) {
+                <nav
+                  class="nav submenu"
+                  [id]="'submenu-' + $index"
+                  [attr.aria-label]="opcion.texto"
+                >
+                  @for (hijo of hijos; track hijo.ruta) {
+                    <a
+                      class="nav-link"
+                      [routerLink]="hijo.ruta"
+                      routerLinkActive="active"
+                      ariaCurrentWhenActive="page"
+                      (click)="alElegirOpcion()"
+                      >{{ hijo.texto }}</a
+                    >
+                  }
+                </nav>
+              }
+            } @else {
+              <a
+                class="nav-link"
+                [routerLink]="opcion.ruta"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: opcion.ruta === '/' }"
+                ariaCurrentWhenActive="page"
+                (click)="alElegirOpcion()"
+                >{{ opcion.texto }}</a
+              >
+            }
           }
         </div>
       </div>

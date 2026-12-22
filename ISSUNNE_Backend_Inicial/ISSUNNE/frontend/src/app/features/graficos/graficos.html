@@ -1,4 +1,4 @@
-<h1 class="mt-4 mb-3">Gráficos</h1>
+<h1 class="mt-4 mb-3">Gráficos de {{ nombrePrograma() }}</h1>
 
 @if (error(); as mensaje) {
   <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
@@ -40,160 +40,164 @@
     }
   </div>
 
-  <section aria-labelledby="titulo-gastos">
-    <h2 id="titulo-gastos" class="h4 border-bottom pb-2 mb-3">Gastos en estudios</h2>
-    @if (g.cantidad === 0) {
-      <p class="text-muted mb-5">
-        No hay gastos de Salud Familiar en este período. Se pueden cargar en la ficha de cada
-        paciente o <a routerLink="/planillas">importar desde una planilla</a>.
-      </p>
-    } @else {
-      <p class="mb-3">
-        <span class="fs-2 fw-semibold">{{ mostrarPesos(g.total) }}</span>
-        <span class="text-muted">
-          en {{ mostrarNumero(g.cantidad) }} {{ g.cantidad === 1 ? 'estudio' : 'estudios' }}</span
-        >
-      </p>
-      <div class="row">
-        <div class="col-xl-6">
-          <div class="card mb-4">
-            <h3 class="card-header h6 mb-0">Por mes</h3>
-            <div class="card-body">
-              @if (g.porMes.length > 0) {
-                <app-grafico
-                  tipo="columnas"
-                  titulo="Gastos en estudios por mes"
-                  categoria="Mes"
-                  [series]="seriesDeSede()"
-                  [datos]="g.porMes"
-                  [pesos]="true"
-                />
-              } @else {
-                <p class="text-muted mb-0">No hay importes con fecha en este período.</p>
-              }
-              @if (g.delRegistro > 0) {
-                <p class="small text-muted mt-3 mb-0">
-                  {{ mostrarPesos(g.delRegistro) }} corresponden a gastos sin fecha: están en el mes
-                  en que se registró el paciente.
-                </p>
-              }
-              @if (g.sinMes > 0) {
-                <p class="small text-muted mt-3 mb-0">
-                  {{ mostrarPesos(g.sinMes) }} no tienen fecha y no están en este gráfico.
-                </p>
-              }
-            </div>
-          </div>
-        </div>
-        <div class="col-xl-6">
-          <div class="card mb-4">
-            <h3 class="card-header h6 mb-0">Por estudio</h3>
-            <div class="card-body">
-              @if (g.porEstudio.length > 0) {
-                <app-grafico
-                  tipo="barras"
-                  titulo="Gastos por tipo de estudio"
-                  categoria="Estudio"
-                  [series]="seriesDeSede()"
-                  [datos]="g.porEstudio"
-                  [pesos]="true"
-                />
-              } @else {
-                <p class="text-muted mb-0">Todavía no hay importes cargados.</p>
-              }
-              @if (g.sinImporte > 0) {
-                <p class="small text-muted mt-3 mb-0">
-                  {{
-                    g.sinImporte === 1
-                      ? 'Hay 1 estudio sin importe, que no suma en el total.'
-                      : 'Hay ' + g.sinImporte + ' estudios sin importe, que no suman en el total.'
-                  }}
-                </p>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-  </section>
-
-  <section aria-labelledby="titulo-turnos">
-    <h2 id="titulo-turnos" class="h4 border-bottom pb-2 mb-3">Atenciones y turnos cancelados</h2>
-    @if (t.atendidas + t.canceladas === 0) {
-      <p class="text-muted mb-5">No hay atenciones de UPCM en este período.</p>
-    } @else {
-      <div class="d-flex flex-wrap mb-3">
-        <p class="me-5 mb-0">
-          <span class="fs-2 fw-semibold">{{ mostrarNumero(t.atendidas) }}</span>
-          <span class="text-muted"> {{ t.atendidas === 1 ? 'atención' : 'atenciones' }}</span>
+  @if (programa() === 'SALUD_FAMILIAR') {
+    <section aria-labelledby="titulo-gastos">
+      <h2 id="titulo-gastos" class="h4 border-bottom pb-2 mb-3">Gastos en estudios</h2>
+      @if (g.cantidad === 0) {
+        <p class="text-muted mb-5">
+          No hay gastos de Salud Familiar en este período. Se pueden cargar en la ficha de cada
+          paciente o <a routerLink="/planillas">importar desde una planilla</a>.
         </p>
-        <p class="mb-0">
-          <span class="fs-2 fw-semibold">{{ mostrarNumero(t.canceladas) }}</span>
+      } @else {
+        <p class="mb-3">
+          <span class="fs-2 fw-semibold">{{ mostrarPesos(g.total) }}</span>
           <span class="text-muted">
-            {{ t.canceladas === 1 ? 'turno cancelado' : 'turnos cancelados' }} ({{ t.porcentaje }} %
-            del total)</span
+            en {{ mostrarNumero(g.cantidad) }} {{ g.cantidad === 1 ? 'estudio' : 'estudios' }}</span
           >
         </p>
-      </div>
-      <div class="row">
-        <div class="col-xl-6">
-          <div class="card mb-4">
-            <h3 class="card-header h6 mb-0">Por mes</h3>
-            <div class="card-body">
-              @if (t.porMes.length > 0) {
-                <app-grafico
-                  tipo="columnas"
-                  titulo="Atenciones y turnos cancelados por mes"
-                  categoria="Mes"
-                  [series]="seriesDeTurnos"
-                  [datos]="t.porMes"
-                />
-              }
-              @if (t.sinMes > 0) {
-                <p class="small text-muted mt-3 mb-0">
-                  Las que no tienen fecha ({{ t.sinMes }}) no están en este gráfico.
-                </p>
-              }
-            </div>
-          </div>
-        </div>
-        <div class="col-xl-6">
-          <div class="card mb-4">
-            <h3 class="card-header h6 mb-0">Motivos de cancelación</h3>
-            <div class="card-body">
-              @if (t.motivos.length > 0) {
-                <app-grafico
-                  tipo="barras"
-                  titulo="Turnos cancelados por motivo"
-                  categoria="Motivo"
-                  [series]="seriesDeMotivos"
-                  [datos]="t.motivos"
-                />
-                <details class="small mt-2">
-                  <summary>Ver los motivos como se cargaron</summary>
-                  <p class="text-muted mt-2 mb-2">
-                    El sistema los agrupa según las palabras que encuentra.
+        <div class="row">
+          <div class="col-xl-6">
+            <div class="card mb-4">
+              <h3 class="card-header h6 mb-0">Por mes</h3>
+              <div class="card-body">
+                @if (g.porMes.length > 0) {
+                  <app-grafico
+                    tipo="columnas"
+                    titulo="Gastos en estudios por mes"
+                    categoria="Mes"
+                    [series]="seriesDeSede()"
+                    [datos]="g.porMes"
+                    [pesos]="true"
+                  />
+                } @else {
+                  <p class="text-muted mb-0">No hay importes con fecha en este período.</p>
+                }
+                @if (g.delRegistro > 0) {
+                  <p class="small text-muted mt-3 mb-0">
+                    {{ mostrarPesos(g.delRegistro) }} corresponden a gastos sin fecha: están en el
+                    mes en que se registró el paciente.
                   </p>
-                  <dl class="mb-0">
-                    @for (m of t.motivos; track m.etiqueta) {
-                      <dt>{{ m.etiqueta }}</dt>
-                      @for (texto of m.textos; track texto) {
-                        <dd class="mb-1 text-break">{{ texto }}</dd>
-                      } @empty {
-                        <dd class="text-muted mb-1">—</dd>
-                      }
-                    }
-                  </dl>
-                </details>
-              } @else {
-                <p class="text-muted mb-0">No hay turnos cancelados en este período.</p>
-              }
+                }
+                @if (g.sinMes > 0) {
+                  <p class="small text-muted mt-3 mb-0">
+                    {{ mostrarPesos(g.sinMes) }} no tienen fecha y no están en este gráfico.
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-6">
+            <div class="card mb-4">
+              <h3 class="card-header h6 mb-0">Por estudio</h3>
+              <div class="card-body">
+                @if (g.porEstudio.length > 0) {
+                  <app-grafico
+                    tipo="barras"
+                    titulo="Gastos por tipo de estudio"
+                    categoria="Estudio"
+                    [series]="seriesDeSede()"
+                    [datos]="g.porEstudio"
+                    [pesos]="true"
+                  />
+                } @else {
+                  <p class="text-muted mb-0">Todavía no hay importes cargados.</p>
+                }
+                @if (g.sinImporte > 0) {
+                  <p class="small text-muted mt-3 mb-0">
+                    {{
+                      g.sinImporte === 1
+                        ? 'Hay 1 estudio sin importe, que no suma en el total.'
+                        : 'Hay ' + g.sinImporte + ' estudios sin importe, que no suman en el total.'
+                    }}
+                  </p>
+                }
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    }
-  </section>
+      }
+    </section>
+  } @else {
+    <section aria-labelledby="titulo-turnos">
+      <h2 id="titulo-turnos" class="h4 border-bottom pb-2 mb-3">Atenciones y turnos cancelados</h2>
+      @if (t.atendidas + t.canceladas === 0) {
+        <p class="text-muted mb-5">No hay atenciones de UPCM en este período.</p>
+      } @else {
+        <div class="d-flex flex-wrap mb-3">
+          <p class="me-5 mb-0">
+            <span class="fs-2 fw-semibold">{{ mostrarNumero(t.atendidas) }}</span>
+            <span class="text-muted"> {{ t.atendidas === 1 ? 'atención' : 'atenciones' }}</span>
+          </p>
+          <p class="mb-0">
+            <span class="fs-2 fw-semibold">{{ mostrarNumero(t.canceladas) }}</span>
+            <span class="text-muted">
+              {{ t.canceladas === 1 ? 'turno cancelado' : 'turnos cancelados' }} ({{
+                t.porcentaje
+              }}
+              % del total)</span
+            >
+          </p>
+        </div>
+        <div class="row">
+          <div class="col-xl-6">
+            <div class="card mb-4">
+              <h3 class="card-header h6 mb-0">Por mes</h3>
+              <div class="card-body">
+                @if (t.porMes.length > 0) {
+                  <app-grafico
+                    tipo="columnas"
+                    titulo="Atenciones y turnos cancelados por mes"
+                    categoria="Mes"
+                    [series]="seriesDeTurnos"
+                    [datos]="t.porMes"
+                  />
+                }
+                @if (t.sinMes > 0) {
+                  <p class="small text-muted mt-3 mb-0">
+                    Las que no tienen fecha ({{ t.sinMes }}) no están en este gráfico.
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-6">
+            <div class="card mb-4">
+              <h3 class="card-header h6 mb-0">Motivos de cancelación</h3>
+              <div class="card-body">
+                @if (t.motivos.length > 0) {
+                  <app-grafico
+                    tipo="barras"
+                    titulo="Turnos cancelados por motivo"
+                    categoria="Motivo"
+                    [series]="seriesDeMotivos"
+                    [datos]="t.motivos"
+                  />
+                  <details class="small mt-2">
+                    <summary>Ver los motivos como se cargaron</summary>
+                    <p class="text-muted mt-2 mb-2">
+                      El sistema los agrupa según las palabras que encuentra.
+                    </p>
+                    <dl class="mb-0">
+                      @for (m of t.motivos; track m.etiqueta) {
+                        <dt>{{ m.etiqueta }}</dt>
+                        @for (texto of m.textos; track texto) {
+                          <dd class="mb-1 text-break">{{ texto }}</dd>
+                        } @empty {
+                          <dd class="text-muted mb-1">—</dd>
+                        }
+                      }
+                    </dl>
+                  </details>
+                } @else {
+                  <p class="text-muted mb-0">No hay turnos cancelados en este período.</p>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+  }
 
   <section aria-labelledby="titulo-movimientos">
     <h2 id="titulo-movimientos" class="h4 border-bottom pb-2 mb-3">Ingresos y bajas</h2>
@@ -210,14 +214,7 @@
           <span class="text-muted"> {{ mv.bajas === 1 ? 'baja' : 'bajas' }}</span>
         </p>
       </div>
-      <p class="text-muted mb-3">
-        @for (p of mv.porPrograma; track p.nombre; let ultimo = $last) {
-          {{ p.nombre }}: {{ p.ingresos }} {{ p.ingresos === 1 ? 'ingreso' : 'ingresos' }} y
-          {{ p.bajas }} {{ p.bajas === 1 ? 'baja' : 'bajas' }}{{ ultimo ? '.' : ' · ' }}
-        }
-        Un paciente que está en los dos programas cuenta en cada uno. Si alguien fue reactivado, su
-        baja no cuenta.
-      </p>
+      <p class="text-muted mb-3">Si alguien fue reactivado, su baja no cuenta.</p>
       <div class="row">
         <div class="col-xl-6">
           <div class="card mb-4">
@@ -336,36 +333,38 @@
     }
   </section>
 
-  <section aria-labelledby="titulo-metas">
-    <h2 id="titulo-metas" class="h4 border-bottom pb-2 mb-3">Metas de UPCM</h2>
-    <p class="text-muted">
-      Cuántos pacientes activos cumplen cada meta, entre los que tienen esa medición. Se usa la
-      última de cada uno, así que no cambia con el período.
-      <a routerLink="/metas">Ver o cambiar las metas</a>
-    </p>
-    <div class="row">
-      @for (m of metas(); track m.sede) {
-        <div class="col-xl-6">
-          <div class="card mb-4">
-            <h3 class="card-header h6 mb-0">{{ nombresSede[m.sede] }}</h3>
-            <div class="card-body">
-              @if (m.datos.length > 0) {
-                <app-grafico
-                  tipo="barras"
-                  [titulo]="'Pacientes que cumplen cada meta en ' + nombresSede[m.sede]"
-                  categoria="Meta"
-                  [series]="seriesDeMetas"
-                  [datos]="m.datos"
-                />
-              } @else {
-                <p class="text-muted mb-0">Todavía no hay pacientes de UPCM.</p>
-              }
+  @if (programa() === 'UPCM') {
+    <section aria-labelledby="titulo-metas">
+      <h2 id="titulo-metas" class="h4 border-bottom pb-2 mb-3">Metas de UPCM</h2>
+      <p class="text-muted">
+        Cuántos pacientes activos cumplen cada meta, entre los que tienen esa medición. Se usa la
+        última de cada uno, así que no cambia con el período.
+        <a routerLink="/metas">Ver o cambiar las metas</a>
+      </p>
+      <div class="row">
+        @for (m of metas(); track m.sede) {
+          <div class="col-xl-6">
+            <div class="card mb-4">
+              <h3 class="card-header h6 mb-0">{{ nombresSede[m.sede] }}</h3>
+              <div class="card-body">
+                @if (m.datos.length > 0) {
+                  <app-grafico
+                    tipo="barras"
+                    [titulo]="'Pacientes que cumplen cada meta en ' + nombresSede[m.sede]"
+                    categoria="Meta"
+                    [series]="seriesDeMetas"
+                    [datos]="m.datos"
+                  />
+                } @else {
+                  <p class="text-muted mb-0">Todavía no hay pacientes de UPCM.</p>
+                }
+              </div>
             </div>
           </div>
-        </div>
-      }
-    </div>
-  </section>
+        }
+      </div>
+    </section>
+  }
 } @else {
   <p class="text-muted" role="status">Cargando…</p>
 }

@@ -97,29 +97,36 @@ describe('Pacientes', () => {
     [' Prueba ', 'nombre', 'Prueba'],
   ])('busca "%s" por %s', async (texto, campo, valor) => {
     await abrir('/pacientes');
-    http.expectOne('/api/pacientes').flush([]);
+    expect(url()).toBe('/pacientes/upcm');
+    http.expectOne('/api/pacientes?programa=UPCM').flush([]);
     escribir('texto', texto);
     await enviar();
     const pedido = http.expectOne((r) => r.url === '/api/pacientes');
-    expect(pedido.request.params.keys()).toEqual([campo]);
+    expect(pedido.request.params.keys()).toEqual([campo, 'programa']);
     expect(pedido.request.params.get(campo)).toBe(valor);
-    expect(url()).toBe('/pacientes');
+    expect(url()).toBe('/pacientes/upcm');
     pedido.flush([PACIENTE]);
     await harness.fixture.whenStable();
     expect(raiz().querySelector('tbody')!.textContent).toContain('Prueba, Ana');
     expect(raiz().querySelector('tbody')!.textContent).toContain('Sin validar');
   });
 
-  it('conserva la búsqueda al volver del detalle', async () => {
-    await abrir('/pacientes');
-    http.expectOne('/api/pacientes').flush([]);
+  it('conserva la búsqueda de cada programa al volver del detalle', async () => {
+    await abrir('/pacientes/upcm');
+    http.expectOne('/api/pacientes?programa=UPCM').flush([]);
     escribir('texto', 'Prueba');
     await enviar();
-    http.expectOne('/api/pacientes?nombre=Prueba').flush([PACIENTE]);
-    await harness.navigateByUrl('/pacientes/7');
+    http.expectOne('/api/pacientes?nombre=Prueba&programa=UPCM').flush([PACIENTE]);
+    await harness.fixture.whenStable();
+    raiz().querySelector<HTMLAnchorElement>('tbody a')!.click();
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
     abrirFicha();
-    await harness.navigateByUrl('/pacientes');
-    http.expectOne('/api/pacientes?nombre=Prueba');
+    await harness.navigateByUrl('/pacientes/salud-familiar');
+    http.expectOne('/api/pacientes?programa=SALUD_FAMILIAR');
+    expect(raiz().querySelector('h1')!.textContent).toBe('Pacientes de Salud Familiar');
+    expect(raiz().querySelector<HTMLInputElement>('#texto')!.value).toBe('');
+    await harness.navigateByUrl('/pacientes/upcm');
+    http.expectOne('/api/pacientes?nombre=Prueba&programa=UPCM');
     expect(raiz().querySelector<HTMLInputElement>('#texto')!.value).toBe('Prueba');
   });
 
@@ -132,10 +139,10 @@ describe('Pacientes', () => {
   });
 
   it('el alta envía los datos y muestra el paciente', async () => {
-    await abrir('/pacientes/nuevo');
+    await abrir('/pacientes/upcm/nuevo');
+    expect(raiz().querySelector('h1')!.textContent).toBe('Nuevo paciente de UPCM');
     escribir('nombre', ' Ana ');
     escribir('dni', '30.111.222');
-    marcar('programa-UPCM');
     await enviar();
     const pedido = http.expectOne('/api/pacientes');
     expect(pedido.request.body).toEqual({
@@ -154,7 +161,7 @@ describe('Pacientes', () => {
       fechaIngreso: hoy(),
     });
     pedido.flush(PACIENTE);
-    await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
     abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().textContent).toContain('se registró correctamente');
@@ -162,25 +169,18 @@ describe('Pacientes', () => {
   });
 
   it('no envía un alta incompleta', async () => {
-    await abrir('/pacientes/nuevo', ['CORRIENTES', 'CHACO']);
+    await abrir('/pacientes/salud-familiar/nuevo', ['CORRIENTES', 'CHACO']);
     escribir('dni', '12345');
     raiz().querySelector<HTMLInputElement>('#dniValidado')!.click();
     await enviar();
     http.expectNone('/api/pacientes');
     const invalidos = [...raiz().querySelectorAll('.is-invalid')].map((e) => e.id);
-    expect(invalidos).toEqual([
-      'nombre',
-      'dni',
-      'sede',
-      'programa-SALUD_FAMILIAR',
-      'programa-UPCM',
-    ]);
+    expect(invalidos).toEqual(['nombre', 'dni', 'sede']);
   });
 
   it('un DNI repetido muestra el aviso y conserva lo cargado', async () => {
-    await abrir('/pacientes/nuevo');
+    await abrir('/pacientes/upcm/nuevo');
     escribir('nombre', 'Ana');
-    marcar('programa-UPCM');
     await enviar();
     http
       .expectOne('/api/pacientes')
@@ -191,11 +191,10 @@ describe('Pacientes', () => {
   });
 
   it('si el DNI ya está en otra sede, pregunta antes de agregarlo', async () => {
-    await abrir('/pacientes/nuevo', ['CHACO']);
+    await abrir('/pacientes/upcm/nuevo', ['CHACO']);
     escribir('nombre', 'Ana');
     escribir('dni', '30111222');
     marcar('dniValidado');
-    marcar('programa-UPCM');
     const responder = async () => {
       const pedido = http.expectOne('/api/pacientes');
       pedido.flush(
@@ -226,7 +225,7 @@ describe('Pacientes', () => {
       vincularExistente: true,
     });
     pedido.flush(PACIENTE);
-    await vi.waitFor(() => expect(url()).toBe('/pacientes/7'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
     abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().querySelector('[role=status]')!.textContent).toContain('Se agregó al paciente');
@@ -237,12 +236,58 @@ describe('Pacientes', () => {
     [['CORRIENTES', 'CHACO'], true],
     [['ADMINISTRADOR'], true],
   ])('con los roles %s, elige y ve la sede: %s', async (roles, ve) => {
-    await abrir('/pacientes/nuevo', roles);
+    await abrir('/pacientes/upcm/nuevo', roles);
     expect(raiz().querySelector('#sede') !== null).toBe(ve);
-    await harness.navigateByUrl('/pacientes');
-    http.expectOne('/api/pacientes').flush([PACIENTE]);
+    await harness.navigateByUrl('/pacientes/upcm');
+    http.expectOne('/api/pacientes?programa=UPCM').flush([PACIENTE]);
     await harness.fixture.whenStable();
     expect(raiz().querySelector('tbody')!.textContent!.includes('Corrientes')).toBe(ve);
+  });
+
+  it('la ficha muestra solo el programa del submódulo, con un enlace al otro', async () => {
+    const programa = (codigo: 'UPCM' | 'SALUD_FAMILIAR') => ({
+      vinculoId: codigo === 'UPCM' ? 3 : 4,
+      codigo,
+      nombre: codigo,
+      sede: 'CORRIENTES',
+      estado: 'ACTIVO',
+      fechaIngreso: null,
+      valores: {},
+      imc: null,
+      vecesAtendido: 0,
+      atencionesCargadas: 0,
+      turnosCancelados: 0,
+      atenciones: [],
+      gastos: [],
+      totalGastos: 0,
+      derivaciones: [],
+      metas: [],
+      baja: null,
+    });
+    const responder = () => {
+      http
+        .expectOne('/api/pacientes/7/ficha')
+        .flush({ ...PACIENTE, programas: [programa('UPCM'), programa('SALUD_FAMILIAR')] });
+      http
+        .expectOne('/api/planillas/columnas')
+        .flush({ registroUpcm: [], atencionUpcm: [], saludFamiliar: [], gastos: [] });
+    };
+    // Desde la auditoría no se sabe el programa: se pregunta cuál ver.
+    await abrir('/pacientes/7');
+    responder();
+    await harness.fixture.whenStable();
+    expect(raiz().querySelectorAll('app-ficha-programa')).toHaveLength(0);
+    expect(raiz().textContent).toContain('Está en los dos programas');
+
+    await harness.navigateByUrl('/pacientes/salud-familiar/7');
+    responder();
+    await harness.fixture.whenStable();
+    expect(raiz().querySelectorAll('app-ficha-programa')).toHaveLength(1);
+    expect(raiz().querySelector('app-ficha-programa')!.textContent).toContain('Gastos');
+    const enlace = [...raiz().querySelectorAll('a')].find((a) =>
+      a.textContent!.includes('ver su ficha de UPCM'),
+    )!;
+    expect(enlace.getAttribute('href')).toBe('/pacientes/upcm/7');
   });
 
   it('muestra las fechas sin correrlas por la zona horaria', () => {

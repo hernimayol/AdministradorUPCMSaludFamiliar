@@ -15,8 +15,11 @@ import { AuthService } from '../../core/auth/auth.service';
           <div class="card mb-4">
             <div class="card-body">
               <h2 class="h5">Pacientes</h2>
-              <p>Buscar y registrar pacientes de Salud Familiar y UPCM.</p>
-              <a class="btn btn-primary" routerLink="/pacientes">Ir a pacientes</a>
+              <p>Buscar y registrar pacientes. Cada programa por separado.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" routerLink="/pacientes/upcm">UPCM</a>
+                <a class="btn btn-primary" routerLink="/pacientes/salud-familiar">Salud Familiar</a>
+              </div>
             </div>
           </div>
         </div>
@@ -24,8 +27,14 @@ import { AuthService } from '../../core/auth/auth.service';
           <div class="card mb-4">
             <div class="card-body">
               <h2 class="h5">Gráficos</h2>
-              <p>Ver los gastos, las atenciones, los turnos cancelados y las metas.</p>
-              <a class="btn btn-primary" routerLink="/graficos">Ir a gráficos</a>
+              <p>
+                UPCM: atenciones, turnos cancelados y metas. Salud Familiar: gastos. En los dos,
+                ingresos, bajas y derivaciones.
+              </p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" routerLink="/graficos/upcm">UPCM</a>
+                <a class="btn btn-primary" routerLink="/graficos/salud-familiar">Salud Familiar</a>
+              </div>
             </div>
           </div>
         </div>

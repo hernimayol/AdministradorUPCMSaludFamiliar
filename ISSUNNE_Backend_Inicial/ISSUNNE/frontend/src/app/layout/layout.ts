@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 
 import { NOMBRES_ROL, Rol } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
@@ -10,12 +11,29 @@ interface OpcionMenu {
   ruta: string;
   /** Sin roles: visible para cualquier usuario. */
   roles?: Rol[];
+  /** Submódulos: la opción se despliega en lugar de abrir una pantalla. */
+  hijos?: { texto: string; ruta: string }[];
 }
+
+const POR_PROGRAMA = (ruta: string) => [
+  { texto: 'UPCM', ruta: `${ruta}/upcm` },
+  { texto: 'Salud Familiar', ruta: `${ruta}/salud-familiar` },
+];
 
 const MENU: OpcionMenu[] = [
   { texto: 'Inicio', ruta: '/' },
-  { texto: 'Pacientes', ruta: '/pacientes', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
-  { texto: 'Gráficos', ruta: '/graficos', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
+  {
+    texto: 'Pacientes',
+    ruta: '/pacientes',
+    roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
+    hijos: POR_PROGRAMA('/pacientes'),
+  },
+  {
+    texto: 'Gráficos',
+    ruta: '/graficos',
+    roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
+    hijos: POR_PROGRAMA('/graficos'),
+  },
   { texto: 'Metas', ruta: '/metas', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   {
     texto: 'Importar y exportar',
@@ -38,6 +56,8 @@ export class Layout {
   protected readonly auth = inject(AuthService);
   /** En escritorio oculta el menú; en el celular lo muestra (así funciona SB Admin). */
   protected readonly menuAlternado = signal(false);
+  /** Opciones con submódulos que están desplegadas. */
+  protected readonly abiertos = signal<ReadonlySet<string>>(new Set());
 
   protected readonly menu = computed(() =>
     MENU.filter((opcion) =>
@@ -52,12 +72,33 @@ export class Layout {
   );
 
   constructor() {
+    // La opción de la pantalla actual se despliega sola.
+    const router = inject(Router);
+    const desplegarActual = (url: string) => {
+      const actual = MENU.find((o) => o.hijos && url.startsWith(o.ruta));
+      if (actual) this.abiertos.update((a) => new Set([...a, actual.ruta]));
+    };
+    desplegarActual(router.url);
+    router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => desplegarActual(e.urlAfterRedirects));
     // Si un administrador revocó la sesión, la API responde 401 y el interceptor lleva al login.
     // Otros errores (por ejemplo, sin conexión) no impiden seguir con los datos guardados.
     this.auth
       .actualizarUsuario()
       .pipe(takeUntilDestroyed())
       .subscribe({ error: () => undefined });
+  }
+
+  protected desplegar(ruta: string): void {
+    this.abiertos.update((a) => {
+      const nuevos = new Set(a);
+      if (!nuevos.delete(ruta)) nuevos.add(ruta);
+      return nuevos;
+    });
   }
 
   protected alternarMenu(): void {
