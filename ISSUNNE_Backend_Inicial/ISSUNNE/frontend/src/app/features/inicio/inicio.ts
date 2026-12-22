@@ -28,8 +28,8 @@ import { AuthService } from '../../core/auth/auth.service';
             <div class="card-body">
               <h2 class="h5">Gráficos</h2>
               <p>
-                UPCM: atenciones, turnos cancelados y metas. Salud Familiar: gastos. En los dos,
-                ingresos, bajas y derivaciones.
+                UPCM: atenciones, turnos cancelados y metas. En los dos: gastos, ingresos, bajas y
+                derivaciones.
               </p>
               <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-primary" routerLink="/graficos/upcm">UPCM</a>
@@ -44,6 +44,17 @@ import { AuthService } from '../../core/auth/auth.service';
               <h2 class="h5">Metas</h2>
               <p>Ver y cambiar las metas de presión, LDL y las demás mediciones de UPCM.</p>
               <a class="btn btn-primary" routerLink="/metas">Ir a metas</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <div class="card mb-4">
+            <div class="card-body">
+              <h2 class="h5">Estudios y atenciones</h2>
+              <p>
+                Agregar o cambiar los estudios y las atenciones que se eligen al cargar un gasto.
+              </p>
+              <a class="btn btn-primary" routerLink="/tipos-gasto">Ir a la lista</a>
             </div>
           </div>
         </div>

@@ -31,8 +31,7 @@ const DERIVACIONES: Serie[] = [
 ];
 
 /**
- * Los gráficos de un programa: UPCM (turnos y metas) o Salud Familiar (gastos), y en los dos, ingresos,
- * bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
+ * Los gráficos de un programa: en UPCM, turnos y metas; en los dos, gastos, ingresos, bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
 @Component({
   selector: 'app-graficos',
   imports: [Grafico, RouterLink],
@@ -86,14 +85,14 @@ export class Graficos implements OnInit {
       .map((valor) => ({ valor, texto: `${nombreDeMes(valor, 'long')} de ${valor.slice(0, 4)}` }));
   });
 
-  /** Lo de este programa. Los gastos son de Salud Familiar, y los turnos y las metas, de UPCM. */
+  /** Lo de este programa. Los turnos y las metas son de UPCM. */
   private readonly propios = computed(() => {
     const i = this.indicadores();
     if (!i) return null;
     const programa = this.programa();
     const esUpcm = programa === 'UPCM';
     return {
-      gastos: esUpcm ? [] : i.gastos,
+      gastos: i.gastos.filter((g) => g.programa === programa),
       atenciones: esUpcm ? i.atenciones : [],
       cancelaciones: esUpcm ? i.cancelaciones : [],
       metas: esUpcm ? i.metas : [],
@@ -133,24 +132,42 @@ export class Graficos implements OnInit {
     const gastos = this.datos()?.gastos ?? [];
     const importePorSede = (filas: typeof gastos) =>
       this.sedesVisibles().map((s) => sumar(filas, (g) => (g.sede === s ? g.importe : 0)));
-    const estudios = [...new Set(gastos.map((g) => g.estudio))]
-      .map((estudio) => ({
-        etiqueta: estudio,
-        valores: importePorSede(gastos.filter((g) => g.estudio === estudio)),
-      }))
-      .filter((d) => sumar(d.valores, (v) => v) > 0)
-      .sort((a, b) => sumar(b.valores, (v) => v) - sumar(a.valores, (v) => v));
+    const porNombre = (filas: typeof gastos) =>
+      [...new Set(filas.map((g) => g.estudio))]
+        .map((estudio) => ({
+          etiqueta: estudio,
+          valores: importePorSede(filas.filter((g) => g.estudio === estudio)),
+        }))
+        .filter((d) => sumar(d.valores, (v) => v) > 0)
+        .sort((a, b) => sumar(b.valores, (v) => v) - sumar(a.valores, (v) => v));
+    const estudios = gastos.filter((g) => g.clase === 'ESTUDIO');
+    const atenciones = gastos.filter((g) => g.clase === 'ATENCION');
+    const cantidadEstudios = sumar(estudios, (g) => g.cantidad);
+    const cantidadAtenciones = sumar(atenciones, (g) => g.cantidad);
     return {
       total: sumar(gastos, (g) => g.importe),
-      cantidad: sumar(gastos, (g) => g.cantidad),
-      sinImporte: sumar(gastos, (g) => g.sinImporte),
+      cantidad: cantidadEstudios + cantidadAtenciones,
+      /** "7 estudios y 2 atenciones". */
+      detalle: [
+        cantidadEstudios &&
+          `${mostrarNumero(cantidadEstudios)} ${cantidadEstudios === 1 ? 'estudio' : 'estudios'}`,
+        cantidadAtenciones &&
+          `${mostrarNumero(cantidadAtenciones)} ${cantidadAtenciones === 1 ? 'atención' : 'atenciones'}`,
+      ]
+        .filter(Boolean)
+        .join(' y '),
+      totalEstudios: sumar(estudios, (g) => g.importe),
+      totalAtenciones: sumar(atenciones, (g) => g.importe),
+      estudiosSinImporte: sumar(estudios, (g) => g.sinImporte),
+      atencionesSinImporte: sumar(atenciones, (g) => g.sinImporte),
       delRegistro: sumar(gastos, (g) => (g.mesDelRegistro ? g.importe : 0)),
       sinMes: sumar(gastos, (g) => (g.mes === null ? g.importe : 0)),
       porMes: porMes(
         gastos.filter((g) => g.importe > 0),
         importePorSede,
       ),
-      porEstudio: estudios,
+      porEstudio: porNombre(estudios),
+      porAtencion: porNombre(atenciones),
     };
   });
 

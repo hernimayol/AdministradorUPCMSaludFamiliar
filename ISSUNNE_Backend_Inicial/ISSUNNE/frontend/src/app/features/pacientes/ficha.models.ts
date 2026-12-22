@@ -18,6 +18,8 @@ export interface ColumnaFicha {
   futura: boolean;
   /** En los gastos, la categoría. */
   codigo: string | null;
+  /** Solo en la pantalla: las opciones separadas en grupos, con un título cada uno. */
+  gruposDeOpciones?: { titulo: string; opciones: string[] }[];
 }
 
 export interface ColumnasFicha {
@@ -37,14 +39,29 @@ export interface Atencion {
   imc: number | null;
 }
 
+export type ClaseGasto = 'ESTUDIO' | 'ATENCION';
+
+/** Un estudio o una atención con un profesional, de los que tiene la sede para ese programa. */
+export interface TipoGasto {
+  codigo: string;
+  nombre: string;
+  clase: ClaseGasto;
+  /** False: ya no se elige para gastos nuevos. Figura solo si algún gasto del paciente lo tiene. */
+  activo: boolean;
+}
+
 export interface Gasto {
   gastoId: number;
   /** Los importados no tienen: la planilla no la indica. */
   fecha: string | null;
+  /** El código del estudio o la atención. */
   categoria: string;
   /** En pesos. Null si todavía no se conoce. */
   importe: number | null;
   observaciones: string | null;
+  /** "Laboratorio", "Cardiología"... */
+  nombre: string;
+  clase: ClaseGasto;
 }
 
 /** Un turno con otro profesional o programa. */
@@ -98,6 +115,8 @@ export interface ProgramaFicha {
   derivaciones: Derivacion[];
   /** Null si está activo. */
   baja: BajaPrograma | null;
+  /** Los estudios y las atenciones que se pueden elegir al cargar un gasto. */
+  tiposDeGasto: TipoGasto[];
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {
@@ -106,7 +125,7 @@ export interface Ficha extends Omit<Paciente, 'programas'> {
   programas: ProgramaFicha[];
 }
 
-export type GuardarGasto = Omit<Gasto, 'gastoId'>;
+export type GuardarGasto = Omit<Gasto, 'gastoId' | 'nombre' | 'clase'>;
 export type GuardarDerivacion = Omit<Derivacion, 'derivacionId'>;
 
 const NOMBRES_GRUPO: Partial<Record<ColumnaFicha['grupo'], string>> = {
