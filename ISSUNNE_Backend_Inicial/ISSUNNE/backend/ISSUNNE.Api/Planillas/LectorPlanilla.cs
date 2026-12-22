@@ -53,6 +53,11 @@ public static class LectorPlanilla
 
     private static void LeerHoja(IXLWorksheet hoja, Lectura resultado)
     {
+        if (Exportador.HojasInformativas.Contains(hoja.Name.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            resultado.Ignoradas.Add(new HojaIgnorada(hoja.Name, "Es solo para consultar: las bajas y las derivaciones se cargan desde la ficha."));
+            return;
+        }
         var ultima = hoja.LastRowUsed(XLCellsUsedOptions.Contents)?.RowNumber() ?? 0;
         for (var fila = 1; fila <= Math.Min(ultima, FilasConEncabezado); fila++)
         {

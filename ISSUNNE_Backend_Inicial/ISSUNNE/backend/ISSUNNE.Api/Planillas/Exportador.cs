@@ -8,6 +8,9 @@ public static class Exportador
 {
     private const int FilasPreparadas = 2000;
 
+    /// <summary>Solo salen en la exportación, para consultar. Al importar se saltean: esos datos se cargan desde la ficha.</summary>
+    public static readonly string[] HojasInformativas = ["Bajas", "Derivaciones"];
+
     private static readonly string[] Instrucciones =
     [
         "Cada hoja corresponde a un registro: UPCM usa Registro y Seguimiento, y Salud Familiar usa la suya. Si una no se usa, se deja vacía.",
@@ -44,7 +47,36 @@ public static class Exportador
             (f, c) => Valor(f.Vinculo, f.Vinculo.RegistroUpcm, f.Visita, c));
         Escribir(Catalogo.HojaSaludFamiliar, vinculos.Where(v => v.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa).ToList(),
             (v, c) => Valor(v, v.RegistroSaludFamiliar, null, c));
+
+        Informativa(HojasInformativas[0], ["Fecha de ingreso", "Fecha de la baja", "Motivo"],
+            vinculos.Where(v => v.Estado == PacientePrograma.DeBaja).OrderBy(v => v.FechaEgreso)
+                .Select(v => (v, new object?[] { v.FechaIngreso, v.FechaEgreso, v.Observaciones })));
+        Informativa(HojasInformativas[1], ["Profesión", "Fecha del turno", "Asistió"],
+            vinculos.SelectMany(v => v.Derivaciones, (v, d) => (v, d)).OrderBy(x => x.d.FechaTurno).ThenBy(x => x.d.DerivacionId)
+                .Select(x => (x.v, new object?[] { x.d.Profesion, x.d.FechaTurno, x.d.Asistio })));
         return Guardar(libro);
+
+        void Informativa(string nombre, string[] titulos, IEnumerable<(PacientePrograma Vinculo, object?[] Datos)> filas)
+        {
+            var hoja = libro.AddWorksheet(nombre);
+            string[] encabezados = ["DNI", "Apellido", "Nombre", "Programa", .. titulos];
+            for (var i = 0; i < encabezados.Length; i++)
+            {
+                hoja.Cell(1, i + 1).Value = encabezados[i];
+                hoja.Column(i + 1).Width = 18;
+            }
+            var f = 2;
+            foreach (var (v, datos) in filas)
+            {
+                object?[] valores = [v.Paciente.DNI, v.Paciente.Apellido, v.Paciente.Nombre, v.Programa.Nombre, .. datos];
+                for (var c = 0; c < valores.Length; c++)
+                    hoja.Cell(f, c + 1).Value = Celda(valores[c]);
+                f++;
+            }
+            foreach (var c in Enumerable.Range(1, encabezados.Length).Where(c => encabezados[c - 1].StartsWith("Fecha")))
+                hoja.Column(c).Style.NumberFormat.Format = "dd/mm/yyyy";
+            Encabezado(hoja, encabezados.Length);
+        }
 
         void Escribir<T>(Hoja tipo, List<T> filas, Func<T, Columna, object?> valor)
         {
@@ -124,11 +156,15 @@ public static class Exportador
             // Se puede escribir otra cosa: solo avisa.
             lista.ErrorStyle = XLErrorStyle.Warning;
         }
-        var encabezado = hoja.Range(1, 1, 1, columnas.Count);
-        encabezado.Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#1F4E78"))
+        Encabezado(hoja, columnas.Count);
+        return hoja;
+    }
+
+    private static void Encabezado(IXLWorksheet hoja, int columnas)
+    {
+        hoja.Range(1, 1, 1, columnas).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#1F4E78"))
             .Alignment.SetWrapText().Alignment.SetVertical(XLAlignmentVerticalValues.Center);
         hoja.SheetView.FreezeRows(1);
-        return hoja;
     }
 
     private static byte[] Guardar(XLWorkbook libro)
