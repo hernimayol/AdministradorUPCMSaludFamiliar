@@ -94,7 +94,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/usuarios/{id}/roles` | ADMINISTRADOR | Reemplaza los roles del usuario |
 | `PUT /api/usuarios/{id}/estado` | ADMINISTRADOR | Activa o desactiva un usuario |
 | `PUT /api/usuarios/{id}/password` | ADMINISTRADOR | Restablece la contraseña de otro usuario y desbloquea su cuenta |
-| `GET /api/pacientes?dni=...` / `?nombre=...` | cualquiera | Búsqueda, en las sedes del usuario |
+| `GET /api/pacientes?dni=...` / `?nombre=...` | cualquiera | Búsqueda, en las sedes del usuario. Con `&programa=UPCM` o `SALUD_FAMILIAR`, solo los de ese programa |
 | `GET /api/pacientes/{id}` | cualquiera | Detalle |
 | `POST /api/pacientes` | cualquiera | Alta, solo en las sedes del usuario |
 | `PUT /api/pacientes/{id}` | cualquiera | Corrige los datos personales, en las sedes del usuario |
