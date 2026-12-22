@@ -25,6 +25,18 @@ public class RegistroUpcm
     public ICollection<FactorRiesgoUpcm> Factores { get; set; } = new List<FactorRiesgoUpcm>();
     public ICollection<AtencionUpcm> Atenciones { get; set; } = new List<AtencionUpcm>();
     public ICollection<SeguimientoUpcm> Seguimientos { get; set; } = new List<SeguimientoUpcm>();
+    /// <summary>Solo se cargan desde la ficha: la planilla de UPCM no los tiene.</summary>
+    public ICollection<GastoUpcm> Gastos { get; set; } = new List<GastoUpcm>();
+}
+
+public class GastoUpcm : IGasto
+{
+    public long GastoId { get; set; }
+    public long RegistroUPCMId { get; set; }
+    public DateTime? Fecha { get; set; }
+    public string Categoria { get; set; } = string.Empty;
+    public decimal? Importe { get; set; }
+    public string? Observaciones { get; set; }
 }
 
 public class FactorRiesgoUpcm

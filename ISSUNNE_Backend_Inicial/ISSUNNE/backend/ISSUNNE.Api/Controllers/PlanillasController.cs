@@ -41,11 +41,12 @@ public class PlanillasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Factores)
             .Include(v => v.RegistroUpcm!.Atenciones)
             .Include(v => v.RegistroUpcm!.Seguimientos)
+            .Include(v => v.RegistroUpcm!.Gastos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
             .Include(v => v.Derivaciones)
             .OrderBy(v => v.Paciente.Apellido).ThenBy(v => v.Paciente.Nombre).ThenBy(v => v.PacienteProgramaId)
             .AsSplitQuery().ToListAsync(cancellationToken);
-        var archivo = Exportador.Exportar(vinculos);
+        var archivo = Exportador.Exportar(vinculos, await db.TiposDeGastoAsync([codigo], cancellationToken));
         // Salen del sistema los datos de toda la sede: queda registrado quién los descargó y de qué pacientes.
         await db.RegistrarConsultaAsync("EXPORTACION", "Pacientes", "-",
             new { sede = codigo, pacientes = vinculos.Select(v => v.PacienteId).Distinct() }, cancellationToken, codigo);

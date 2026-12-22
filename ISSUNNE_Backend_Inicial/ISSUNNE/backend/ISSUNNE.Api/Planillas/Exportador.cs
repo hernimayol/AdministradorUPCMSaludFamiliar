@@ -9,7 +9,7 @@ public static class Exportador
     private const int FilasPreparadas = 2000;
 
     /// <summary>Solo salen en la exportación, para consultar. Al importar se saltean: esos datos se cargan desde la ficha.</summary>
-    public static readonly string[] HojasInformativas = ["Bajas", "Derivaciones"];
+    public static readonly string[] HojasInformativas = ["Bajas", "Derivaciones", "Gastos"];
 
     private static readonly string[] Instrucciones =
     [
@@ -37,7 +37,8 @@ public static class Exportador
         return Guardar(libro);
     }
 
-    public static byte[] Exportar(IReadOnlyCollection<PacientePrograma> vinculos)
+    /// <param name="tipos">Los tipos de gasto de la sede, para poner el nombre de cada estudio o atención.</param>
+    public static byte[] Exportar(IReadOnlyCollection<PacientePrograma> vinculos, IReadOnlyCollection<TipoGasto> tipos)
     {
         using var libro = new XLWorkbook();
         var upcm = vinculos.Where(v => v.Programa.Codigo == Catalogo.HojaRegistroUpcm.Programa).ToList();
@@ -54,6 +55,15 @@ public static class Exportador
         Informativa(HojasInformativas[1], ["Profesión", "Fecha del turno", "Asistió"],
             vinculos.SelectMany(v => v.Derivaciones, (v, d) => (v, d)).OrderBy(x => x.d.FechaTurno).ThenBy(x => x.d.DerivacionId)
                 .Select(x => (x.v, new object?[] { x.d.Profesion, x.d.FechaTurno, x.d.Asistio })));
+        var porCodigo = tipos.ToDictionary(t => (t.Programa.Codigo, t.Codigo));
+        Informativa(HojasInformativas[2], ["Fecha", "Tipo", "Estudio o atención", "Importe ($)", "Observaciones"],
+            vinculos.SelectMany(Ficha.GastosDe, (v, g) => (v, g, Tipo: porCodigo.GetValueOrDefault((v.Programa.Codigo, g.Categoria))))
+                .OrderBy(x => x.g.Fecha ?? DateTime.MaxValue).ThenBy(x => x.v.ProgramaId).ThenBy(x => x.g.GastoId)
+                .Select(x => (x.v, new object?[]
+                {
+                    x.g.Fecha, (x.Tipo?.Clase ?? TipoGasto.Estudio) == TipoGasto.Atencion ? "Atención" : "Estudio",
+                    x.Tipo?.Nombre ?? Ficha.NombreDeGasto(x.g.Categoria), x.g.Importe, x.g.Observaciones
+                })));
         return Guardar(libro);
 
         void Informativa(string nombre, string[] titulos, IEnumerable<(PacientePrograma Vinculo, object?[] Datos)> filas)

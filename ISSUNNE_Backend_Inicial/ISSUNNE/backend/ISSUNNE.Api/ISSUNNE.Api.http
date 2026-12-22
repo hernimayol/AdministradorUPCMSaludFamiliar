@@ -186,3 +186,41 @@ Content-Type: application/json
 {
   "valores": { "LDL": 70, "PAS": 130, "PAD": 80 }
 }
+
+### Cargar un gasto (los códigos de "categoria" están en tiposDeGasto de la ficha)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/gastos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fecha": "2026-12-01",
+  "categoria": "CARDIOLOGIA",
+  "importe": 15000,
+  "observaciones": null
+}
+
+### Estudios y atenciones de cada sede y programa
+GET {{ISSUNNE.Api_HostAddress}}/api/tipos-gasto
+Authorization: Bearer {{token}}
+
+### Agregar un estudio o una atención ("clase": ESTUDIO o ATENCION)
+POST {{ISSUNNE.Api_HostAddress}}/api/tipos-gasto
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sede": "CORRIENTES",
+  "programa": "UPCM",
+  "nombre": "Ecocardiograma",
+  "clase": "ESTUDIO"
+}
+
+### Cambiarle el nombre, o dejar de usarlo ("activo": false)
+PUT {{ISSUNNE.Api_HostAddress}}/api/tipos-gasto/CORRIENTES/UPCM/ECOCARDIOGRAMA
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Ecocardiograma",
+  "activo": false
+}
