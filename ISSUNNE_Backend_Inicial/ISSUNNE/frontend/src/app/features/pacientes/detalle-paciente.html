@@ -1,4 +1,4 @@
-<a class="d-inline-block mt-4" routerLink="/pacientes">← Volver a pacientes</a>
+<a class="d-inline-block mt-4" [routerLink]="volver()">← Volver a pacientes</a>
 
 @if (error(); as mensaje) {
   <div class="alert alert-danger mt-3" role="alert">{{ mensaje }}</div>
@@ -13,8 +13,12 @@
     <a routerLink="/auditoria" [queryParams]="{ paciente: p.pacienteId }"
       >Quién vio o modificó esta ficha</a
     >
-    ·
-    <a [routerLink]="['/pacientes', p.pacienteId, 'unir']">Unir con otra ficha repetida</a>
+    @if (elegido(); as e) {
+      ·
+      <a [routerLink]="['/pacientes', rutaPrograma[e], p.pacienteId, 'unir']"
+        >Unir con otra ficha repetida</a
+      >
+    }
   </p>
 
   <div class="row">
@@ -72,15 +76,49 @@
     </section>
   </div>
 
-  @if (columnas(); as c) {
-    @for (programa of p.programas; track programa.vinculoId) {
-      <app-ficha-programa
-        [pacienteId]="p.pacienteId"
-        [programa]="programa"
-        [columnas]="c"
-        (cambio)="actualizar($event)"
-      />
+  @if (elegido(); as e) {
+    @if (visibles().length === 0) {
+      <div class="alert alert-info">
+        No está en {{ nombresPrograma[e] }}{{ otros().length ? '.' : ' en tu sede.' }} Para
+        registrarlo, usá <strong>Nuevo paciente</strong> en Pacientes de
+        {{ nombresPrograma[e] }} con el mismo DNI.
+      </div>
     }
+    @for (o of otros(); track o) {
+      <p>
+        También está en {{ nombresPrograma[o] }}:
+        <a [routerLink]="['/pacientes', rutaPrograma[o], p.pacienteId]"
+          >ver su ficha de {{ nombresPrograma[o] }}</a
+        >.
+      </p>
+    }
+    @if (columnas(); as c) {
+      @for (programa of visibles(); track programa.vinculoId) {
+        <app-ficha-programa
+          [pacienteId]="p.pacienteId"
+          [programa]="programa"
+          [columnas]="c"
+          (cambio)="actualizar($event)"
+        />
+      }
+    }
+  } @else if (codigos().length > 1) {
+    <div class="card mb-4">
+      <div class="card-body">
+        <p>Está en los dos programas. Elegí cuál ver:</p>
+        <div class="d-flex flex-wrap gap-2">
+          @for (o of codigos(); track o) {
+            <a
+              class="btn btn-primary"
+              [routerLink]="['/pacientes', rutaPrograma[o], p.pacienteId]"
+              >{{ nombresPrograma[o] }}</a
+            >
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <p class="text-muted">No está en ningún programa de tu sede.</p>
   }
 } @else {
   <p class="text-muted mt-3" role="status">Cargando…</p>

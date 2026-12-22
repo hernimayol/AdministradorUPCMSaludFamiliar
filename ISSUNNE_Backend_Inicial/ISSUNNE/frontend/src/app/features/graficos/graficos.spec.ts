@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { Rol } from '../../core/auth/auth.models';
 import { hoy } from '../../shared/fechas';
+import { CodigoPrograma } from '../pacientes/pacientes.models';
 import { marcas } from './grafico';
 import { Graficos } from './graficos';
 import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
@@ -48,6 +49,7 @@ const INDICADORES: Indicadores = {
   derivaciones: [
     {
       sede: 'CORRIENTES',
+      programa: 'UPCM',
       mes: VIEJO,
       profesion: 'Nutrición',
       asistieron: 2,
@@ -56,13 +58,22 @@ const INDICADORES: Indicadores = {
     },
     {
       sede: 'CORRIENTES',
+      programa: 'UPCM',
       mes: ACTUAL,
       profesion: 'Psicología',
       asistieron: 1,
       faltaron: 0,
       sinDato: 3,
     },
-    { sede: 'CHACO', mes: ACTUAL, profesion: 'Nutrición', asistieron: 0, faltaron: 1, sinDato: 0 },
+    {
+      sede: 'CHACO',
+      programa: 'SALUD_FAMILIAR',
+      mes: ACTUAL,
+      profesion: 'Nutrición',
+      asistieron: 0,
+      faltaron: 1,
+      sinDato: 0,
+    },
   ],
   metas: (['CORRIENTES', 'CHACO'] as const).map((sede) => ({
     sede,
@@ -75,6 +86,15 @@ const INDICADORES: Indicadores = {
   })),
 };
 
+const VACIO: Indicadores = {
+  gastos: [],
+  atenciones: [],
+  cancelaciones: [],
+  metas: [],
+  movimientos: [],
+  derivaciones: [],
+};
+
 describe('Gráficos', () => {
   let fixture: ComponentFixture<Graficos>;
   const raiz = () => fixture.nativeElement as HTMLElement;
@@ -84,7 +104,11 @@ describe('Gráficos', () => {
       [...g.querySelectorAll('[role=listitem]')].map((f) => f.getAttribute('aria-label')),
     );
 
-  async function abrir(datos: Indicadores = INDICADORES, rol: Rol = 'ADMINISTRADOR') {
+  async function abrir(
+    programa: CodigoPrograma,
+    datos: Indicadores = INDICADORES,
+    rol: Rol = 'ADMINISTRADOR',
+  ) {
     sessionStorage.setItem(
       'issunne.sesion',
       JSON.stringify({
@@ -97,6 +121,7 @@ describe('Gráficos', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(Graficos);
+    fixture.componentRef.setInput('programa', programa);
     await fixture.whenStable();
     TestBed.inject(HttpTestingController).expectOne('/api/indicadores').flush(datos);
     await fixture.whenStable();
@@ -111,19 +136,31 @@ describe('Gráficos', () => {
 
   beforeEach(() => sessionStorage.clear());
 
-  it('muestra los totales y aclara qué gastos no tienen fecha o importe', async () => {
-    await abrir();
+  it('Salud Familiar muestra los gastos y aclara cuáles no tienen fecha o importe', async () => {
+    await abrir('SALUD_FAMILIAR');
+    expect(raiz().querySelector('h1')!.textContent).toBe('Gráficos de Salud Familiar');
     expect(texto()).toContain('$ 51.500 en 7 estudios');
     expect(texto()).toContain('$ 20.000 corresponden a gastos sin fecha');
     expect(texto()).toContain('$ 500 no tienen fecha y no están en este gráfico');
     expect(texto()).toContain('Hay 1 estudio sin importe');
+    // Lo de UPCM no aparece.
+    expect(texto()).not.toContain('atenciones');
+    expect(texto()).not.toContain('Metas de UPCM');
+    expect(texto()).not.toContain('Psicología');
+  });
+
+  it('UPCM muestra los turnos y las metas, sin los gastos', async () => {
+    await abrir('UPCM');
+    expect(raiz().querySelector('h1')!.textContent).toBe('Gráficos de UPCM');
     expect(texto()).toContain('8 atenciones');
     expect(texto()).toContain('2 turnos cancelados (20 % del total)');
+    expect(texto()).toContain('Metas de UPCM');
+    expect(texto()).not.toContain('Gastos en estudios');
   });
 
   it('completa los meses vacíos y ordena los estudios por importe', async () => {
-    await abrir();
-    const [porMes, porEstudio, turnos, motivos, , , , , corrientes, chaco] = graficos();
+    await abrir('SALUD_FAMILIAR');
+    const [porMes, porEstudio] = graficos();
     expect(porMes).toHaveLength(6);
     expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
     expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
@@ -132,6 +169,13 @@ describe('Gráficos', () => {
       'Mamografía: Corrientes $ 30.000, Chaco $ 0',
       'Laboratorio: Corrientes $ 20.500, Chaco $ 1.000',
     ]);
+  });
+
+  it('ordena los turnos, los motivos y las metas de cada sede', async () => {
+    await abrir('UPCM');
+    const todos = graficos();
+    const [turnos, motivos] = todos;
+    const [corrientes, chaco] = todos.slice(-2);
     expect(turnos[0]).toContain('Atenciones 6, Turnos cancelados 1');
     expect(motivos).toEqual(['Salud: Turnos cancelados 2']);
     expect(texto()).toContain('Con fiebre');
@@ -139,36 +183,37 @@ describe('Gráficos', () => {
     expect(chaco[0]).toContain('LDL (menor a 80 mg/dL): Cumplen 0');
   });
 
-  it('muestra los ingresos, las bajas y las derivaciones', async () => {
-    await abrir();
-    const [, , , , ingresos, bajas, porMes, porProfesion] = graficos();
-    expect(texto()).toContain('11 ingresos');
-    expect(texto()).toContain('3 bajas');
-    expect(texto()).toContain('Salud Familiar: 7 ingresos y 1 baja · UPCM: 4 ingresos y 2 bajas.');
-    expect(texto()).toContain('Los que no tienen fecha de ingreso (5)');
+  it('cada programa muestra solo sus ingresos, bajas y derivaciones', async () => {
+    await abrir('UPCM');
+    let [, , ingresos, bajas, porMes, porProfesion] = graficos();
+    expect(texto()).toContain('4 ingresos');
+    expect(texto()).toContain('2 bajas');
     expect(ingresos).toHaveLength(6);
     expect(ingresos[0]).toContain('Corrientes 3, Chaco 0');
-    expect(ingresos[5]).toContain('Corrientes 1, Chaco 2');
+    expect(ingresos[5]).toContain('Corrientes 1, Chaco 0');
     // Las bajas empiezan en el primer mes que tiene alguna.
-    expect(bajas).toHaveLength(1);
-    expect(bajas[0]).toContain('Corrientes 2, Chaco 1');
-    expect(texto()).toContain('8 turnos');
-    expect(texto()).toContain('60 % de asistencia (3 de 5 con dato)');
-    expect(porMes[5]).toContain('Asistieron 1, Faltaron 1, Sin dato 3');
+    expect(bajas).toEqual([expect.stringContaining('Corrientes 2, Chaco 0')]);
+    expect(texto()).toContain('7 turnos');
+    expect(texto()).toContain('75 % de asistencia (3 de 4 con dato)');
+    expect(porMes[5]).toContain('Asistieron 1, Faltaron 0, Sin dato 3');
     expect(porProfesion).toEqual([
-      'Nutrición: Asistieron 2, Faltaron 2, Sin dato 0',
       'Psicología: Asistieron 1, Faltaron 0, Sin dato 3',
+      'Nutrición: Asistieron 2, Faltaron 1, Sin dato 0',
     ]);
-    await elegir('sede', 'CHACO');
-    expect(texto()).toContain('2 ingresos');
+
+    TestBed.resetTestingModule();
+    await abrir('SALUD_FAMILIAR');
+    [, , ingresos, bajas, porMes, porProfesion] = graficos();
+    expect(texto()).toContain('7 ingresos');
+    expect(texto()).toContain('1 baja');
+    expect(texto()).toContain('Los que no tienen fecha de ingreso (5)');
+    expect(texto()).toContain('1 turno');
     expect(texto()).toContain('0 % de asistencia (0 de 1 con dato)');
-    await elegir('periodo', '3');
-    await elegir('sede', '');
-    expect(texto()).toContain('3 ingresos');
+    expect(porProfesion).toEqual(['Nutrición: Asistieron 0, Faltaron 1, Sin dato 0']);
   });
 
   it('las metas muestran el porcentaje de los medidos y no dependen del período', async () => {
-    await abrir();
+    await abrir('UPCM');
     const metas = () => raiz().querySelector('section:last-of-type')!.textContent!;
     expect(metas()).toContain('1 de 3 (33 %)');
     expect(metas()).toContain('Sin medir');
@@ -180,33 +225,37 @@ describe('Gráficos', () => {
   });
 
   it('los filtros cambian todos los números', async () => {
-    await abrir();
+    await abrir('SALUD_FAMILIAR');
     await elegir('periodo', '3');
     expect(texto()).toContain('$ 31.000 en 3 estudios');
-    expect(texto()).toContain('2 atenciones');
-    expect(texto()).not.toContain('Enfermo');
     await elegir('sede', 'CHACO');
     expect(texto()).toContain('$ 1.000 en 1 estudio');
-    expect(texto()).toContain('No hay atenciones de UPCM en este período');
     expect(graficos()[0][0]).toMatch(/: Chaco \$ 1.000$/);
+
+    TestBed.resetTestingModule();
+    await abrir('UPCM');
+    await elegir('periodo', '3');
+    expect(texto()).toContain('2 atenciones');
+    expect(texto()).not.toContain('Enfermo');
+    expect(texto()).toContain('1 ingreso');
+    await elegir('sede', 'CHACO');
+    expect(texto()).toContain('No hay atenciones de UPCM en este período');
   });
 
   it('con "Un mes" muestra solo el mes elegido', async () => {
-    await abrir();
+    await abrir('UPCM');
     expect(raiz().querySelector('#mes')).toBeNull();
     await elegir('periodo', 'mes');
     const opciones = [...raiz().querySelectorAll<HTMLOptionElement>('#mes option')];
     // Del mes actual hacia atrás, hasta el primero con datos.
     expect(opciones.map((o) => o.value)).toEqual([0, 1, 2, 3, 4, 5].map((n) => mesHace(ACTUAL, n)));
     expect(opciones[0].selected).toBe(true);
-    expect(texto()).toContain('$ 31.000 en 3 estudios');
     expect(texto()).toContain('2 atenciones');
-    expect(texto()).toContain('3 ingresos');
-    expect(texto()).toContain('5 turnos');
+    expect(texto()).toContain('1 ingreso');
+    expect(texto()).toContain('4 turnos');
     expect(texto()).not.toContain('Enfermo');
 
     await elegir('mes', VIEJO);
-    expect(texto()).toContain('$ 20.000 en 3 estudios');
     expect(texto()).toContain('6 atenciones');
     expect(texto()).toContain('Enfermo');
     expect(texto()).not.toContain('Con fiebre');
@@ -214,21 +263,21 @@ describe('Gráficos', () => {
     expect(graficos()[0]).toHaveLength(1);
 
     await elegir('mes', mesHace(ACTUAL, 2));
-    expect(texto()).toContain('No hay gastos de Salud Familiar en este período');
+    expect(texto()).toContain('No hay atenciones de UPCM en este período');
     // Las metas no dependen del mes.
     expect(texto()).toContain('1 de 3 (33 %)');
   });
 
   it('el color de cada sede no cambia al filtrar', async () => {
     const color = () => raiz().querySelector<HTMLElement>('.fila .parte')!.style.background;
-    await abrir();
+    await abrir('SALUD_FAMILIAR');
     const corrientes = color();
     await elegir('sede', 'CHACO');
     expect(color()).not.toBe(corrientes);
   });
 
   it('muestra el detalle al enfocar una columna', async () => {
-    await abrir();
+    await abrir('SALUD_FAMILIAR');
     const ultima = [...raiz().querySelectorAll('.banda')][5];
     ultima.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
@@ -241,17 +290,7 @@ describe('Gráficos', () => {
   });
 
   it('el administrador de una sede no elige sede, y sin datos se explica cómo cargarlos', async () => {
-    await abrir(
-      {
-        gastos: [],
-        atenciones: [],
-        cancelaciones: [],
-        metas: [],
-        movimientos: [],
-        derivaciones: [],
-      },
-      'CORRIENTES',
-    );
+    await abrir('SALUD_FAMILIAR', VACIO, 'CORRIENTES');
     expect(raiz().querySelector('#sede')).toBeNull();
     expect(raiz().querySelector('app-grafico')).toBeNull();
     expect(texto()).toContain('importar desde una planilla');

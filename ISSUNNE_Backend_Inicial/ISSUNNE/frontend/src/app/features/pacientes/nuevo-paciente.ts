@@ -1,12 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -22,7 +21,7 @@ import {
   leerFormularioPersonal,
   noFutura,
 } from './campos-personales';
-import { NOMBRES_PROGRAMA, PROGRAMAS } from './pacientes.models';
+import { CodigoPrograma, NOMBRES_PROGRAMA, RUTA_PROGRAMA } from './pacientes.models';
 import { PacientesService } from './pacientes.service';
 
 @Component({
@@ -38,7 +37,9 @@ export class NuevoPaciente {
   protected readonly hoy = hoy();
   protected readonly nombresPrograma = NOMBRES_PROGRAMA;
   protected readonly nombresSede = NOMBRES_ROL;
-  protected readonly programas = PROGRAMAS;
+  /** Viene de la ruta: se registra en el programa del submódulo. */
+  readonly programa = input.required<CodigoPrograma>();
+  protected readonly ruta = computed(() => ['/pacientes', RUTA_PROGRAMA[this.programa()]]);
   /** Solo las sedes del usuario: la API no permite registrar en otras. */
   protected readonly sedes = this.auth.sedes();
 
@@ -49,12 +50,6 @@ export class NuevoPaciente {
 
   protected readonly form = new FormGroup({
     personales: crearFormularioPersonal(),
-    programas: new FormGroup<Record<string, FormControl<boolean>>>(
-      Object.fromEntries(
-        this.programas.map((p) => [p, new FormControl(false, { nonNullable: true })]),
-      ),
-      { validators: algunoMarcado },
-    ),
     // Con una sola sede, ya viene elegida y no se muestra.
     sede: new FormControl<Sede | ''>(this.sedes.length === 1 ? this.sedes[0] : '', {
       nonNullable: true,
@@ -71,7 +66,7 @@ export class NuevoPaciente {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.confirmar.set(null));
   }
 
-  protected invalido(campo: 'programas' | 'sede' | 'fechaIngreso'): boolean {
+  protected invalido(campo: 'sede' | 'fechaIngreso'): boolean {
     const control: AbstractControl = this.form.controls[campo];
     return control.invalid && control.touched;
   }
@@ -91,7 +86,7 @@ export class NuevoPaciente {
     this.servicio
       .crear({
         ...leerFormularioPersonal(this.form.controls.personales),
-        programas: this.programas.filter((p) => f.programas[p]),
+        programas: [this.programa()],
         sede: f.sede as Sede,
         vincularExistente,
         fechaIngreso: f.fechaIngreso,
@@ -99,7 +94,7 @@ export class NuevoPaciente {
       .pipe(finalize(() => this.guardando.set(false)))
       .subscribe({
         next: (p) =>
-          void this.router.navigate(['/pacientes', p.pacienteId], {
+          void this.router.navigate([...this.ruta(), p.pacienteId], {
             state: {
               aviso: vincularExistente
                 ? 'Se agregó al paciente. Revisá que sus datos estén al día.'
@@ -113,8 +108,4 @@ export class NuevoPaciente {
           ),
       });
   }
-}
-
-function algunoMarcado(control: AbstractControl): ValidationErrors | null {
-  return Object.values(control.value).some(Boolean) ? null : { sinPrograma: true };
 }

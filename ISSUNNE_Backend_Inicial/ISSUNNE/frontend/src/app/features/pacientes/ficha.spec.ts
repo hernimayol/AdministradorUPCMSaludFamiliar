@@ -231,6 +231,7 @@ describe('Ficha del paciente', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DetallePaciente);
     fixture.componentRef.setInput('id', '7');
+    fixture.componentRef.setInput('programa', 'UPCM');
     await fixture.whenStable();
     http.expectOne('/api/pacientes/7/ficha').flush(FICHA);
     http.expectOne('/api/planillas/columnas').flush(COLUMNAS);
@@ -238,6 +239,12 @@ describe('Ficha del paciente', () => {
   });
 
   afterEach(() => http.verify());
+
+  /** Como entrar desde el otro submódulo: no vuelve a pedir la ficha. */
+  async function verPrograma(programa: 'UPCM' | 'SALUD_FAMILIAR') {
+    fixture.componentRef.setInput('programa', programa);
+    await fixture.whenStable();
+  }
 
   it('muestra los datos de ingreso y la lista de atenciones, sin contar los turnos cancelados', () => {
     expect(texto()).toContain('82,5');
@@ -450,6 +457,7 @@ describe('Ficha del paciente', () => {
   });
 
   it('carga un gasto en pesos y actualiza el total', async () => {
+    await verPrograma('SALUD_FAMILIAR');
     expect(texto()).toContain('Gastos en estudios: $ 1.500,50');
     await tocar('+ Nuevo gasto');
     await guardar();
@@ -475,6 +483,7 @@ describe('Ficha del paciente', () => {
   });
 
   it('al modificar un gasto importado conserva lo que no cambió', async () => {
+    await verPrograma('SALUD_FAMILIAR');
     await tocar('Modificar el gasto de Laboratorio');
     escribir('v4-gasto-8-observaciones', 'Agosto');
     await guardar();
@@ -510,6 +519,7 @@ describe('Ficha del paciente', () => {
   });
 
   it('carga una derivación en Salud Familiar, y muestra los errores junto a cada dato', async () => {
+    await verPrograma('SALUD_FAMILIAR');
     await tocar('+ Nueva derivación de Salud Familiar');
     const sugeridas = [...raiz().querySelectorAll('#v4-derivacion-sugerencias option')];
     expect(sugeridas.map((o) => o.getAttribute('value')).slice(-3)).toEqual([
@@ -601,6 +611,8 @@ describe('Ficha del paciente', () => {
     await fixture.whenStable();
     expect(texto()).toContain('De baja desde el 01/09/2026. Motivo: Se mudó');
     expect(texto()).toContain('Se dio de baja al paciente en UPCM');
+    // En Salud Familiar sigue activo.
+    await verPrograma('SALUD_FAMILIAR');
     expect(boton('Dar de baja en Salud Familiar')).toBeTruthy();
   });
 

@@ -43,6 +43,7 @@ describe('UnirPacientes', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(UnirPacientes);
     fixture.componentRef.setInput('id', '7');
+    fixture.componentRef.setInput('programa', 'UPCM');
     const raiz = fixture.nativeElement as HTMLElement;
     const boton = (texto: string) =>
       [...raiz.querySelectorAll('button')].find((b) => b.textContent!.trim() === texto);
@@ -82,7 +83,7 @@ describe('UnirPacientes', () => {
     const pedido = http.expectOne('/api/pacientes/8/unir/7');
     expect(pedido.request.method).toBe('POST');
     pedido.flush(null);
-    expect(ir.mock.calls[0][0]).toEqual(['/pacientes', 8]);
+    expect(ir.mock.calls[0][0]).toEqual(['/pacientes', 'upcm', 8]);
   });
 
   it('si no se pueden unir, dice por qué y no ofrece hacerlo', async () => {

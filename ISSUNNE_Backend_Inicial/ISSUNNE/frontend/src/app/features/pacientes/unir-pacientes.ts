@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -10,11 +10,13 @@ import { FechaPipe } from '../../shared/fechas';
 import { Ficha } from './ficha.models';
 import { FichaService } from './ficha.service';
 import {
+  CodigoPrograma,
   nombreCompleto,
   NOMBRES_PROGRAMA,
   Paciente,
   ProgramaPaciente,
   ProgramaUnido,
+  RUTA_PROGRAMA,
   Union,
 } from './pacientes.models';
 import { MAXIMO_RESULTADOS, PacientesService } from './pacientes.service';
@@ -34,6 +36,9 @@ export class UnirPacientes implements OnInit {
 
   /** Viene de la ruta: /pacientes/:id/unir. */
   readonly id = input.required<string>();
+  /** El submódulo desde el que se abrió: se vuelve a él. Busca en los dos programas. */
+  readonly programa = input.required<CodigoPrograma>();
+  protected readonly ruta = computed(() => ['/pacientes', RUTA_PROGRAMA[this.programa()]]);
 
   protected readonly queda = signal<Persona | null>(null);
   protected readonly otra = signal<Persona | null>(null);
@@ -67,7 +72,7 @@ export class UnirPacientes implements OnInit {
     this.empezar('buscando');
     this.encontrados.set(null);
     this.servicio
-      .buscar(texto, false)
+      .buscar(texto)
       .pipe(finalize(() => this.ocupado.set(null)))
       .subscribe({
         next: (lista) => this.encontrados.set(lista),
@@ -100,7 +105,7 @@ export class UnirPacientes implements OnInit {
       .pipe(finalize(() => this.ocupado.set(null)))
       .subscribe({
         next: () =>
-          this.router.navigate(['/pacientes', queda.pacienteId], {
+          this.router.navigate([...this.ruta(), queda.pacienteId], {
             replaceUrl: true,
             state: { aviso: 'Se unieron las dos fichas. Esta es la que quedó.' },
           }),
@@ -109,12 +114,12 @@ export class UnirPacientes implements OnInit {
   }
 
   /** "UPCM", o "UPCM (Chaco)" para quien ve las dos sedes. */
-  protected programa(p: Pick<ProgramaPaciente, 'codigo' | 'sede'>): string {
+  protected nombreDe(p: Pick<ProgramaPaciente, 'codigo' | 'sede'>): string {
     return NOMBRES_PROGRAMA[p.codigo] + (this.variasSedes ? ` (${NOMBRES_ROL[p.sede]})` : '');
   }
 
   protected programas(p: Persona): string {
-    return p.programas.map((x) => this.programa(x)).join(', ');
+    return p.programas.map((x) => this.nombreDe(x)).join(', ');
   }
 
   /** "3 atenciones y 1 gasto". */

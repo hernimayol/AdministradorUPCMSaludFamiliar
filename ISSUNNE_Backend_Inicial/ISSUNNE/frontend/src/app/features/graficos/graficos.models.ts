@@ -32,6 +32,7 @@ export interface Indicadores {
   movimientos: (DelMes & { programa: CodigoPrograma; ingresos: number; bajas: number })[];
   /** Por el mes del turno. Sin dato: todavía no se cargó si fue, también los turnos que aún no llegaron. */
   derivaciones: (DelMes & {
+    programa: CodigoPrograma;
     profesion: string;
     asistieron: number;
     faltaron: number;

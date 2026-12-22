@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
@@ -37,7 +37,7 @@ describe('Mi contraseña', () => {
     sessionStorage.setItem('issunne.sesion', JSON.stringify(sesion('viejo', rol, provisoria)));
     TestBed.configureTestingModule({
       providers: [
-        provideRouter(routes),
+        provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -91,7 +91,7 @@ describe('Mi contraseña', () => {
       'Mi contraseña',
     ]);
     await harness.navigateByUrl('/pacientes');
-    expect(url()).toBe('/pacientes');
+    expect(url()).toBe('/pacientes/upcm');
   });
 
   it('cambia la contraseña y sigue con la sesión nueva', async () => {

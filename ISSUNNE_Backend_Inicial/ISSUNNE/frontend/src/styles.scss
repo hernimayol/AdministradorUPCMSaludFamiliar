@@ -3,3 +3,23 @@
   min-height: 100vh;
   background-color: #0d6efd;
 }
+
+/* Menú lateral: opciones que se despliegan en submódulos (Pacientes y Gráficos). */
+.sb-sidenav .nav-link.desplegable {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+/* La flecha no es parte del nombre: los lectores de pantalla ya anuncian si está desplegada. */
+.sb-sidenav .nav-link.desplegable::after {
+  content: '▸' / '';
+  margin-left: auto;
+}
+.sb-sidenav .nav-link.desplegable[aria-expanded='true']::after {
+  content: '▾' / '';
+}
+.sb-sidenav .submenu {
+  flex-direction: column;
+  margin-left: 1.5rem;
+}

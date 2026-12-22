@@ -64,7 +64,7 @@ describe('Sesión y acceso', () => {
 
   it('sin sesión lleva al login y recuerda la página', async () => {
     await abrir('/pacientes');
-    expect(url()).toBe('/login?volver=%2Fpacientes');
+    expect(url()).toBe('/login?volver=%2Fpacientes%2Fupcm');
   });
 
   it('una sesión vencida no sirve', async () => {
@@ -73,11 +73,11 @@ describe('Sesión y acceso', () => {
   });
 
   it('un login correcto guarda la sesión y vuelve a la página pedida', async () => {
-    const harness = await abrir('/login?volver=%2Fpacientes');
+    const harness = await abrir('/login?volver=%2Fpacientes%2Fupcm');
     const pedido = await completarLogin(harness);
     expect(pedido.request.headers.has('Authorization')).toBe(false);
     pedido.flush(sesion(['CORRIENTES']));
-    await vi.waitFor(() => expect(url()).toBe('/pacientes'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm'));
     expect(sessionStorage.getItem(CLAVE)).toContain('token-de-prueba');
   });
 
@@ -104,15 +104,15 @@ describe('Sesión y acceso', () => {
     const pedido = http.expectOne('/api/auth/yo');
     expect(pedido.request.headers.get('Authorization')).toBe('Bearer token-de-prueba');
     pedido.flush(null, { status: 401, statusText: 'Unauthorized' });
-    await vi.waitFor(() => expect(url()).toBe('/login?volver=%2Fpacientes&vencida=1'));
+    await vi.waitFor(() => expect(url()).toBe('/login?volver=%2Fpacientes%2Fupcm&vencida=1'));
     expect(sessionStorage.getItem(CLAVE)).toBeNull();
   });
 
   it.each<[Rol, string, string]>([
     ['CORRIENTES', '/usuarios', '/'],
-    ['ADMINISTRADOR', '/pacientes', '/pacientes'],
+    ['ADMINISTRADOR', '/pacientes', '/pacientes/upcm'],
     ['ADMINISTRADOR', '/usuarios', '/usuarios'],
-    ['CHACO', '/pacientes', '/pacientes'],
+    ['CHACO', '/pacientes', '/pacientes/upcm'],
   ])('%s abre %s y termina en %s', async (rol, ruta, destino) => {
     await abrir(ruta, sesion([rol]));
     expect(url()).toBe(destino);
