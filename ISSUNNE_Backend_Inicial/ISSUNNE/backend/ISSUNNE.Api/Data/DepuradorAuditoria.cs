@@ -62,35 +62,3 @@ public class DepuradorAuditoria(IssunneDbContext db)
         TimeZoneInfo.ConvertTimeFromUtc(utc, LectorAuditoria.Zona).ToString("dd/MM/yyyy", Argentina);
 }
 
-/// <summary>Ejecuta <see cref="DepuradorAuditoria"/> al poco de arrancar la API, y después una vez por día.</summary>
-public class DepuracionDiaria(IServiceScopeFactory servicios, IConfiguration configuracion, ILogger<DepuracionDiaria> logger) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            // Para no demorar el arranque.
-            await Task.Delay(TimeSpan.FromSeconds(configuracion.GetValue("Auditoria:EsperaInicialSegundos", 60)), stoppingToken);
-            using var temporizador = new PeriodicTimer(TimeSpan.FromDays(1));
-            do
-            {
-                try
-                {
-                    using var alcance = servicios.CreateScope();
-                    var borrados = await alcance.ServiceProvider.GetRequiredService<DepuradorAuditoria>().DepurarAsync(stoppingToken);
-                    if (borrados > 0)
-                        logger.LogInformation("Se borraron {Cantidad} registros vencidos de la auditoría.", borrados);
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    // Se vuelve a intentar al día siguiente.
-                    logger.LogError(e, "No se pudieron borrar los registros vencidos de la auditoría.");
-                }
-            } while (await temporizador.WaitForNextTickAsync(stoppingToken));
-        }
-        catch (OperationCanceledException)
-        {
-            // La API se está cerrando.
-        }
-    }
-}
