@@ -16,7 +16,7 @@ namespace ISSUNNE.Api.Controllers;
 public class AuditoriaController(IssunneDbContext db) : ControllerBase
 {
     private const int PorPagina = 50;
-    private static readonly string[] Acciones = ["ALTA", "MODIFICACION", "BAJA", "CONSULTA", "BUSQUEDA", "EXPORTACION"];
+    private static readonly string[] Acciones = ["ALTA", "MODIFICACION", "BAJA", "CONSULTA", "BUSQUEDA", "EXPORTACION", DepuradorAuditoria.Accion];
 
     /// <summary>De lo más nuevo a lo más viejo, de a 50.</summary>
     /// <param name="desde">Fecha de Argentina.</param>

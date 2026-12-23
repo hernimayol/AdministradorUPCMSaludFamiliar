@@ -32,7 +32,7 @@ public static class Auditor
     public static List<Cambio> Detectar(ChangeTracker cambios)
     {
         var resultado = new List<Cambio>();
-        foreach (var entrada in cambios.Entries().Where(e => e.Entity is not (RegistroAuditoria or FilaImportacion)))
+        foreach (var entrada in cambios.Entries().Where(e => e.Entity is not (RegistroAuditoria or FilaImportacion or Notificacion or NotificacionLeida)))
         {
             switch (entrada.State)
             {
