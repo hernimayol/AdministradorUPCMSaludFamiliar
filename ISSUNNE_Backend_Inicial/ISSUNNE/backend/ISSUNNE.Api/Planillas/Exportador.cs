@@ -9,7 +9,7 @@ public static class Exportador
     private const int FilasPreparadas = 2000;
 
     /// <summary>Solo salen en la exportación, para consultar. Al importar se saltean: esos datos se cargan desde la ficha.</summary>
-    public static readonly string[] HojasInformativas = ["Bajas", "Derivaciones", "Gastos"];
+    public static readonly string[] HojasInformativas = ["Bajas", "Derivaciones", "Gastos", "Atenciones de Salud Familiar", "Familiares afiliados"];
 
     private static readonly string[] Instrucciones =
     [
@@ -64,6 +64,15 @@ public static class Exportador
                     x.g.Fecha, (x.Tipo?.Clase ?? TipoGasto.Estudio) == TipoGasto.Atencion ? "Atención" : "Estudio",
                     x.Tipo?.Nombre ?? Ficha.NombreDeGasto(x.g.Categoria), x.g.Importe, x.g.Observaciones
                 })));
+        var columnasSF = Catalogo.HojaAtencionSaludFamiliar.Columnas;
+        Informativa(HojasInformativas[3], columnasSF.Select(c => c.Titulo).ToArray(),
+            vinculos.SelectMany(v => Ficha.AtencionesSF(v.RegistroSaludFamiliar), (v, a) => (v, a.Atencion))
+                .OrderBy(x => x.Atencion.FechaAtencion).ThenBy(x => x.Atencion.AtencionSFId)
+                .Select(x => (x.v, columnasSF.Select(c => x.Atencion.GetType().GetProperty(c.Propiedad)!.GetValue(x.Atencion)).ToArray())));
+        Informativa(HojasInformativas[4], ["Nombre completo del familiar", "DNI del familiar"],
+            vinculos.SelectMany(v => v.RegistroSaludFamiliar?.Familiares ?? [], (v, f) => (v, f))
+                .OrderBy(x => x.v.Paciente.Apellido).ThenBy(x => x.f.NombreCompleto)
+                .Select(x => (x.v, new object?[] { x.f.NombreCompleto, x.f.DNI })));
         return Guardar(libro);
 
         void Informativa(string nombre, string[] titulos, IEnumerable<(PacientePrograma Vinculo, object?[] Datos)> filas)

@@ -199,6 +199,36 @@ Content-Type: application/json
   "observaciones": null
 }
 
+### Cargar una atención de Salud Familiar (las claves están en atencionSaludFamiliar de /api/planillas/columnas)
+POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/2/atenciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valores": {
+    "fecha": "2026-12-01",
+    "motivoConsulta": "Control",
+    "medico": "Dra. Prueba",
+    "peso": "70,5",
+    "pas": "120",
+    "pad": "80",
+    "derivaciones": "Nutrición",
+    "debeVolver": "Sí"
+  }
+}
+
+### Familiares afiliados de ISSUNNE (reemplaza la lista; con "posee": false, va vacía)
+PUT {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/2/familiares
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "posee": true,
+  "lista": [
+    { "nombreCompleto": "Persona Inventada", "dni": "20111222" }
+  ]
+}
+
 ### Estudios y atenciones de cada sede y programa
 GET {{ISSUNNE.Api_HostAddress}}/api/tipos-gasto
 Authorization: Bearer {{token}}

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISSUNNE.Api.Controllers;
 
-/// <summary>Gastos de los dos programas, turnos y metas de UPCM, ingresos, bajas y derivaciones, en las sedes del usuario.</summary>
+/// <summary>Gastos y turnos de los dos programas, y metas de UPCM, ingresos, bajas y derivaciones, en las sedes del usuario.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = Roles.CualquierSede)]
@@ -37,8 +37,22 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var registros = await vinculos.Where(v => v.Programa.Codigo == "UPCM")
             .Include(v => v.Sede).Include(v => v.RegistroUpcm!.Atenciones).Include(v => v.RegistroUpcm!.Seguimientos)
             .AsSplitQuery().ToListAsync(cancellationToken);
+        var consultas = await vinculos.Where(v => v.RegistroSaludFamiliar != null)
+            .SelectMany(v => v.RegistroSaludFamiliar!.Atenciones, (v, a) => new
+            {
+                Sede = v.Sede.Codigo, a.FechaAtencion, a.TurnoCancelado, a.MotivoAusenciaCancelacion
+            }).ToListAsync(cancellationToken);
         var visitas = registros.Where(v => v.RegistroUpcm is not null).SelectMany(v => Visita.De(v.RegistroUpcm!),
-            (v, visita) => new { Sede = v.Sede.Codigo, Mes = Mes(visita.Fecha), Visita = visita }).ToList();
+                (v, visita) => new
+                {
+                    Sede = v.Sede.Codigo, Programa = "UPCM", Mes = Mes(visita.Fecha), visita.Cancelada,
+                    Motivo = visita.Atencion?.MotivoAusenciaCancelacion
+                })
+            .Concat(consultas.Select(c => new
+            {
+                c.Sede, Programa = "SALUD_FAMILIAR", Mes = Mes(c.FechaAtencion), Cancelada = c.TurnoCancelado,
+                Motivo = c.MotivoAusenciaCancelacion
+            })).ToList();
 
         // Solo los pacientes activos, también los que todavía no tienen ningún dato cargado. Los gastos y las atenciones
         // de quienes están de baja sí cuentan: ocurrieron.
@@ -70,14 +84,14 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                 .Select(x => new GastosDelMes(x.Grupo.Key.Sede, x.Grupo.Key.Programa, x.Grupo.Key.Mes, x.Grupo.Key.DelRegistro,
                     x.Tipo?.Clase ?? TipoGasto.Estudio, x.Tipo?.Nombre ?? Ficha.NombreDeGasto(x.Grupo.Key.Categoria),
                     x.Grupo.Sum(g => g.Importe ?? 0), x.Grupo.Count(), x.Grupo.Count(g => g.Importe is null))).ToList(),
-            visitas.GroupBy(v => (v.Sede, v.Mes)).OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede)
-                .Select(g => new AtencionesDelMes(g.Key.Sede, g.Key.Mes,
-                    g.Count(v => !v.Visita.Cancelada), g.Count(v => v.Visita.Cancelada))).ToList(),
-            visitas.Where(v => v.Visita.Cancelada)
-                .Select(v => (v.Sede, v.Mes, Motivo: Valores.Limpiar(v.Visita.Atencion!.MotivoAusenciaCancelacion)))
-                .GroupBy(v => (v.Sede, v.Mes, Tipo: MotivoCancelacion.Clasificar(v.Motivo)))
-                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Tipo)
-                .Select(g => new CancelacionesDelMes(g.Key.Sede, g.Key.Mes, g.Key.Tipo, g.Count(),
+            visitas.GroupBy(v => (v.Sede, v.Programa, v.Mes)).OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Programa)
+                .Select(g => new AtencionesDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes,
+                    g.Count(v => !v.Cancelada), g.Count(v => v.Cancelada))).ToList(),
+            visitas.Where(v => v.Cancelada)
+                .Select(v => (v.Sede, v.Programa, v.Mes, Motivo: Valores.Limpiar(v.Motivo)))
+                .GroupBy(v => (v.Sede, v.Programa, v.Mes, Tipo: MotivoCancelacion.Clasificar(v.Motivo)))
+                .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Programa).ThenBy(g => g.Key.Tipo)
+                .Select(g => new CancelacionesDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes, g.Key.Tipo, g.Count(),
                     g.Select(v => v.Motivo).OfType<string>().Distinct().ToList())).ToList(),
             metas.GroupBy(m => (m.Sede, m.Meta.Codigo, m.Meta.Nombre, m.Meta.Objetivo)).OrderBy(g => g.Key.Sede)
                 .Select(g => new PacientesEnMeta(g.Key.Sede, g.Key.Codigo, g.Key.Nombre, g.Key.Objetivo, g.Count(m => m.Meta.Cumple == true),

@@ -37,7 +37,7 @@ public static class Conversor
             Destino.Paciente => (typeof(Paciente), columna.Propiedad),
             Destino.Registro => (hoja.Tipo == TipoHoja.SaludFamiliar ? typeof(RegistroSaludFamiliar) : typeof(RegistroUpcm), columna.Propiedad),
             Destino.Factor => (typeof(FactorRiesgoUpcm), nameof(FactorRiesgoUpcm.Detalle)),
-            Destino.Atencion => (typeof(AtencionUpcm), columna.Propiedad),
+            Destino.Atencion => (hoja.Tipo == TipoHoja.AtencionSaludFamiliar ? typeof(AtencionSaludFamiliar) : typeof(AtencionUpcm), columna.Propiedad),
             Destino.Seguimiento => (typeof(SeguimientoUpcm), columna.Propiedad),
             Destino.Gasto => (typeof(GastoSaludFamiliar), nameof(GastoSaludFamiliar.Observaciones)),
             _ => columna.Clave switch

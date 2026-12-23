@@ -109,11 +109,12 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/planillas/columnas` | cualquiera | Qué datos tiene la ficha, para armar los formularios |
 | `GET /api/pacientes/{id}/ficha` | cualquiera | Ficha completa, en las sedes del usuario |
 | `PUT /api/pacientes/{id}/ficha/{vinculoId}/registro` | cualquiera | Datos de ingreso al programa |
-| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados de UPCM |
+| `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/atenciones` | cualquiera | Atenciones y turnos cancelados, en los dos programas |
+| `PUT .../ficha/{vinculoId}/familiares` | cualquiera | Familiares que también son afiliados de ISSUNNE, en Salud Familiar |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/gastos` | cualquiera | Gastos de estudios y atenciones, en los dos programas |
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/derivaciones` | cualquiera | Derivaciones, en los dos programas |
 | `PUT`, `DELETE .../ficha/{vinculoId}/baja` | cualquiera | Da de baja al paciente en un programa, o lo reactiva. No borra sus datos |
-| `GET /api/indicadores` | cualquiera | Gastos, atenciones, turnos cancelados, ingresos, bajas y derivaciones por mes, y pacientes que cumplen cada meta, en las sedes del usuario |
+| `GET /api/indicadores` | cualquiera | Gastos, atenciones, turnos cancelados, ingresos, bajas y derivaciones por mes y programa, y pacientes que cumplen cada meta, en las sedes del usuario |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
 | `GET /api/tipos-gasto` | cualquiera | Estudios y atenciones que se pueden elegir al cargar un gasto, en las sedes del usuario |

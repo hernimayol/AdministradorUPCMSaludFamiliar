@@ -43,6 +43,8 @@ public class PlanillasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Seguimientos)
             .Include(v => v.RegistroUpcm!.Gastos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
+            .Include(v => v.RegistroSaludFamiliar!.Atenciones)
+            .Include(v => v.RegistroSaludFamiliar!.Familiares)
             .Include(v => v.Derivaciones)
             .OrderBy(v => v.Paciente.Apellido).ThenBy(v => v.Paciente.Nombre).ThenBy(v => v.PacienteProgramaId)
             .AsSplitQuery().ToListAsync(cancellationToken);

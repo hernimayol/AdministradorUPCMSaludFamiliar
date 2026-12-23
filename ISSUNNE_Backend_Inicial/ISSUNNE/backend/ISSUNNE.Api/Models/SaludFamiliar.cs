@@ -27,7 +27,42 @@ public class RegistroSaludFamiliar
     public string? DerivacionesTexto { get; set; }
     public string? Observaciones { get; set; }
     public string? GrupoFamiliar { get; set; }
+    /// <summary>Si tiene familiares que también son afiliados de ISSUNNE. Null: todavía no se preguntó.</summary>
+    public bool? PoseeFamiliaresAfiliados { get; set; }
     public ICollection<GastoSaludFamiliar> Gastos { get; set; } = new List<GastoSaludFamiliar>();
+    /// <summary>Solo se cargan desde la ficha: la planilla de Salud Familiar no las tiene.</summary>
+    public ICollection<AtencionSaludFamiliar> Atenciones { get; set; } = new List<AtencionSaludFamiliar>();
+    public ICollection<FamiliarSaludFamiliar> Familiares { get; set; } = new List<FamiliarSaludFamiliar>();
+}
+
+/// <summary>Una consulta, o un turno que el paciente canceló. Una por día.</summary>
+public class AtencionSaludFamiliar
+{
+    public long AtencionSFId { get; set; }
+    public long RegistroSFId { get; set; }
+    public DateTime FechaAtencion { get; set; }
+    /// <summary>No cuenta como atención, pero sí en los gráficos. El motivo va en MotivoAusenciaCancelacion.</summary>
+    public bool TurnoCancelado { get; set; }
+    public string? MotivoConsulta { get; set; }
+    public string? MedicoAtendio { get; set; }
+    public decimal? PesoKg { get; set; }
+    public short? PAS { get; set; }
+    public short? PAD { get; set; }
+    /// <summary>A quién se lo derivó en la consulta. Los turnos con su asistencia van en <see cref="Derivacion"/>.</summary>
+    public string? Derivaciones { get; set; }
+    public string? DebeVolver { get; set; }
+    public string? MotivoAusenciaCancelacion { get; set; }
+    public string? Observaciones { get; set; }
+}
+
+/// <summary>Un familiar del paciente que también es afiliado de ISSUNNE.</summary>
+public class FamiliarSaludFamiliar
+{
+    public long FamiliarId { get; set; }
+    public long RegistroSFId { get; set; }
+    public string NombreCompleto { get; set; } = string.Empty;
+    /// <summary>Solo los números.</summary>
+    public string DNI { get; set; } = string.Empty;
 }
 
 /// <summary>Lo que la universidad gastó en un estudio de un paciente, en pesos.</summary>

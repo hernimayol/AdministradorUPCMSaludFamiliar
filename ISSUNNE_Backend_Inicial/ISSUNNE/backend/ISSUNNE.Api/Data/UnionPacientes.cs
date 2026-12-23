@@ -47,6 +47,8 @@ public sealed class UnionPacientes
         .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Seguimientos)
         .Include(p => p.Programas).ThenInclude(v => v.RegistroUpcm!.Gastos)
         .Include(p => p.Programas).ThenInclude(v => v.RegistroSaludFamiliar!.Gastos)
+        .Include(p => p.Programas).ThenInclude(v => v.RegistroSaludFamiliar!.Atenciones)
+        .Include(p => p.Programas).ThenInclude(v => v.RegistroSaludFamiliar!.Familiares)
         .AsSplitQuery();
 
     /// <summary>Tiene que haber una transacción abierta desde antes de leer las fichas. La confirma quien llama.</summary>
@@ -119,6 +121,7 @@ public sealed class UnionPacientes
     {
         var visitas = de.RegistroUpcm is null ? [] : Visita.De(de.RegistroUpcm);
         var gastos = Ficha.GastosDe(de).ToList();
+        var consultas = de.RegistroSaludFamiliar?.Atenciones.ToList() ?? [];
         var derivaciones = de.Derivaciones.ToList();
         if (a is null)
         {
@@ -130,7 +133,7 @@ public sealed class UnionPacientes
             _vinculos.Add(de);
             UnirVinculos(de, a);
             UnirUpcm(de, a, visitas, gastos);
-            UnirSaludFamiliar(de, a, gastos);
+            UnirSaludFamiliar(de, a, gastos, consultas);
             foreach (var d in derivaciones)
             {
                 // La base no admite dos turnos iguales el mismo día.
@@ -147,9 +150,9 @@ public sealed class UnionPacientes
             }
         }
         var repetidos = visitas.Count(v => _hijos.Contains(v.Atencion ?? (object)v.Seguimiento!))
-            + gastos.Count(_hijos.Contains) + derivaciones.Count(_hijos.Contains);
+            + consultas.Count(_hijos.Contains) + gastos.Count(_hijos.Contains) + derivaciones.Count(_hijos.Contains);
         _programas.Add(new ProgramaUnidoResponse(de.Programa.Codigo, de.Sede.Codigo, a is not null,
-            visitas.Count, gastos.Count, derivaciones.Count, repetidos));
+            visitas.Count + consultas.Count, gastos.Count, derivaciones.Count, repetidos));
     }
 
     private void UnirVinculos(PacientePrograma de, PacientePrograma a)
@@ -219,7 +222,7 @@ public sealed class UnionPacientes
         };
     }
 
-    private void UnirSaludFamiliar(PacientePrograma de, PacientePrograma a, List<IGasto> gastos)
+    private void UnirSaludFamiliar(PacientePrograma de, PacientePrograma a, List<IGasto> gastos, List<AtencionSaludFamiliar> consultas)
     {
         if (de.RegistroSaludFamiliar is not { } origen)
             return;
@@ -235,6 +238,42 @@ public sealed class UnionPacientes
                 _hijos.Add(gasto);
             else
                 Pasar(gasto, "RegistroSFId", destino.RegistroSFId);
+        // La base no admite dos el mismo día: si son distintas, queda la de la ficha que se conserva y se avisa.
+        foreach (var consulta in consultas)
+        {
+            var mismoDia = destino.Atenciones.FirstOrDefault(x => x.FechaAtencion == consulta.FechaAtencion);
+            if (mismoDia is null)
+            {
+                Pasar(consulta, "RegistroSFId", destino.RegistroSFId);
+                continue;
+            }
+            _hijos.Add(consulta);
+            if (!Iguales(mismoDia, consulta))
+                _distintos.Add(new($"Atención de Salud Familiar del {consulta.FechaAtencion:dd'/'MM'/'yyyy}",
+                    Resumen(mismoDia), Resumen(consulta)));
+        }
+        foreach (var familiar in origen.Familiares.ToList())
+        {
+            var mismo = destino.Familiares.FirstOrDefault(x => x.DNI == familiar.DNI);
+            if (mismo is null)
+            {
+                Pasar(familiar, "RegistroSFId", destino.RegistroSFId);
+                continue;
+            }
+            _hijos.Add(familiar);
+            if (mismo.NombreCompleto != familiar.NombreCompleto)
+                _distintos.Add(new($"Familiar con DNI {familiar.DNI}", mismo.NombreCompleto, familiar.NombreCompleto));
+        }
+        // Si tenía familiares, la respuesta es sí aunque la otra ficha dijera que no.
+        if (origen.Familiares.Count > 0 && destino.PoseeFamiliaresAfiliados != true)
+        {
+            _cambios.Add(() => destino.PoseeFamiliaresAfiliados = true);
+            _distintos.RemoveAll(d => d.Dato == LectorAuditoria.Columna("RegistroSaludFamiliar", nameof(RegistroSaludFamiliar.PoseeFamiliaresAfiliados)));
+        }
+
+        static string Resumen(AtencionSaludFamiliar x) => x.TurnoCancelado
+            ? $"Turno cancelado: {x.MotivoAusenciaCancelacion}"
+            : x.MotivoConsulta ?? x.MedicoAtendio ?? "Atención sin motivo cargado";
     }
 
     /// <summary>Completa los datos de ingreso que falten. La fecha es la más antigua.</summary>
