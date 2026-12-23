@@ -38,12 +38,35 @@ const INDICADORES: Indicadores = {
     gasto({ programa: 'UPCM', estudio: 'Fondo de ojo', importe: 2000, mes: VIEJO }),
   ],
   atenciones: [
-    { sede: 'CORRIENTES', mes: VIEJO, atendidas: 6, canceladas: 1 },
-    { sede: 'CORRIENTES', mes: ACTUAL, atendidas: 2, canceladas: 1 },
+    { sede: 'CORRIENTES', programa: 'UPCM', mes: VIEJO, atendidas: 6, canceladas: 1 },
+    { sede: 'CORRIENTES', programa: 'UPCM', mes: ACTUAL, atendidas: 2, canceladas: 1 },
+    { sede: 'CORRIENTES', programa: 'SALUD_FAMILIAR', mes: ACTUAL, atendidas: 3, canceladas: 1 },
   ],
   cancelaciones: [
-    { sede: 'CORRIENTES', mes: VIEJO, tipo: 'Salud', cantidad: 1, textos: ['Enfermo'] },
-    { sede: 'CORRIENTES', mes: ACTUAL, tipo: 'Salud', cantidad: 1, textos: ['Con fiebre'] },
+    {
+      sede: 'CORRIENTES',
+      programa: 'UPCM',
+      mes: VIEJO,
+      tipo: 'Salud',
+      cantidad: 1,
+      textos: ['Enfermo'],
+    },
+    {
+      sede: 'CORRIENTES',
+      programa: 'UPCM',
+      mes: ACTUAL,
+      tipo: 'Salud',
+      cantidad: 1,
+      textos: ['Con fiebre'],
+    },
+    {
+      sede: 'CORRIENTES',
+      programa: 'SALUD_FAMILIAR',
+      mes: ACTUAL,
+      tipo: 'Clima',
+      cantidad: 1,
+      textos: ['Llovió'],
+    },
   ],
   movimientos: [
     { sede: 'CORRIENTES', programa: 'UPCM', mes: VIEJO, ingresos: 3, bajas: 0 },
@@ -141,7 +164,7 @@ describe('Gráficos', () => {
 
   beforeEach(() => sessionStorage.clear());
 
-  it('Salud Familiar muestra los gastos y aclara cuáles no tienen fecha o importe', async () => {
+  it('Salud Familiar muestra sus atenciones y los gastos, y aclara cuáles no tienen fecha o importe', async () => {
     await abrir('SALUD_FAMILIAR');
     expect(raiz().querySelector('h1')!.textContent).toBe('Gráficos de Salud Familiar');
     expect(texto()).toContain('$ 52.200 en 7 estudios y 1 atención');
@@ -149,8 +172,11 @@ describe('Gráficos', () => {
     expect(texto()).toContain('$ 20.000 corresponden a gastos sin fecha');
     expect(texto()).toContain('$ 500 no tienen fecha y no están en este gráfico');
     expect(texto()).toContain('Hay 1 estudio sin importe');
+    expect(texto()).toContain('3 atenciones');
+    expect(texto()).toContain('1 turno cancelado (25 % del total)');
+    expect(texto()).toContain('Llovió');
     // Lo de UPCM no aparece.
-    expect(texto()).not.toContain('Atenciones y turnos cancelados');
+    expect(texto()).not.toContain('Con fiebre');
     expect(texto()).not.toContain('Cardiología');
     expect(texto()).not.toContain('Metas de UPCM');
     expect(texto()).not.toContain('Psicología');
@@ -164,6 +190,7 @@ describe('Gráficos', () => {
     expect(texto()).toContain('Metas de UPCM');
     expect(texto()).toContain('$ 6.000 en 1 estudio y 1 atención');
     expect(texto()).not.toContain('Mamografía');
+    expect(texto()).not.toContain('Llovió');
     const [, , porMes, porEstudio, porAtencion] = graficos();
     expect(porMes[0]).toContain('Corrientes $ 2.000');
     expect(porEstudio).toEqual(['Fondo de ojo: Corrientes $ 2.000, Chaco $ 0']);
@@ -172,7 +199,7 @@ describe('Gráficos', () => {
 
   it('completa los meses vacíos y ordena los estudios por importe', async () => {
     await abrir('SALUD_FAMILIAR');
-    const [porMes, porEstudio, porAtencion] = graficos();
+    const [, , porMes, porEstudio, porAtencion] = graficos();
     expect(porMes).toHaveLength(6);
     expect(porMes[0]).toContain('Corrientes $ 20.000, Chaco $ 0');
     expect(porMes[1]).toContain('Corrientes $ 0, Chaco $ 0');
@@ -216,7 +243,7 @@ describe('Gráficos', () => {
 
     TestBed.resetTestingModule();
     await abrir('SALUD_FAMILIAR');
-    [, , , ingresos, bajas, porMes, porProfesion] = graficos();
+    [, , , , , ingresos, bajas, porMes, porProfesion] = graficos();
     expect(texto()).toContain('7 ingresos');
     expect(texto()).toContain('1 baja');
     expect(texto()).toContain('Los que no tienen fecha de ingreso (5)');
@@ -291,7 +318,8 @@ describe('Gráficos', () => {
 
   it('muestra el detalle al enfocar una columna', async () => {
     await abrir('SALUD_FAMILIAR');
-    const ultima = [...raiz().querySelectorAll('.banda')][5];
+    const gastos = raiz().querySelector('[aria-labelledby=titulo-gastos]')!;
+    const ultima = [...gastos.querySelectorAll('.banda')][5];
     ultima.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
     expect(raiz().querySelector('.detalle')!.textContent!.replace(/\s+/g, ' ')).toContain(

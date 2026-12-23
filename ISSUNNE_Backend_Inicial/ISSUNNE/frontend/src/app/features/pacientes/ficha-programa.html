@@ -56,167 +56,171 @@
     </div>
   </div>
 
-  @if (esUpcm()) {
-    <div class="card mb-4">
-      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div>
-          <h3 class="h6 mb-0">
-            {{ p.vecesAtendido }} {{ p.vecesAtendido === 1 ? 'atención' : 'atenciones' }}
-          </h3>
-          @if (p.turnosCancelados > 0) {
-            <div class="small text-muted">
-              Aparte, {{ p.turnosCancelados }}
-              {{ p.turnosCancelados === 1 ? 'turno cancelado' : 'turnos cancelados' }}
-            </div>
-          }
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-          <button
-            type="button"
-            class="btn btn-sm btn-primary"
-            [disabled]="guardando()"
-            (click)="editar({ tipo: 'atencion', id: null, cancelada: false })"
-          >
-            + Nueva atención
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary"
-            [disabled]="guardando()"
-            (click)="editar({ tipo: 'atencion', id: null, cancelada: true })"
-          >
-            + Turno cancelado
-          </button>
-        </div>
+  @if (p.familiares) {
+    <app-familiares [pacienteId]="pacienteId()" [programa]="p" (cambio)="cambio.emit($event)" />
+  }
+
+  <div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h3 class="h6 mb-0">
+          {{ p.vecesAtendido }} {{ p.vecesAtendido === 1 ? 'atención' : 'atenciones' }}
+        </h3>
+        @if (p.turnosCancelados > 0) {
+          <div class="small text-muted">
+            Aparte, {{ p.turnosCancelados }}
+            {{ p.turnosCancelados === 1 ? 'turno cancelado' : 'turnos cancelados' }}
+          </div>
+        }
       </div>
-
-      @if (editandoAtencion(null); as e) {
-        <div class="card-body border-bottom">
-          <h4 class="h5 mb-3">{{ e.cancelada ? 'Nuevo turno cancelado' : 'Nueva atención' }}</h4>
-          <!-- Al pasar de una a otro, el formulario se arma de nuevo. -->
-          @for (cancelada of [e.cancelada]; track cancelada) {
-            <app-formulario-datos
-              [columnas]="columnasDeAtencion(e)"
-              [prefijo]="prefijo + '-nueva'"
-              [obligatorias]="cancelada ? ['fecha', 'motivoAusencia'] : ['fecha']"
-              [guardando]="guardando()"
-              [error]="error()"
-              [errores]="errores()"
-              (guardar)="guardarAtencion(e, $event)"
-              (cancelar)="editar(null)"
-            />
-          }
-        </div>
-      }
-
-      <ul class="list-group list-group-flush">
-        @if (sinCargar() > 0) {
-          <li class="list-group-item small text-muted">
-            Según el número de control de la planilla,
-            {{
-              sinCargar() === 1
-                ? 'hay 1 atención más que no está cargada.'
-                : 'hay ' + sinCargar() + ' atenciones más que no están cargadas.'
-            }}
-          </li>
-        }
-        @for (a of p.atenciones; track a.id) {
-          @let idDetalle = prefijo + '-' + a.id;
-          <li class="list-group-item p-0">
-            <button
-              type="button"
-              class="btn w-100 text-start rounded-0 p-3 d-flex justify-content-between align-items-center gap-2"
-              [attr.aria-expanded]="abierta() === a.id"
-              [attr.aria-controls]="idDetalle"
-              [disabled]="guardando()"
-              (click)="alternar(a)"
-            >
-              <span>
-                <span [class]="a.cancelada ? 'text-muted' : 'fw-bold'">{{ titulo(a) }}</span>
-                · {{ a.fecha | fecha }}
-                <span class="d-block small text-muted text-break">{{ resumen(a) }}</span>
-              </span>
-              <span aria-hidden="true">{{ abierta() === a.id ? '▲' : '▼' }}</span>
-            </button>
-            <div [id]="idDetalle">
-              @if (abierta() === a.id) {
-                <div class="px-3 pb-3">
-                  @if (editandoAtencion(a.id); as e) {
-                    <app-formulario-datos
-                      [columnas]="columnasDeAtencion(e)"
-                      [valores]="a.valores"
-                      [prefijo]="idDetalle"
-                      [obligatorias]="a.cancelada ? ['fecha', 'motivoAusencia'] : ['fecha']"
-                      [guardando]="guardando()"
-                      [error]="error()"
-                      [errores]="errores()"
-                      (guardar)="guardarAtencion(e, $event)"
-                      (cancelar)="editar(null)"
-                    />
-                  } @else {
-                    <app-lista-datos [columnas]="columnasDetalle()" [valores]="a.valores" />
-                    @if (a.imc !== null) {
-                      <p class="mb-0 mt-2"><strong>IMC:</strong> {{ mostrarNumero(a.imc) }}</p>
-                    }
-                    @if (porBorrar() === a.id) {
-                      <div class="alert alert-warning mt-3 mb-0">
-                        <p>
-                          ¿Borrar {{ a.cancelada ? 'el turno cancelado' : 'la ' + titulo(a) }} del
-                          {{ a.fecha | fecha }}? Se pierden todos sus datos.
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            class="btn btn-danger btn-sm"
-                            [disabled]="guardando()"
-                            (click)="borrarAtencion(a)"
-                          >
-                            {{ guardando() ? 'Borrando…' : 'Sí, borrar' }}
-                          </button>
-                          <button
-                            type="button"
-                            class="btn btn-outline-secondary btn-sm"
-                            [disabled]="guardando()"
-                            (click)="preguntarBorrar(null)"
-                          >
-                            No borrar
-                          </button>
-                        </div>
-                        @if (error(); as mensaje) {
-                          <p class="text-danger mt-2 mb-0" role="alert">{{ mensaje }}</p>
-                        }
-                      </div>
-                    } @else {
-                      <div class="d-flex flex-wrap gap-2 mt-3">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-primary"
-                          [attr.aria-label]="'Modificar ' + titulo(a) + ' del ' + (a.fecha | fecha)"
-                          (click)="editar({ tipo: 'atencion', id: a.id, cancelada: a.cancelada })"
-                        >
-                          Modificar
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-danger"
-                          [attr.aria-label]="'Borrar ' + titulo(a) + ' del ' + (a.fecha | fecha)"
-                          (click)="preguntarBorrar(a.id)"
-                        >
-                          Borrar
-                        </button>
-                      </div>
-                    }
-                  }
-                </div>
-              }
-            </div>
-          </li>
-        } @empty {
-          <li class="list-group-item text-muted">Todavía no hay atenciones cargadas.</li>
-        }
-      </ul>
+      <div class="d-flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="guardando()"
+          (click)="editar({ tipo: 'atencion', id: null, cancelada: false })"
+        >
+          + Nueva atención
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          [disabled]="guardando()"
+          (click)="editar({ tipo: 'atencion', id: null, cancelada: true })"
+        >
+          + Turno cancelado
+        </button>
+      </div>
     </div>
 
+    @if (editandoAtencion(null); as e) {
+      <div class="card-body border-bottom">
+        <h4 class="h5 mb-3">{{ e.cancelada ? 'Nuevo turno cancelado' : 'Nueva atención' }}</h4>
+        <!-- Al pasar de una a otro, el formulario se arma de nuevo. -->
+        @for (cancelada of [e.cancelada]; track cancelada) {
+          <app-formulario-datos
+            [columnas]="columnasDeAtencion(e)"
+            [prefijo]="prefijo + '-nueva'"
+            [obligatorias]="cancelada ? ['fecha', 'motivoAusencia'] : ['fecha']"
+            [guardando]="guardando()"
+            [error]="error()"
+            [errores]="errores()"
+            (guardar)="guardarAtencion(e, $event)"
+            (cancelar)="editar(null)"
+          />
+        }
+      </div>
+    }
+
+    <ul class="list-group list-group-flush">
+      @if (sinCargar() > 0) {
+        <li class="list-group-item small text-muted">
+          Según el número de control de la planilla,
+          {{
+            sinCargar() === 1
+              ? 'hay 1 atención más que no está cargada.'
+              : 'hay ' + sinCargar() + ' atenciones más que no están cargadas.'
+          }}
+        </li>
+      }
+      @for (a of p.atenciones; track a.id) {
+        @let idDetalle = prefijo + '-' + a.id;
+        <li class="list-group-item p-0">
+          <button
+            type="button"
+            class="btn w-100 text-start rounded-0 p-3 d-flex justify-content-between align-items-center gap-2"
+            [attr.aria-expanded]="abierta() === a.id"
+            [attr.aria-controls]="idDetalle"
+            [disabled]="guardando()"
+            (click)="alternar(a)"
+          >
+            <span>
+              <span [class]="a.cancelada ? 'text-muted' : 'fw-bold'">{{ titulo(a) }}</span>
+              · {{ a.fecha | fecha }}
+              <span class="d-block small text-muted text-break">{{ resumen(a) }}</span>
+            </span>
+            <span aria-hidden="true">{{ abierta() === a.id ? '▲' : '▼' }}</span>
+          </button>
+          <div [id]="idDetalle">
+            @if (abierta() === a.id) {
+              <div class="px-3 pb-3">
+                @if (editandoAtencion(a.id); as e) {
+                  <app-formulario-datos
+                    [columnas]="columnasDeAtencion(e)"
+                    [valores]="a.valores"
+                    [prefijo]="idDetalle"
+                    [obligatorias]="a.cancelada ? ['fecha', 'motivoAusencia'] : ['fecha']"
+                    [guardando]="guardando()"
+                    [error]="error()"
+                    [errores]="errores()"
+                    (guardar)="guardarAtencion(e, $event)"
+                    (cancelar)="editar(null)"
+                  />
+                } @else {
+                  <app-lista-datos [columnas]="columnasDetalle()" [valores]="a.valores" />
+                  @if (a.imc !== null) {
+                    <p class="mb-0 mt-2"><strong>IMC:</strong> {{ mostrarNumero(a.imc) }}</p>
+                  }
+                  @if (porBorrar() === a.id) {
+                    <div class="alert alert-warning mt-3 mb-0">
+                      <p>
+                        ¿Borrar {{ a.cancelada ? 'el turno cancelado' : 'la ' + titulo(a) }} del
+                        {{ a.fecha | fecha }}? Se pierden todos sus datos.
+                      </p>
+                      <div class="d-flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="guardando()"
+                          (click)="borrarAtencion(a)"
+                        >
+                          {{ guardando() ? 'Borrando…' : 'Sí, borrar' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary btn-sm"
+                          [disabled]="guardando()"
+                          (click)="preguntarBorrar(null)"
+                        >
+                          No borrar
+                        </button>
+                      </div>
+                      @if (error(); as mensaje) {
+                        <p class="text-danger mt-2 mb-0" role="alert">{{ mensaje }}</p>
+                      }
+                    </div>
+                  } @else {
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        [attr.aria-label]="'Modificar ' + titulo(a) + ' del ' + (a.fecha | fecha)"
+                        (click)="editar({ tipo: 'atencion', id: a.id, cancelada: a.cancelada })"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        [attr.aria-label]="'Borrar ' + titulo(a) + ' del ' + (a.fecha | fecha)"
+                        (click)="preguntarBorrar(a.id)"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="list-group-item text-muted">Todavía no hay atenciones cargadas.</li>
+      }
+    </ul>
+  </div>
+
+  @if (esUpcm()) {
     <div class="card mb-4">
       <h3 class="card-header h6 mb-0">Metas</h3>
       <ul class="list-group list-group-flush">

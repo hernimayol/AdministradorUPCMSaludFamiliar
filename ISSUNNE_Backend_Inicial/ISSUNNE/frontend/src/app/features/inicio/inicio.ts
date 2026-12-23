@@ -28,8 +28,8 @@ import { AuthService } from '../../core/auth/auth.service';
             <div class="card-body">
               <h2 class="h5">Gráficos</h2>
               <p>
-                UPCM: atenciones, turnos cancelados y metas. En los dos: gastos, ingresos, bajas y
-                derivaciones.
+                Atenciones, turnos cancelados, gastos, ingresos, bajas y derivaciones de cada
+                programa, y las metas de UPCM.
               </p>
               <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-primary" routerLink="/graficos/upcm">UPCM</a>
