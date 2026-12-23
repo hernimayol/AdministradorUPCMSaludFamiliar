@@ -26,4 +26,5 @@ public class NotificacionLeida
 public static class TiposNotificacion
 {
     public const string AuditoriaDepurada = "AUDITORIA_DEPURADA";
+    public const string UnSoloAdministrador = "UN_SOLO_ADMINISTRADOR";
 }
