@@ -65,6 +65,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: meta de HbA1c de UPCM, menor a 7 %, editable por sede.
 - [x] API: notificaciones, y borrado diario de la auditoría vencida (10 años los cambios, 2 los accesos).
 - [x] Frontend Angular: botón de notificaciones, y los borrados de registros vencidos en la auditoría.
+- [x] API: el aviso de registros vencidos borrados dice bien cuando es uno solo.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
