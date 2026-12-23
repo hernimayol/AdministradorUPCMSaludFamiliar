@@ -45,8 +45,11 @@ export class Auditoria {
     hasta: new FormControl('', { nonNullable: true }),
   });
 
-  protected readonly variasSedes = inject(AuthService).sedes().length > 1;
-  protected readonly opciones = OPCIONES;
+  private readonly auth = inject(AuthService);
+  protected readonly variasSedes = this.auth.sedes().length > 1;
+  protected readonly opciones = OPCIONES.filter(
+    (o) => !o.soloGeneral || this.auth.tieneAlgunRol(['ADMINISTRADOR']),
+  );
   protected readonly verbos = VERBOS;
   protected readonly nombresSede = NOMBRES_ROL;
   protected readonly mostrarQue = mostrarQue;

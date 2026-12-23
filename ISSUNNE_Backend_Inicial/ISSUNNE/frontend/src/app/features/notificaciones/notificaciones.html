@@ -1,0 +1,94 @@
+@let d = datos();
+<button
+  #boton
+  type="button"
+  class="btn btn-link btn-sm text-white position-relative px-2"
+  [attr.aria-label]="etiqueta()"
+  [attr.aria-expanded]="abierta()"
+  aria-controls="panel-notificaciones"
+  (click)="alternar()"
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      fill="currentColor"
+      d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"
+    />
+  </svg>
+  @if (noLeidas() > 0) {
+    <span class="badge rounded-pill bg-danger contador" aria-hidden="true">{{
+      noLeidas() > 99 ? '99+' : noLeidas()
+    }}</span>
+  }
+</button>
+
+@if (abierta()) {
+  <section
+    id="panel-notificaciones"
+    class="card shadow panel"
+    aria-labelledby="titulo-notificaciones"
+    [attr.aria-busy]="cargando()"
+  >
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 id="titulo-notificaciones" class="h6 mb-0">Notificaciones</h2>
+      @if (noLeidas() > 0) {
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0"
+          [disabled]="cargando()"
+          (click)="marcarTodas()"
+        >
+          Marcar todas como leídas
+        </button>
+      }
+    </div>
+    <div role="status" class="visually-hidden">
+      {{ noLeidas() === 1 ? '1 sin leer' : noLeidas() + ' sin leer' }}
+    </div>
+    @if (error(); as mensaje) {
+      <div class="alert alert-danger m-2 mb-0 py-2 small" role="alert">{{ mensaje }}</div>
+    }
+    @if (d === null) {
+      @if (!error()) {
+        <p class="text-muted small m-3">Cargando…</p>
+      }
+    } @else if (d.notificaciones.length === 0) {
+      <p class="text-muted small m-3">No hay notificaciones.</p>
+    } @else {
+      <ul class="list-group list-group-flush lista">
+        @for (n of d.notificaciones; track n.id) {
+          <li class="list-group-item" [class.no-leida]="!n.leida">
+            <div class="d-flex justify-content-between gap-2">
+              <span class="small text-muted">
+                {{ mostrarFechaYHora(n.fecha) }}
+                @if (variasSedes && n.sede) {
+                  · {{ nombresSede[n.sede] }}
+                }
+              </span>
+              @if (!n.leida) {
+                <span class="badge bg-primary align-self-start">Nueva</span>
+              }
+            </div>
+            <div class="text-break" [class.fw-semibold]="!n.leida">{{ n.titulo }}</div>
+            <p class="small mb-1 text-break">{{ n.mensaje }}</p>
+            <div class="d-flex flex-wrap gap-3 small">
+              @if (n.enlace) {
+                <a [href]="n.enlace" (click)="ir(n, $event)">Ver</a>
+              }
+              @if (!n.leida) {
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0"
+                  [attr.aria-label]="'Marcar como leída: ' + n.titulo"
+                  [disabled]="cargando()"
+                  (click)="marcar(n)"
+                >
+                  Marcar como leída
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

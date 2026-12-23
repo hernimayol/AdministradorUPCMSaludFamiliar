@@ -1,0 +1,35 @@
+.contador {
+  position: absolute;
+  top: 0;
+  right: -0.25rem;
+  font-size: 0.65rem;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 1040;
+  width: min(24rem, calc(100vw - 1rem));
+  color: var(--bs-body-color);
+}
+
+.lista {
+  max-height: min(28rem, 70vh);
+  overflow-y: auto;
+}
+
+.no-leida {
+  background-color: var(--bs-primary-bg-subtle, #e7f1ff);
+}
+
+// En el celular, el botón no está en el borde: la lista ocupa todo el ancho.
+@media (max-width: 575.98px) {
+  .panel {
+    position: fixed;
+    top: 3.75rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+  }
+}
