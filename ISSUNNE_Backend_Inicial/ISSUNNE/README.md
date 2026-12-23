@@ -14,6 +14,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/009_ISSUNNE_Auditoria.sql`: sede y paciente de cada registro de auditoría (ejecutar después del 008).
 - `database/scripts/010_ISSUNNE_Gastos.sql`: gastos de estudios y atenciones en los dos programas, con tipos por sede (ejecutar después del 009).
 - `database/scripts/011_ISSUNNE_SaludFamiliar.sql`: atenciones y familiares afiliados en Salud Familiar (ejecutar después del 010).
+- `database/scripts/012_ISSUNNE_MetaHbA1c.sql`: meta de HbA1c de UPCM, menor a 7 % (ejecutar después del 011).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -60,6 +61,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: atenciones, turnos cancelados y familiares afiliados en Salud Familiar.
 - [x] Frontend Angular: atenciones y familiares afiliados en la ficha de Salud Familiar, y sus atenciones en los gráficos.
 - [x] API: los gráficos ya no esperan cuando SQL Server tiene poca memoria.
+- [x] API: meta de HbA1c de UPCM, menor a 7 %, editable por sede.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
