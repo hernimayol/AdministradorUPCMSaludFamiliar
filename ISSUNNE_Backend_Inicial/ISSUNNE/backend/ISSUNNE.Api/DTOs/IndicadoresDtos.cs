@@ -17,7 +17,8 @@ public record IndicadoresResponse(IReadOnlyList<GastosDelMes> Gastos, IReadOnlyL
 public record GastosDelMes(string Sede, string Programa, string? Mes, bool MesDelRegistro, string Clase, string Estudio,
     decimal Importe, int Cantidad, int SinImporte);
 
-public record AtencionesDelMes(string Sede, string? Mes, int Atendidas, int Canceladas);
+/// <param name="Programa">UPCM o SALUD_FAMILIAR.</param>
+public record AtencionesDelMes(string Sede, string Programa, string? Mes, int Atendidas, int Canceladas);
 
 /// <summary>Cuántos pacientes empezaron un programa, y cuántos lo dejaron, cada mes.</summary>
 /// <param name="Programa">Código: UPCM o SALUD_FAMILIAR.</param>
@@ -37,4 +38,4 @@ public record PacientesEnMeta(string Sede, string Codigo, string Nombre, string 
 
 /// <param name="Tipo">El motivo se escribe con texto libre: el tipo lo deduce el sistema.</param>
 /// <param name="Textos">Los motivos tal como se cargaron, para controlar la clasificación.</param>
-public record CancelacionesDelMes(string Sede, string? Mes, string Tipo, int Cantidad, IReadOnlyList<string> Textos);
+public record CancelacionesDelMes(string Sede, string Programa, string? Mes, string Tipo, int Cantidad, IReadOnlyList<string> Textos);

@@ -60,7 +60,7 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         long pacienteId, long vinculoId, GuardarValoresRequest request, CancellationToken cancellationToken) =>
         GuardarAtencion(pacienteId, vinculoId, null, request, cancellationToken);
 
-    /// <summary>También sirve para pasar una atención a turno cancelado, o al revés.</summary>
+    /// <summary>En los dos programas. También sirve para pasar una atención a turno cancelado, o al revés.</summary>
     [HttpPut("{vinculoId:long}/atenciones/{atencionId}")]
     public Task<ActionResult<ProgramaFichaResponse>> ModificarAtencion(
         long pacienteId, long vinculoId, string atencionId, GuardarValoresRequest request, CancellationToken cancellationToken) =>
@@ -71,8 +71,15 @@ public class FichasController(IssunneDbContext db) : ControllerBase
     {
         if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
             return SinPrograma();
-        if (vinculo.Programa.Codigo != Catalogo.HojaSeguimientoUpcm.Programa)
-            return BadRequest(new { mensaje = "Las atenciones se cargan solo en UPCM." });
+        if (vinculo.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa)
+        {
+            AtencionSaludFamiliar? atencion = null;
+            if (atencionId is not null && (atencion = BuscarAtencionSF(vinculo, atencionId)) is null)
+                return NotFound(new { mensaje = "No se encontró la atención." });
+            var erroresSF = Ficha.GuardarAtencionSF(db.Model,
+                vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso }, atencion, request.Valores);
+            return erroresSF.Count > 0 ? ConErrores(erroresSF) : await Guardar(vinculo, cancellationToken);
+        }
         Visita? visita = null;
         if (atencionId is not null && (visita = BuscarVisita(vinculo, atencionId)) is null)
             return NotFound(new { mensaje = "No se encontró la atención." });
@@ -88,6 +95,11 @@ public class FichasController(IssunneDbContext db) : ControllerBase
     {
         if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
             return SinPrograma();
+        if (BuscarAtencionSF(vinculo, atencionId) is { } consulta)
+        {
+            db.Remove(consulta);
+            return await Guardar(vinculo, cancellationToken);
+        }
         if (BuscarVisita(vinculo, atencionId) is not { } visita)
             return NotFound(new { mensaje = "No se encontró la atención." });
         if (visita.Atencion is not null) db.Remove(visita.Atencion);
@@ -210,6 +222,55 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         return await Guardar(vinculo, cancellationToken);
     }
 
+    /// <summary>
+    /// Solo en Salud Familiar: si tiene familiares que también son afiliados de ISSUNNE, y quiénes son. Reemplaza la lista
+    /// entera; los que siguen con el mismo DNI conservan su registro.
+    /// </summary>
+    [HttpPut("{vinculoId:long}/familiares")]
+    public async Task<ActionResult<ProgramaFichaResponse>> GuardarFamiliares(
+        long pacienteId, long vinculoId, GuardarFamiliaresRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.Programa.Codigo != Catalogo.HojaSaludFamiliar.Programa)
+            return BadRequest(new { mensaje = "Los familiares afiliados se cargan solo en Salud Familiar." });
+
+        var errores = new Dictionary<string, string>();
+        var lista = new List<(string Nombre, string Dni)>();
+        for (var i = 0; i < request.Lista.Count; i++)
+        {
+            var nombre = Valores.Limpiar(request.Lista[i].NombreCompleto);
+            var (dni, error) = Valores.Dni(Valores.Limpiar(request.Lista[i].DNI));
+            if (nombre is null)
+                errores[$"lista[{i}].nombreCompleto"] = "Indicá el nombre completo.";
+            if (dni is null)
+                errores[$"lista[{i}].dni"] = error is null ? "Indicá el DNI." : $"El DNI {error}.";
+            else if (lista.Any(f => f.Dni == dni))
+                errores[$"lista[{i}].dni"] = "Ese DNI ya está en la lista.";
+            else if (dni == vinculo.Paciente.DNI)
+                errores[$"lista[{i}].dni"] = "Es el DNI del paciente.";
+            if (nombre is not null && dni is not null)
+                lista.Add((nombre, dni));
+        }
+        if (request.Posee == true && request.Lista.Count == 0)
+            errores["posee"] = "Indicá al menos un familiar, o respondé que no.";
+        else if (request.Posee != true && request.Lista.Count > 0)
+            errores["posee"] = "Para cargar familiares, respondé que sí.";
+        if (errores.Count > 0)
+            return ConErrores(errores);
+
+        var registro = vinculo.RegistroSaludFamiliar ??= new RegistroSaludFamiliar { FechaRegistro = vinculo.FechaIngreso };
+        registro.PoseeFamiliaresAfiliados = request.Posee;
+        foreach (var sobra in registro.Familiares.Where(f => lista.All(n => n.Dni != f.DNI)).ToList())
+            db.Remove(sobra);
+        foreach (var (nombre, dni) in lista)
+            if (registro.Familiares.FirstOrDefault(f => f.DNI == dni) is { } actual)
+                actual.NombreCompleto = nombre;
+            else
+                registro.Familiares.Add(new FamiliarSaludFamiliar { NombreCompleto = nombre, DNI = dni });
+        return await Guardar(vinculo, cancellationToken);
+    }
+
     /// <summary>El paciente dejó el programa en esa sede. No borra nada. También corrige la fecha o el motivo.</summary>
     [HttpPut("{vinculoId:long}/baja")]
     public async Task<ActionResult<ProgramaFichaResponse>> DarDeBaja(
@@ -261,12 +322,17 @@ public class FichasController(IssunneDbContext db) : ControllerBase
             .Include(v => v.RegistroUpcm!.Seguimientos)
             .Include(v => v.RegistroUpcm!.Gastos)
             .Include(v => v.RegistroSaludFamiliar!.Gastos)
+            .Include(v => v.RegistroSaludFamiliar!.Atenciones)
+            .Include(v => v.RegistroSaludFamiliar!.Familiares)
             .Include(v => v.Derivaciones)
             .AsSplitQuery();
     }
 
     private Task<PacientePrograma?> Buscar(long pacienteId, long vinculoId, CancellationToken cancellationToken) =>
         Vinculos(pacienteId).FirstOrDefaultAsync(v => v.PacienteProgramaId == vinculoId, cancellationToken);
+
+    private static AtencionSaludFamiliar? BuscarAtencionSF(PacientePrograma vinculo, string id) =>
+        vinculo.RegistroSaludFamiliar?.Atenciones.FirstOrDefault(a => Ficha.IdDe(a) == id);
 
     private static Visita? BuscarVisita(PacientePrograma vinculo, string id) =>
         vinculo.RegistroUpcm is null ? null : Visita.De(vinculo.RegistroUpcm).FirstOrDefault(v => v.Id == id);

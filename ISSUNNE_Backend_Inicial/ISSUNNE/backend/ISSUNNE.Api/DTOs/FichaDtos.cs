@@ -8,15 +8,35 @@ public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, stri
     IReadOnlyList<ProgramaFichaResponse> Programas);
 
 /// <param name="Valores">Los datos con los que ingresó. Las claves son las de GET /api/planillas/columnas. Solo están los que tienen dato.</param>
-/// <param name="VecesAtendido">Incluye las atenciones anteriores que figuran en la planilla y no están cargadas.</param>
+/// <param name="VecesAtendido">En UPCM, incluye las atenciones anteriores que figuran en la planilla y no están cargadas.</param>
 /// <param name="AtencionesCargadas">Las que tienen datos en el sistema, sin contar los turnos cancelados.</param>
 /// <param name="Metas">Solo en UPCM.</param>
 /// <param name="Baja">Null si está activo.</param>
+/// <param name="Familiares">Solo en Salud Familiar.</param>
 public record ProgramaFichaResponse(long VinculoId, string Codigo, string Nombre, string Sede, string Estado, DateTime? FechaIngreso,
     IReadOnlyDictionary<string, object> Valores, decimal? Imc, int VecesAtendido, int AtencionesCargadas, int TurnosCancelados,
     IReadOnlyList<AtencionResponse> Atenciones, IReadOnlyList<GastoResponse> Gastos, decimal TotalGastos,
     IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones, BajaResponse? Baja,
-    IReadOnlyList<TipoGastoResponse> TiposDeGasto);
+    IReadOnlyList<TipoGastoResponse> TiposDeGasto, FamiliaresResponse? Familiares);
+
+/// <param name="Posee">Si tiene familiares que también son afiliados de ISSUNNE. Null: todavía no se preguntó.</param>
+public record FamiliaresResponse(bool? Posee, IReadOnlyList<FamiliarResponse> Lista);
+
+public record FamiliarResponse(long FamiliarId, string NombreCompleto, string DNI);
+
+/// <summary>Reemplaza la respuesta y la lista entera.</summary>
+public class GuardarFamiliaresRequest
+{
+    /// <summary>Con true hay que indicar al menos un familiar; con false o null, ninguno.</summary>
+    public bool? Posee { get; set; }
+    [MaxLength(30)] public List<FamiliarRequest> Lista { get; set; } = [];
+}
+
+public class FamiliarRequest
+{
+    [StringLength(200)] public string? NombreCompleto { get; set; }
+    [StringLength(20)] public string? DNI { get; set; }
+}
 
 /// <summary>Un estudio o una atención que se puede elegir al cargar un gasto. Los que ya no se usan aparecen solo si algún gasto los tiene.</summary>
 /// <param name="Clase">ESTUDIO o ATENCION.</param>
@@ -30,6 +50,7 @@ public class GuardarBajaRequest
     [StringLength(500)] public string? Motivo { get; set; }
 }
 
+/// <param name="Id">"A" o "S" y un número en UPCM; "F" y un número en Salud Familiar.</param>
 /// <param name="Orden">1 para la 1ª atención, 2 para la 2ª... Null si el turno se canceló.</param>
 public record AtencionResponse(string Id, int? Orden, DateTime? Fecha, bool Cancelada, IReadOnlyDictionary<string, object> Valores, decimal? Imc);
 
@@ -75,4 +96,5 @@ public record ColumnaFichaResponse(string Clave, string Titulo, string Grupo, st
     decimal? Minimo, decimal? Maximo, bool Futura, string? Codigo);
 
 public record ColumnasFichaResponse(IReadOnlyList<ColumnaFichaResponse> RegistroUpcm, IReadOnlyList<ColumnaFichaResponse> AtencionUpcm,
-    IReadOnlyList<ColumnaFichaResponse> SaludFamiliar, IReadOnlyList<ColumnaFichaResponse> Gastos);
+    IReadOnlyList<ColumnaFichaResponse> SaludFamiliar, IReadOnlyList<ColumnaFichaResponse> Gastos,
+    IReadOnlyList<ColumnaFichaResponse> AtencionSaludFamiliar);

@@ -131,6 +131,25 @@ public static class Catalogo
         Gasto("otrosGastos", "Otros estudios ($)", "OTROS") with { Alias = ["OTROS (Estudios como CHAGAS, etc)"] }
     ]);
 
+    /// <summary>
+    /// Una consulta de Salud Familiar, o un turno cancelado. No es una hoja que se importe: se carga desde la ficha, y se
+    /// exporta en una hoja solo para consultar.
+    /// </summary>
+    public static readonly Hoja HojaAtencionSaludFamiliar = new(TipoHoja.AtencionSaludFamiliar, "Atenciones de Salud Familiar",
+    [
+        new("fecha", "Fecha", TipoDato.Fecha, Destino.Atencion, nameof(AtencionSaludFamiliar.FechaAtencion)),
+        new("cancelado", "¿Turno cancelado?", TipoDato.SiNo, Destino.Atencion, nameof(AtencionSaludFamiliar.TurnoCancelado)) { Opciones = SiNo },
+        new("motivoConsulta", "Motivo de la consulta", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.MotivoConsulta)),
+        new("medico", "Médico/a que atendió", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.MedicoAtendio)),
+        new("peso", "Peso kg", TipoDato.Decimal, Destino.Atencion, nameof(AtencionSaludFamiliar.PesoKg)) { Minimo = 2, Maximo = 400 },
+        new("pas", "PAS", TipoDato.Entero, Destino.Atencion, nameof(AtencionSaludFamiliar.PAS)) { Minimo = 50, Maximo = 300 },
+        new("pad", "PAD", TipoDato.Entero, Destino.Atencion, nameof(AtencionSaludFamiliar.PAD)) { Minimo = 20, Maximo = 200 },
+        new("derivaciones", "Derivaciones", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.Derivaciones)),
+        new("debeVolver", "¿Debe volver?", TipoDato.Respuesta, Destino.Atencion, nameof(AtencionSaludFamiliar.DebeVolver)) { Opciones = SiNo },
+        new("motivoAusencia", "Motivo de la cancelación", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.MotivoAusenciaCancelacion)),
+        new("observaciones", "Observaciones", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.Observaciones))
+    ]);
+
     public static readonly IReadOnlyList<Hoja> Hojas = [HojaRegistroUpcm, HojaSeguimientoUpcm, HojaSaludFamiliar];
 
     private static Columna Registro(string clave, string titulo, TipoDato tipo, string propiedad) =>
