@@ -59,6 +59,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: gastos en la ficha de los dos programas, tipos de gasto por sede y gastos en los gráficos.
 - [x] API: atenciones, turnos cancelados y familiares afiliados en Salud Familiar.
 - [x] Frontend Angular: atenciones y familiares afiliados en la ficha de Salud Familiar, y sus atenciones en los gráficos.
+- [x] API: los gráficos ya no esperan cuando SQL Server tiene poca memoria.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
