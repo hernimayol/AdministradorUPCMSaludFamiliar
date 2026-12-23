@@ -6,6 +6,7 @@ import {
   ColumnasFicha,
   Ficha,
   GuardarDerivacion,
+  GuardarFamiliares,
   GuardarGasto,
   ProgramaFicha,
 } from './ficha.models';
@@ -81,6 +82,15 @@ export class FichaService {
 
   borrarDerivacion(pacienteId: number, vinculoId: number, id: number): Observable<ProgramaFicha> {
     return this.http.delete<ProgramaFicha>(`${url(pacienteId, vinculoId)}/derivaciones/${id}`);
+  }
+
+  /** Reemplaza la respuesta y la lista entera. Solo en Salud Familiar. */
+  guardarFamiliares(
+    pacienteId: number,
+    vinculoId: number,
+    familiares: GuardarFamiliares,
+  ): Observable<ProgramaFicha> {
+    return this.http.put<ProgramaFicha>(`${url(pacienteId, vinculoId)}/familiares`, familiares);
   }
 
   /** También corrige la fecha o el motivo de una baja. */

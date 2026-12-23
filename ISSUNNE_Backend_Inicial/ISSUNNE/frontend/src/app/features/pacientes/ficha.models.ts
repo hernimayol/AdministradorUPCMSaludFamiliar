@@ -27,9 +27,11 @@ export interface ColumnasFicha {
   atencionUpcm: ColumnaFicha[];
   saludFamiliar: ColumnaFicha[];
   gastos: ColumnaFicha[];
+  atencionSaludFamiliar: ColumnaFicha[];
 }
 
 export interface Atencion {
+  /** "A" o "S" y un número en UPCM; "F" y un número en Salud Familiar. */
   id: string;
   /** 1 para la 1ª atención, 2 para la 2ª... Null en los turnos cancelados. */
   orden: number | null;
@@ -117,6 +119,27 @@ export interface ProgramaFicha {
   baja: BajaPrograma | null;
   /** Los estudios y las atenciones que se pueden elegir al cargar un gasto. */
   tiposDeGasto: TipoGasto[];
+  /** Solo en Salud Familiar. */
+  familiares: Familiares | null;
+}
+
+/** Familiares del paciente que también son afiliados de ISSUNNE. */
+export interface Familiares {
+  /** Null: todavía no se preguntó. */
+  posee: boolean | null;
+  lista: Familiar[];
+}
+
+export interface Familiar {
+  familiarId: number;
+  nombreCompleto: string;
+  /** Solo los números. */
+  dni: string;
+}
+
+export interface GuardarFamiliares {
+  posee: boolean | null;
+  lista: { nombreCompleto: string; dni: string }[];
 }
 
 export interface Ficha extends Omit<Paciente, 'programas'> {

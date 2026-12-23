@@ -1,0 +1,151 @@
+@let d = datos();
+@let id = prefijo();
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h3 class="h6 mb-0">Familiares afiliados a ISSUNNE</h3>
+    @if (!editando()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        aria-label="Modificar los familiares afiliados"
+        (click)="abrir()"
+      >
+        Modificar
+      </button>
+    }
+  </div>
+  <div class="card-body">
+    <div role="status">
+      @if (aviso(); as mensaje) {
+        <div class="alert alert-success">{{ mensaje }}</div>
+      }
+    </div>
+
+    @if (editando()) {
+      <form novalidate (submit)="guardar($event)">
+        <fieldset class="mb-3" [attr.aria-describedby]="id + '-posee-error'">
+          <legend class="form-label fs-6">¿Posee familiares que sean afiliados de ISSUNNE?</legend>
+          @for (o of [true, false]; track o) {
+            <div class="form-check form-check-inline">
+              <input
+                type="radio"
+                class="form-check-input"
+                [name]="id + '-posee'"
+                [id]="id + '-' + (o ? 'si' : 'no')"
+                [checked]="posee() === o"
+                [class.is-invalid]="!!errores()['posee']"
+                (change)="responder(o)"
+              />
+              <label class="form-check-label" [for]="id + '-' + (o ? 'si' : 'no')">{{
+                o ? 'Sí' : 'No'
+              }}</label>
+            </div>
+          }
+          @if (errores()['posee']; as mensaje) {
+            <div class="text-danger small" [id]="id + '-posee-error'">{{ mensaje }}</div>
+          }
+        </fieldset>
+
+        @if (posee()) {
+          <p class="mb-2">Indíquenos su nombre completo y DNI:</p>
+          @for (f of filas(); track $index; let i = $index) {
+            @let fila = id + '-' + i;
+            <fieldset class="border rounded p-3 mb-3">
+              <legend class="visually-hidden">Familiar {{ i + 1 }}</legend>
+              <div class="row g-2 align-items-start">
+                <div class="col-md-6">
+                  <label class="form-label" [for]="fila + '-nombre'">Nombre completo</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    maxlength="200"
+                    autocomplete="off"
+                    [id]="fila + '-nombre'"
+                    [value]="f.nombreCompleto"
+                    [class.is-invalid]="!!errores()['lista[' + i + '].nombreCompleto']"
+                    [attr.aria-invalid]="!!errores()['lista[' + i + '].nombreCompleto']"
+                    [attr.aria-describedby]="fila + '-nombre-error'"
+                    (input)="escribir(i, 'nombreCompleto', $event)"
+                  />
+                  <div class="invalid-feedback" [id]="fila + '-nombre-error'">
+                    {{ errores()['lista[' + i + '].nombreCompleto'] }}
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" [for]="fila + '-dni'">DNI</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control"
+                    maxlength="20"
+                    autocomplete="off"
+                    [id]="fila + '-dni'"
+                    [value]="f.dni"
+                    [class.is-invalid]="!!errores()['lista[' + i + '].dni']"
+                    [attr.aria-invalid]="!!errores()['lista[' + i + '].dni']"
+                    [attr.aria-describedby]="fila + '-dni-error'"
+                    (input)="escribir(i, 'dni', $event)"
+                  />
+                  <div class="invalid-feedback" [id]="fila + '-dni-error'">
+                    {{ errores()['lista[' + i + '].dni'] }}
+                  </div>
+                </div>
+                <div class="col-md-2 d-flex align-items-md-end pt-md-4">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger mt-md-2"
+                    [attr.aria-label]="'Quitar al familiar ' + (i + 1)"
+                    [disabled]="guardando()"
+                    (click)="quitar(i)"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+          }
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary mb-3"
+            [disabled]="guardando()"
+            (click)="agregar()"
+          >
+            + Agregar familiar
+          </button>
+        }
+
+        @if (error(); as mensaje) {
+          <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+        }
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="guardando()"
+            (click)="cerrar()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    } @else {
+      <p class="mb-0" [class.mb-2]="d.lista.length > 0">
+        ¿Posee familiares que sean afiliados de ISSUNNE?
+        <strong>{{ d.posee === null ? 'Sin responder' : d.posee ? 'Sí' : 'No' }}</strong>
+      </p>
+      @if (d.lista.length > 0) {
+        <ul class="list-group">
+          @for (f of d.lista; track f.familiarId) {
+            <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+              <span class="text-break">{{ f.nombreCompleto }}</span>
+              <span class="text-muted">DNI {{ mostrarDni(f.dni) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</div>

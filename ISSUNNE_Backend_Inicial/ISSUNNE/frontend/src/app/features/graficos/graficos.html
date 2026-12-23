@@ -40,87 +40,83 @@
     }
   </div>
 
-  @if (programa() === 'UPCM') {
-    <section aria-labelledby="titulo-turnos">
-      <h2 id="titulo-turnos" class="h4 border-bottom pb-2 mb-3">Atenciones y turnos cancelados</h2>
-      @if (t.atendidas + t.canceladas === 0) {
-        <p class="text-muted mb-5">No hay atenciones de UPCM en este período.</p>
-      } @else {
-        <div class="d-flex flex-wrap mb-3">
-          <p class="me-5 mb-0">
-            <span class="fs-2 fw-semibold">{{ mostrarNumero(t.atendidas) }}</span>
-            <span class="text-muted"> {{ t.atendidas === 1 ? 'atención' : 'atenciones' }}</span>
-          </p>
-          <p class="mb-0">
-            <span class="fs-2 fw-semibold">{{ mostrarNumero(t.canceladas) }}</span>
-            <span class="text-muted">
-              {{ t.canceladas === 1 ? 'turno cancelado' : 'turnos cancelados' }} ({{
-                t.porcentaje
-              }}
-              % del total)</span
-            >
-          </p>
+  <section aria-labelledby="titulo-turnos">
+    <h2 id="titulo-turnos" class="h4 border-bottom pb-2 mb-3">Atenciones y turnos cancelados</h2>
+    @if (t.atendidas + t.canceladas === 0) {
+      <p class="text-muted mb-5">No hay atenciones de {{ nombrePrograma() }} en este período.</p>
+    } @else {
+      <div class="d-flex flex-wrap mb-3">
+        <p class="me-5 mb-0">
+          <span class="fs-2 fw-semibold">{{ mostrarNumero(t.atendidas) }}</span>
+          <span class="text-muted"> {{ t.atendidas === 1 ? 'atención' : 'atenciones' }}</span>
+        </p>
+        <p class="mb-0">
+          <span class="fs-2 fw-semibold">{{ mostrarNumero(t.canceladas) }}</span>
+          <span class="text-muted">
+            {{ t.canceladas === 1 ? 'turno cancelado' : 'turnos cancelados' }} ({{ t.porcentaje }} %
+            del total)</span
+          >
+        </p>
+      </div>
+      <div class="row">
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Por mes</h3>
+            <div class="card-body">
+              @if (t.porMes.length > 0) {
+                <app-grafico
+                  tipo="columnas"
+                  titulo="Atenciones y turnos cancelados por mes"
+                  categoria="Mes"
+                  [series]="seriesDeTurnos"
+                  [datos]="t.porMes"
+                />
+              }
+              @if (t.sinMes > 0) {
+                <p class="small text-muted mt-3 mb-0">
+                  Las que no tienen fecha ({{ t.sinMes }}) no están en este gráfico.
+                </p>
+              }
+            </div>
+          </div>
         </div>
-        <div class="row">
-          <div class="col-xl-6">
-            <div class="card mb-4">
-              <h3 class="card-header h6 mb-0">Por mes</h3>
-              <div class="card-body">
-                @if (t.porMes.length > 0) {
-                  <app-grafico
-                    tipo="columnas"
-                    titulo="Atenciones y turnos cancelados por mes"
-                    categoria="Mes"
-                    [series]="seriesDeTurnos"
-                    [datos]="t.porMes"
-                  />
-                }
-                @if (t.sinMes > 0) {
-                  <p class="small text-muted mt-3 mb-0">
-                    Las que no tienen fecha ({{ t.sinMes }}) no están en este gráfico.
+        <div class="col-xl-6">
+          <div class="card mb-4">
+            <h3 class="card-header h6 mb-0">Motivos de cancelación</h3>
+            <div class="card-body">
+              @if (t.motivos.length > 0) {
+                <app-grafico
+                  tipo="barras"
+                  titulo="Turnos cancelados por motivo"
+                  categoria="Motivo"
+                  [series]="seriesDeMotivos"
+                  [datos]="t.motivos"
+                />
+                <details class="small mt-2">
+                  <summary>Ver los motivos como se cargaron</summary>
+                  <p class="text-muted mt-2 mb-2">
+                    El sistema los agrupa según las palabras que encuentra.
                   </p>
-                }
-              </div>
-            </div>
-          </div>
-          <div class="col-xl-6">
-            <div class="card mb-4">
-              <h3 class="card-header h6 mb-0">Motivos de cancelación</h3>
-              <div class="card-body">
-                @if (t.motivos.length > 0) {
-                  <app-grafico
-                    tipo="barras"
-                    titulo="Turnos cancelados por motivo"
-                    categoria="Motivo"
-                    [series]="seriesDeMotivos"
-                    [datos]="t.motivos"
-                  />
-                  <details class="small mt-2">
-                    <summary>Ver los motivos como se cargaron</summary>
-                    <p class="text-muted mt-2 mb-2">
-                      El sistema los agrupa según las palabras que encuentra.
-                    </p>
-                    <dl class="mb-0">
-                      @for (m of t.motivos; track m.etiqueta) {
-                        <dt>{{ m.etiqueta }}</dt>
-                        @for (texto of m.textos; track texto) {
-                          <dd class="mb-1 text-break">{{ texto }}</dd>
-                        } @empty {
-                          <dd class="text-muted mb-1">—</dd>
-                        }
+                  <dl class="mb-0">
+                    @for (m of t.motivos; track m.etiqueta) {
+                      <dt>{{ m.etiqueta }}</dt>
+                      @for (texto of m.textos; track texto) {
+                        <dd class="mb-1 text-break">{{ texto }}</dd>
+                      } @empty {
+                        <dd class="text-muted mb-1">—</dd>
                       }
-                    </dl>
-                  </details>
-                } @else {
-                  <p class="text-muted mb-0">No hay turnos cancelados en este período.</p>
-                }
-              </div>
+                    }
+                  </dl>
+                </details>
+              } @else {
+                <p class="text-muted mb-0">No hay turnos cancelados en este período.</p>
+              }
             </div>
           </div>
         </div>
-      }
-    </section>
-  }
+      </div>
+    }
+  </section>
 
   <section aria-labelledby="titulo-gastos">
     <h2 id="titulo-gastos" class="h4 border-bottom pb-2 mb-3">Gastos en estudios y atenciones</h2>

@@ -20,8 +20,13 @@ export interface Indicadores {
     cantidad: number;
     sinImporte: number;
   })[];
-  atenciones: (DelMes & { atendidas: number; canceladas: number })[];
-  cancelaciones: (DelMes & { tipo: string; cantidad: number; textos: string[] })[];
+  atenciones: (DelMes & { programa: CodigoPrograma; atendidas: number; canceladas: number })[];
+  cancelaciones: (DelMes & {
+    programa: CodigoPrograma;
+    tipo: string;
+    cantidad: number;
+    textos: string[];
+  })[];
   /** Según la última medición de cada paciente: no dependen del mes. */
   metas: {
     sede: Sede;
