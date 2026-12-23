@@ -40,15 +40,17 @@ public class DepuradorAuditoria(IssunneDbContext db)
         {
             Entidad = "Auditoria", EntidadId = "-", Accion = Accion, Fecha = ahora,
             Detalle = JsonSerializer.Serialize(borrados.ToDictionary(b => b.Plazo.Accion,
-                b => $"{b.Cantidad} anteriores al {Dia(b.AntesDe)}"))
+                b => $"{b.Cantidad} {(b.Cantidad == 1 ? "anterior" : "anteriores")} al {Dia(b.AntesDe)}"))
         });
         db.Notificaciones.Add(new Notificacion
         {
             Fecha = ahora, Tipo = TiposNotificacion.AuditoriaDepurada, Enlace = "/auditoria",
             Titulo = "Se borraron registros vencidos de la auditoría",
-            Mensaje = $"Se borraron {total} {(total == 1 ? "registro" : "registros")} que pasaron el plazo en que se guardan: "
+            Mensaje = (total == 1
+                    ? "Se borró 1 registro que pasó el plazo en que se guarda: "
+                    : $"Se borraron {total} registros que pasaron el plazo en que se guardan: ")
                 + string.Join("; ", borrados.Select(b =>
-                    $"{LectorAuditoria.Columna("Auditoria", b.Plazo.Accion).ToLowerInvariant()}, {b.Cantidad} de más de {b.Plazo.Anios} años"))
+                    $"{LectorAuditoria.Columna("Auditoria", b.Plazo.Accion).ToLowerInvariant()}, {b.Cantidad} de más de {b.Plazo.Anios} {(b.Plazo.Anios == 1 ? "año" : "años")}"))
                 + "."
         });
         await db.SaveChangesAsync(cancellationToken);
