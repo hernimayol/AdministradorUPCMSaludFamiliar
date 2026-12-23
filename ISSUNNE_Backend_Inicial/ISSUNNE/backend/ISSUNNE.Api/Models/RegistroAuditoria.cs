@@ -9,7 +9,10 @@ public class RegistroAuditoria
     /// <summary>Nombre de la tabla.</summary>
     public string Entidad { get; set; } = string.Empty;
     public string EntidadId { get; set; } = string.Empty;
-    /// <summary>ALTA, MODIFICACION, BAJA, CONSULTA (una ficha), BUSQUEDA (una lista) o EXPORTACION.</summary>
+    /// <summary>
+    /// ALTA, MODIFICACION, BAJA, CONSULTA (una ficha), BUSQUEDA (una lista), EXPORTACION, o DEPURACION: cuando se
+    /// borraron los registros vencidos (ver <see cref="Data.DepuradorAuditoria"/>).
+    /// </summary>
     public string Accion { get; set; } = string.Empty;
     public DateTime Fecha { get; set; }
     /// <summary>JSON con los valores. En una modificación, solo los campos que cambiaron. En una búsqueda, lo buscado y los Id encontrados.</summary>

@@ -254,3 +254,20 @@ Content-Type: application/json
   "nombre": "Ecocardiograma",
   "activo": false
 }
+
+### Notificaciones (las 30 más nuevas, y cuántas no se leyeron)
+GET {{ISSUNNE.Api_HostAddress}}/api/notificaciones
+Authorization: Bearer {{token}}
+
+### Marcar notificaciones como leídas (sin "ids", todas)
+POST {{ISSUNNE.Api_HostAddress}}/api/notificaciones/leidas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ids": [1]
+}
+
+### Cuándo se borraron registros vencidos de la auditoría (solo el administrador general)
+GET {{ISSUNNE.Api_HostAddress}}/api/auditoria?accion=DEPURACION
+Authorization: Bearer {{token}}

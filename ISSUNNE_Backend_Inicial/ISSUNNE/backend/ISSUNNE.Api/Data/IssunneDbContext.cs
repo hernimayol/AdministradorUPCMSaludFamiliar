@@ -20,10 +20,14 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     public DbSet<Importacion> Importaciones => Set<Importacion>();
     public DbSet<FilaImportacion> FilasImportacion => Set<FilaImportacion>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
+    public DbSet<RetencionAuditoria> RetencionAuditoria => Set<RetencionAuditoria>();
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<NotificacionLeida> NotificacionesLeidas => Set<NotificacionLeida>();
 
     /// <summary>
     /// Guarda los cambios y su auditoría en la misma transacción: si falla una parte, no queda ninguna.
-    /// No pasan por acá ExecuteUpdate, ExecuteDelete ni el SQL directo: no usarlos para modificar datos.
+    /// No pasan por acá ExecuteUpdate, ExecuteDelete ni el SQL directo: no usarlos para modificar datos. La única
+    /// excepción es <see cref="DepuradorAuditoria"/>, que borra registros de la misma auditoría y deja asentado cuántos.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -210,6 +214,34 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.EntidadId).HasMaxLength(80).IsRequired();
             entity.Property(x => x.Accion).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+        });
+
+        modelBuilder.Entity<RetencionAuditoria>(entity =>
+        {
+            entity.ToTable("RetencionAuditoria");
+            entity.HasKey(x => x.Accion);
+            entity.Property(x => x.Accion).HasMaxLength(20).IsUnicode(false);
+        });
+
+        modelBuilder.Entity<Notificacion>(entity =>
+        {
+            entity.ToTable("Notificaciones");
+            entity.HasKey(x => x.NotificacionId);
+            entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.Property(x => x.Tipo).HasMaxLength(40).IsUnicode(false).IsRequired();
+            entity.Property(x => x.Titulo).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Mensaje).HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.Enlace).HasMaxLength(200);
+            entity.HasOne<Sede>().WithMany().HasForeignKey(x => x.SedeId);
+        });
+
+        modelBuilder.Entity<NotificacionLeida>(entity =>
+        {
+            entity.ToTable("NotificacionesLeidas");
+            entity.HasKey(x => new { x.NotificacionId, x.UsuarioId });
+            entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.HasOne<Notificacion>().WithMany().HasForeignKey(x => x.NotificacionId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
         });
     }

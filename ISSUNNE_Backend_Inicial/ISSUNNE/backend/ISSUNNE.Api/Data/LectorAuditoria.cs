@@ -75,7 +75,10 @@ public static partial class LectorAuditoria
         ["MotivoConsulta"] = "Motivo de la consulta", ["MedicoAtendio"] = "Médico/a que atendió", ["NombreCompleto"] = "Nombre completo", ["Categoria"] = "Estudio o atención", ["Clase"] = "Estudio o atención con un profesional", ["Profesion"] = "Profesión o programa",
         ["FechaTurno"] = "Fecha del turno", ["Asistio"] = "¿Asistió?", ["Codigo"] = "Código", ["NombreArchivo"] = "Archivo",
         ["PasswordHash"] = "Contraseña", ["DebeCambiarPassword"] = "Debe cambiar la contraseña", ["LockoutEnd"] = "Cuenta bloqueada hasta",
-        ["dni"] = "DNI buscado", ["nombre"] = "Nombre buscado", ["pacientes"] = "Pacientes"
+        ["dni"] = "DNI buscado", ["nombre"] = "Nombre buscado", ["pacientes"] = "Pacientes",
+        // Lo que se borró de cada acción, cuando se borran los registros vencidos.
+        ["Auditoria.ALTA"] = "Cargas", ["Auditoria.MODIFICACION"] = "Cambios", ["Auditoria.BAJA"] = "Borrados",
+        ["Auditoria.CONSULTA"] = "Fichas vistas", ["Auditoria.BUSQUEDA"] = "Búsquedas", ["Auditoria.EXPORTACION"] = "Exportaciones"
     };
 
     public static string Tabla(string entidad) => Tablas.GetValueOrDefault(entidad, entidad);

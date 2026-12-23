@@ -49,6 +49,9 @@ if (Encoding.UTF8.GetByteCount(jwt.Key) < 32)
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Seccion));
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<ISSUNNE.Api.Planillas.Importador>();
+builder.Services.AddScoped<ISSUNNE.Api.Data.DepuradorAuditoria>();
+// Borra una vez por día los registros vencidos de la auditoría.
+builder.Services.AddHostedService<ISSUNNE.Api.Data.DepuracionDiaria>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
