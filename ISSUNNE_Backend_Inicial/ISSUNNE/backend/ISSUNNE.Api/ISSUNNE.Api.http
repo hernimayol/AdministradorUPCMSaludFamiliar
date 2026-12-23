@@ -184,7 +184,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "valores": { "LDL": 70, "PAS": 130, "PAD": 80 }
+  "valores": { "LDL": 70, "PAS": 130, "PAD": 80, "HBA1C": 7 }
 }
 
 ### Cargar un gasto (los códigos de "categoria" están en tiposDeGasto de la ficha)

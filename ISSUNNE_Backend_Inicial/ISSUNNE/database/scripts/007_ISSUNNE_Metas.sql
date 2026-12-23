@@ -2,7 +2,7 @@
    Version: 0.7 - requiere haber ejecutado 006_ISSUNNE_Ficha.sql.
    - MetasUPCM: el valor de cada meta en cada sede. Las dos arrancan con los de la planilla.
    Qué mide cada una y si es un máximo o un mínimo está en backend/ISSUNNE.Api/Planillas/Metas.cs.
-   Falta HbA1c: se agrega cuando el equipo médico confirme si esa columna tiene glucemias.
+   La HbA1c se agrega en 012_ISSUNNE_MetaHbA1c.sql.
    Se puede ejecutar más de una vez: no pisa las metas que ya se cambiaron.
 */
 SET ANSI_NULLS ON;
