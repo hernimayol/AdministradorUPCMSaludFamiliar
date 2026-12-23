@@ -47,7 +47,19 @@ describe('Auditoría', () => {
     await fixture.whenStable();
   }
 
+  function iniciarSesion(rol: string) {
+    sessionStorage.setItem(
+      'issunne.sesion',
+      JSON.stringify({
+        token: 't',
+        expira: new Date(Date.now() + 3_600_000).toISOString(),
+        usuario: { usuarioId: 1, nombre: 'Ana', email: 'a@b.local', activo: true, roles: [rol] },
+      }),
+    );
+  }
+
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -80,6 +92,45 @@ describe('Auditoría', () => {
     expect(texto()).toContain('El sistema');
     expect(raiz().querySelectorAll('details')).toHaveLength(1);
     expect(texto()).not.toContain('Ver más');
+  });
+
+  it('el administrador general puede ver cuándo se borraron los registros vencidos', async () => {
+    iniciarSesion('ADMINISTRADOR');
+    await abrir();
+    pedido().flush({ registros: [], siguiente: null });
+    await fixture.whenStable();
+    elegir('ver', 'vencidos');
+    await filtrar();
+    const p = pedido();
+    expect(p.request.params.getAll('accion')).toEqual(['DEPURACION']);
+    p.flush({
+      registros: [
+        registro(5, {
+          accion: 'DEPURACION',
+          usuario: null,
+          que: 'Auditoría',
+          sobre: null,
+          pacienteId: null,
+          sede: null,
+          datos: [{ dato: 'Cargas', antes: null, despues: '3 anteriores al 23/12/2016' }],
+        }),
+      ],
+      siguiente: null,
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('El sistema');
+    expect(texto()).toContain('Borró lo vencido Auditoría Cargas: 3 anteriores al 23/12/2016');
+  });
+
+  it('una sede no tiene la opción de los registros vencidos', async () => {
+    iniciarSesion('CORRIENTES');
+    await abrir();
+    pedido().flush({ registros: [], siguiente: null });
+    const opciones = [...raiz().querySelectorAll('#ver option')].map((o) =>
+      o.getAttribute('value'),
+    );
+    expect(opciones).not.toContain('vencidos');
+    expect(opciones).toContain('todo');
   });
 
   it('"Ver más" agrega los anteriores con los filtros aplicados, no con los que se están tocando', async () => {

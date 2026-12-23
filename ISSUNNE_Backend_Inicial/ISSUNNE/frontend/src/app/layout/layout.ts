@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 
 import { NOMBRES_ROL, Rol } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
+import { Notificaciones } from '../features/notificaciones/notificaciones';
 
 interface OpcionMenu {
   texto: string;
@@ -53,7 +54,7 @@ const MENU: OpcionMenu[] = [
 /** Estructura de las pantallas con sesión iniciada: barra superior y menú lateral (SB Admin). */
 @Component({
   selector: 'app-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Notificaciones, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './layout.html',
   host: { class: 'd-block sb-nav-fixed', '[class.sb-sidenav-toggled]': 'menuAlternado()' },
 })
@@ -71,6 +72,10 @@ export class Layout {
         ? opcion.ruta === '/mi-contrasena'
         : !opcion.roles || this.auth.tieneAlgunRol(opcion.roles),
     ),
+  );
+  /** Con la contraseña provisoria, la API no responde nada más. */
+  protected readonly conNotificaciones = computed(
+    () => !this.auth.usuario()?.debeCambiarPassword && this.auth.sedes().length > 0,
   );
   protected readonly roles = computed(() =>
     (this.auth.usuario()?.roles ?? []).map((rol) => NOMBRES_ROL[rol] ?? rol).join(', '),

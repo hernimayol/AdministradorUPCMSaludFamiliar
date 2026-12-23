@@ -1,6 +1,14 @@
 import { NOMBRES_ROL, Sede } from '../../core/auth/auth.models';
 
-export type Accion = 'ALTA' | 'MODIFICACION' | 'BAJA' | 'CONSULTA' | 'BUSQUEDA' | 'EXPORTACION';
+export type Accion =
+  | 'ALTA'
+  | 'MODIFICACION'
+  | 'BAJA'
+  | 'CONSULTA'
+  | 'BUSQUEDA'
+  | 'EXPORTACION'
+  /** La API borró los registros que pasaron el plazo en que se guardan. Solo lo ve el administrador general. */
+  | 'DEPURACION';
 
 export interface DatoAuditado {
   dato: string;
@@ -38,7 +46,12 @@ export interface UsuarioAuditoria {
 }
 
 /** Qué se puede elegir ver. Sin acciones, muestra todo. */
-export const OPCIONES: readonly { codigo: string; texto: string; acciones: Accion[] }[] = [
+export const OPCIONES: readonly {
+  codigo: string;
+  texto: string;
+  acciones: Accion[];
+  soloGeneral?: boolean;
+}[] = [
   {
     codigo: 'cambios',
     texto: 'Cargas, cambios y borrados',
@@ -52,6 +65,12 @@ export const OPCIONES: readonly { codigo: string; texto: string; acciones: Accio
     texto: 'Quién vio, buscó o exportó',
     acciones: ['CONSULTA', 'BUSQUEDA', 'EXPORTACION'],
   },
+  {
+    codigo: 'vencidos',
+    texto: 'Borrados de registros vencidos',
+    acciones: ['DEPURACION'],
+    soloGeneral: true,
+  },
   { codigo: 'todo', texto: 'Todo', acciones: [] },
 ];
 
@@ -62,6 +81,7 @@ export const VERBOS: Record<Accion, { texto: string; clase: string }> = {
   CONSULTA: { texto: 'Vio', clase: 'bg-secondary' },
   BUSQUEDA: { texto: 'Buscó', clase: 'bg-secondary' },
   EXPORTACION: { texto: 'Exportó', clase: 'bg-warning text-dark' },
+  DEPURACION: { texto: 'Borró lo vencido', clase: 'bg-dark' },
 };
 
 /** Qué tocó. Al ver una ficha o buscar, no son solo los datos personales. */
