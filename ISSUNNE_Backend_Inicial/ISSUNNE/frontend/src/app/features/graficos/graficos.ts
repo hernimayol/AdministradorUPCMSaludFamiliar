@@ -31,7 +31,7 @@ const DERIVACIONES: Serie[] = [
 ];
 
 /**
- * Los gráficos de un programa: en UPCM, turnos y metas; en los dos, gastos, ingresos, bajas y derivaciones. La API envía todo sumado por mes, y acá se filtra. */
+ * Los gráficos de un programa: atenciones y turnos cancelados, gastos, ingresos, bajas y derivaciones; en UPCM, también metas. La API envía todo sumado por mes, y acá se filtra. */
 @Component({
   selector: 'app-graficos',
   imports: [Grafico, RouterLink],
@@ -85,7 +85,7 @@ export class Graficos implements OnInit {
       .map((valor) => ({ valor, texto: `${nombreDeMes(valor, 'long')} de ${valor.slice(0, 4)}` }));
   });
 
-  /** Lo de este programa. Los turnos y las metas son de UPCM. */
+  /** Lo de este programa. Las metas son solo de UPCM. */
   private readonly propios = computed(() => {
     const i = this.indicadores();
     if (!i) return null;
@@ -93,8 +93,8 @@ export class Graficos implements OnInit {
     const esUpcm = programa === 'UPCM';
     return {
       gastos: i.gastos.filter((g) => g.programa === programa),
-      atenciones: esUpcm ? i.atenciones : [],
-      cancelaciones: esUpcm ? i.cancelaciones : [],
+      atenciones: i.atenciones.filter((a) => a.programa === programa),
+      cancelaciones: i.cancelaciones.filter((c) => c.programa === programa),
       metas: esUpcm ? i.metas : [],
       movimientos: i.movimientos.filter((m) => m.programa === programa),
       derivaciones: i.derivaciones.filter((d) => d.programa === programa),

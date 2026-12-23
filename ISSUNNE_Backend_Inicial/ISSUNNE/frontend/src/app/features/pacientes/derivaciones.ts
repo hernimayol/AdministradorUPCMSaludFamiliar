@@ -9,15 +9,20 @@ import { mensajeDeError } from '../../shared/errores';
 import { FechaPipe, hoy } from '../../shared/fechas';
 import { Derivacion, ProgramaFicha } from './ficha.models';
 import { FichaService } from './ficha.service';
-import { NOMBRES_PROGRAMA, PROGRAMAS } from './pacientes.models';
+import { CodigoPrograma, NOMBRES_PROGRAMA, PROGRAMAS } from './pacientes.models';
 
-const PROFESIONES = [
-  'Nutrición',
-  'Psicología',
-  'Oftalmología',
-  'Otorrinolaringología',
-  'Trabajo Social',
-];
+/** A dónde deriva cada programa con más frecuencia. */
+const PROFESIONES: Record<CodigoPrograma, string[]> = {
+  UPCM: ['Nutrición', 'Psicología', 'Oftalmología', 'Otorrinolaringología', 'Trabajo Social'],
+  SALUD_FAMILIAR: [
+    'Nutrición',
+    'Psicología',
+    'Oftalmología',
+    'Otorrinolaringología',
+    'Odontología',
+    'Trabajo Social',
+  ],
+};
 
 /** A quién se derivó al paciente desde un programa, y si asistió. */
 @Component({
@@ -53,7 +58,7 @@ export class Derivaciones {
     const { codigo, sede } = this.programa();
     const otraSede = SEDES.filter((s) => s !== sede);
     return [
-      ...PROFESIONES,
+      ...PROFESIONES[codigo],
       ...PROGRAMAS.filter((p) => p !== codigo).map((p) => NOMBRES_PROGRAMA[p]),
       ...otraSede.flatMap((s) => PROGRAMAS.map((p) => `${NOMBRES_PROGRAMA[p]} ${NOMBRES_ROL[s]}`)),
     ];

@@ -57,6 +57,19 @@ const COLUMNAS: ColumnasFicha = {
     columna('observaciones', 'Observaciones', 'ASISTENCIA', 'TEXTO'),
   ],
   saludFamiliar: [columna('medico', 'Médico/a referente', 'REGISTRO', 'TEXTO')],
+  atencionSaludFamiliar: [
+    columna('fecha', 'Fecha', 'ASISTENCIA', 'FECHA'),
+    columna('cancelado', '¿Turno cancelado?', 'ASISTENCIA', 'SINO', { opciones: ['Sí', 'No'] }),
+    columna('motivoConsulta', 'Motivo de la consulta', 'ASISTENCIA', 'TEXTO'),
+    columna('medico', 'Médico/a que atendió', 'ASISTENCIA', 'TEXTO'),
+    columna('peso', 'Peso kg', 'MEDICION', 'DECIMAL', { minimo: 2 }),
+    columna('pas', 'PAS', 'MEDICION', 'ENTERO', { minimo: 50 }),
+    columna('pad', 'PAD', 'MEDICION', 'ENTERO', { minimo: 20 }),
+    columna('derivaciones', 'Derivaciones', 'ASISTENCIA', 'TEXTO'),
+    columna('debeVolver', '¿Debe volver?', 'ASISTENCIA', 'RESPUESTA', { opciones: ['Sí', 'No'] }),
+    columna('motivoAusencia', 'Motivo de la cancelación', 'ASISTENCIA', 'TEXTO'),
+    columna('observaciones', 'Observaciones', 'ASISTENCIA', 'TEXTO'),
+  ],
   gastos: [
     columna('laboratorio', 'Laboratorio ($)', 'GASTO', 'IMPORTE', { codigo: 'LABORATORIO' }),
     columna('mamografia', 'Mamografía ($)', 'GASTO', 'IMPORTE', { codigo: 'MAMOGRAFIA' }),
@@ -153,6 +166,7 @@ const UPCM: ProgramaFicha = {
     },
   ],
   baja: null,
+  familiares: null,
   tiposDeGasto: [
     { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
     { codigo: 'FONDO_DE_OJO', nombre: 'Fondo de ojo', clase: 'ESTUDIO', activo: true },
@@ -185,6 +199,7 @@ const SALUD_FAMILIAR: ProgramaFicha = {
   totalGastos: 1500.5,
   metas: [],
   derivaciones: [],
+  familiares: { posee: null, lista: [] },
   tiposDeGasto: [
     { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
     { codigo: 'MAMOGRAFIA', nombre: 'Mamografía', clase: 'ESTUDIO', activo: true },
@@ -461,6 +476,140 @@ describe('Ficha del paciente', () => {
     expect(pedido.request.body).toEqual({ valores: { cancelado: 'No', numero: '' } });
   });
 
+  it('Salud Familiar carga atenciones con su motivo y médico, y turnos cancelados', async () => {
+    await verPrograma('SALUD_FAMILIAR');
+    expect(texto()).toContain('0 atenciones');
+    expect(texto()).not.toContain('Metas');
+    await tocar('+ Nueva atención');
+    const campos = [...raiz().querySelectorAll('form input, form select, form textarea')];
+    expect(campos.map((c) => c.id)).toContain('v4-nueva-motivoConsulta');
+    expect(campos.map((c) => c.id)).not.toContain('v4-nueva-circuito');
+    escribir('v4-nueva-fecha', '2026-09-01');
+    escribir('v4-nueva-motivoConsulta', 'Control');
+    escribir('v4-nueva-medico', 'Dra. Paz');
+    escribir('v4-nueva-pas', '120');
+    escribir('v4-nueva-pad', '80');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/4/atenciones');
+    expect(pedido.request.body).toEqual({
+      valores: {
+        fecha: '2026-09-01',
+        motivoConsulta: 'Control',
+        medico: 'Dra. Paz',
+        pas: '120',
+        pad: '80',
+      },
+    });
+    const nueva = {
+      id: 'F1',
+      orden: 1,
+      fecha: '2026-09-01T00:00:00',
+      cancelada: false,
+      valores: { fecha: '2026-09-01', motivoConsulta: 'Control', medico: 'Dra. Paz' },
+      imc: null,
+    };
+    pedido.flush({
+      ...SALUD_FAMILIAR,
+      vecesAtendido: 1,
+      atencionesCargadas: 1,
+      atenciones: [nueva],
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('1 atención');
+    expect(texto()).toContain('Control');
+
+    await tocar('+ Nueva atención');
+    await tocar('+ Turno cancelado');
+    const cancelado = [...raiz().querySelectorAll('form input, form select, form textarea')];
+    expect(cancelado.map((c) => c.id)).toEqual([
+      'v4-nueva-fecha',
+      'v4-nueva-motivoAusencia',
+      'v4-nueva-observaciones',
+    ]);
+    escribir('v4-nueva-fecha', '2026-09-08');
+    escribir('v4-nueva-motivoAusencia', 'Llovió');
+    await guardar();
+    expect(http.expectOne('/api/pacientes/7/ficha/4/atenciones').request.body).toEqual({
+      valores: { fecha: '2026-09-08', motivoAusencia: 'Llovió', cancelado: 'Sí' },
+    });
+  });
+
+  it('UPCM no pregunta por familiares afiliados', () => {
+    expect(texto()).not.toContain('Familiares afiliados');
+  });
+
+  it('Salud Familiar guarda los familiares afiliados, y muestra los errores de cada uno', async () => {
+    await verPrograma('SALUD_FAMILIAR');
+    expect(texto()).toContain('¿Posee familiares que sean afiliados de ISSUNNE? Sin responder');
+    await tocar('Modificar los familiares afiliados');
+    await guardar();
+    http.expectNone('/api/pacientes/7/ficha/4/familiares');
+    expect(raiz().querySelector('#v4-familiares-posee-error')!.textContent).toContain('Respondé');
+
+    campo('v4-familiares-si')!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(campo('v4-familiares-0-nombre')).not.toBeNull();
+    await guardar();
+    http.expectNone('/api/pacientes/7/ficha/4/familiares');
+    expect(raiz().querySelector('#v4-familiares-0-dni-error')!.textContent).toContain('Indicá');
+
+    escribir('v4-familiares-0-nombre', ' Juan Prueba ');
+    escribir('v4-familiares-0-dni', '20333444');
+    await tocar('+ Agregar familiar');
+    escribir('v4-familiares-1-nombre', 'Eva Prueba');
+    escribir('v4-familiares-1-dni', '30111222');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/4/familiares');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({
+      posee: true,
+      lista: [
+        { nombreCompleto: 'Juan Prueba', dni: '20333444' },
+        { nombreCompleto: 'Eva Prueba', dni: '30111222' },
+      ],
+    });
+    pedido.flush(
+      {
+        mensaje: 'Hay datos para corregir.',
+        errores: { 'lista[1].dni': 'Es el DNI del paciente.' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(raiz().querySelector('#v4-familiares-1-dni-error')!.textContent).toContain('Es el DNI');
+    expect(campo('v4-familiares-1-nombre')!.value).toBe('Eva Prueba');
+
+    await tocar('Quitar al familiar 2');
+    await guardar();
+    http.expectOne('/api/pacientes/7/ficha/4/familiares').flush({
+      ...SALUD_FAMILIAR,
+      familiares: {
+        posee: true,
+        lista: [{ familiarId: 1, nombreCompleto: 'Juan Prueba', dni: '20333444' }],
+      },
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se guardaron los familiares afiliados.');
+    expect(texto()).toContain('Juan PruebaDNI 20.333.444');
+  });
+
+  it('responder que no tiene familiares envía la lista vacía', async () => {
+    fixture.componentRef.setInput('programa', 'SALUD_FAMILIAR');
+    await fixture.whenStable();
+    await tocar('Modificar los familiares afiliados');
+    campo('v4-familiares-si')!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    escribir('v4-familiares-0-nombre', 'Juan');
+    campo('v4-familiares-no')!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(campo('v4-familiares-0-nombre')).toBeNull();
+    await guardar();
+    expect(http.expectOne('/api/pacientes/7/ficha/4/familiares').request.body).toEqual({
+      posee: false,
+      lista: [],
+    });
+  });
+
   it('borrar una atención pide confirmación', async () => {
     await tocar('2ª atención');
     await tocar('Borrar 2ª atención del 10/06/2026');
@@ -621,6 +770,7 @@ describe('Ficha del paciente', () => {
     await verPrograma('SALUD_FAMILIAR');
     await tocar('+ Nueva derivación de Salud Familiar');
     const sugeridas = [...raiz().querySelectorAll('#v4-derivacion-sugerencias option')];
+    expect(sugeridas.map((o) => o.getAttribute('value'))).toContain('Odontología');
     expect(sugeridas.map((o) => o.getAttribute('value')).slice(-3)).toEqual([
       'UPCM',
       'Salud Familiar Chaco',

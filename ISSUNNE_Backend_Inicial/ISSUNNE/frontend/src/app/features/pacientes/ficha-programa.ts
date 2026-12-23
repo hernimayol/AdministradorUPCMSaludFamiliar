@@ -8,6 +8,7 @@ import { FechaPipe } from '../../shared/fechas';
 import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
 import { Baja } from './baja';
 import { Derivaciones } from './derivaciones';
+import { Familiares } from './familiares';
 import {
   Atencion,
   ClaseGasto,
@@ -49,10 +50,10 @@ const CLASES: { clase: ClaseGasto; titulo: string }[] = [
   { clase: 'ATENCION', titulo: 'Atenciones' },
 ];
 
-/** Un programa de la ficha: datos de ingreso, atenciones (UPCM), gastos y derivaciones. */
+/** Un programa de la ficha: datos de ingreso, atenciones, gastos y derivaciones; metas en UPCM y familiares en Salud Familiar. */
 @Component({
   selector: 'app-ficha-programa',
-  imports: [Baja, Derivaciones, FechaPipe, FormularioDatos, ListaDatos],
+  imports: [Baja, Derivaciones, Familiares, FechaPipe, FormularioDatos, ListaDatos],
   templateUrl: './ficha-programa.html',
 })
 export class FichaPrograma {
@@ -82,9 +83,13 @@ export class FichaPrograma {
   protected readonly columnasRegistro = computed(() =>
     this.esUpcm() ? this.columnas().registroUpcm : this.columnas().saludFamiliar,
   );
+  /** Cada programa registra datos distintos en sus atenciones. */
+  protected readonly columnasAtencion = computed(() =>
+    this.esUpcm() ? this.columnas().atencionUpcm : this.columnas().atencionSaludFamiliar,
+  );
   /** La fecha y si se canceló ya están en el encabezado de la atención. */
   protected readonly columnasDetalle = computed(() =>
-    this.columnas().atencionUpcm.filter((c) => c.clave !== 'fecha' && c.clave !== 'cancelado'),
+    this.columnasAtencion().filter((c) => c.clave !== 'fecha' && c.clave !== 'cancelado'),
   );
   /** Atenciones que figuran en la planilla, pero no están en el sistema. */
   protected readonly sinCargar = computed(
@@ -161,7 +166,8 @@ export class FichaPrograma {
   protected resumen(a: Atencion): string {
     if (a.cancelada) return String(a.valores['motivoAusencia'] ?? 'Sin motivo cargado');
     const { peso, pa } = medidas(a.valores, null);
-    return [peso && `${peso} kg`, pa && `Presión ${pa}`].filter(Boolean).join(' · ');
+    const motivo = a.valores['motivoConsulta'];
+    return [motivo, peso && `${peso} kg`, pa && `Presión ${pa}`].filter(Boolean).join(' · ');
   }
 
   protected valoresDeGasto(g: Gasto): Valores {
@@ -174,7 +180,7 @@ export class FichaPrograma {
   }
 
   protected columnasDeAtencion(e: EdicionAtencion): ColumnaFicha[] {
-    return this.columnas().atencionUpcm.filter(
+    return this.columnasAtencion().filter(
       (c) =>
         // En una nueva ya se eligió con el botón. Al modificar, se puede corregir.
         (e.id !== null || c.clave !== 'cancelado') &&
