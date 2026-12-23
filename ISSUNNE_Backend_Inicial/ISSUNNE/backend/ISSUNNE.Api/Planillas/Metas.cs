@@ -23,12 +23,13 @@ public sealed record Meta(string Codigo, string Nombre, string Unidad, bool EsMi
 /// </summary>
 public static class Metas
 {
-    // Falta HbA1c: hay valores que parecen glucemias, y con esos la meta daría mal.
+    // La HbA1c solo se acepta entre 3 y 25 %: una glucemia en mg/dL no puede entrar como HbA1c y dar mal la meta.
     public static readonly IReadOnlyList<Meta> Todas =
     [
         new("PRESION", "Presión arterial", "mmHg", false,
             new("PAS", "Presión sistólica (PAS)", "pas", s => s.PAS, r => r.PASInicial),
             new("PAD", "Presión diastólica (PAD)", "pad", s => s.PAD, r => r.PADInicial)),
+        new("HBA1C", "HbA1c", "%", false, new Limite("HBA1C", "HbA1c", "hba1c", s => s.HbA1c, r => r.HbA1cInicial)),
         new("LDL", "LDL", "mg/dL", false, new Limite("LDL", "LDL", "ldl", s => s.LDL, r => r.LDLInicial)),
         new("TG", "Triglicéridos", "mg/dL", false, new Limite("TG", "Triglicéridos", "tg", s => s.Trigliceridos, r => r.TrigliceridosIniciales)),
         new("ACTIVIDAD", "Actividad física", "min por semana", true,

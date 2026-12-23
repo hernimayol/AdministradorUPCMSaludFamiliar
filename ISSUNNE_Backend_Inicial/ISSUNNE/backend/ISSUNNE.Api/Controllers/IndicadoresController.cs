@@ -48,7 +48,7 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var seguimientos = (await upcm.Where(v => v.RegistroUpcm != null).SelectMany(v => v.RegistroUpcm!.Seguimientos, (v, x) => new SeguimientoUpcm
             {
                 SeguimientoUPCMId = x.SeguimientoUPCMId, RegistroUPCMId = x.RegistroUPCMId, NumeroControl = x.NumeroControl,
-                FechaControl = x.FechaControl, PAS = x.PAS, PAD = x.PAD, LDL = x.LDL, Trigliceridos = x.Trigliceridos,
+                FechaControl = x.FechaControl, PAS = x.PAS, PAD = x.PAD, HbA1c = x.HbA1c, LDL = x.LDL, Trigliceridos = x.Trigliceridos,
                 ActividadFisicaMinSemana = x.ActividadFisicaMinSemana, AdherenciaPorcentaje = x.AdherenciaPorcentaje
             }).ToListAsync(cancellationToken))
             .OrderBy(x => x.SeguimientoUPCMId).ToLookup(x => x.RegistroUPCMId);
@@ -58,7 +58,7 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                 Registro = v.RegistroUpcm == null ? null : new RegistroUpcm
                 {
                     RegistroUPCMId = v.RegistroUpcm.RegistroUPCMId, FechaIngreso = v.RegistroUpcm.FechaIngreso,
-                    PASInicial = v.RegistroUpcm.PASInicial, PADInicial = v.RegistroUpcm.PADInicial,
+                    PASInicial = v.RegistroUpcm.PASInicial, PADInicial = v.RegistroUpcm.PADInicial, HbA1cInicial = v.RegistroUpcm.HbA1cInicial,
                     LDLInicial = v.RegistroUpcm.LDLInicial, TrigliceridosIniciales = v.RegistroUpcm.TrigliceridosIniciales
                 }
             }).ToListAsync(cancellationToken))
