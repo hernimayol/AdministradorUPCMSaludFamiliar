@@ -27,6 +27,13 @@ public static class Ficha
         var registro = (object?)vinculo.RegistroUpcm ?? vinculo.RegistroSaludFamiliar;
         var talla = vinculo.RegistroUpcm?.TallaInicialM;
         var visitas = vinculo.RegistroUpcm is null ? [] : Visita.De(vinculo.RegistroUpcm);
+        var consultas = AtencionesSF(vinculo.RegistroSaludFamiliar);
+        var atenciones = hoja.Tipo == TipoHoja.SaludFamiliar
+            ? consultas.Select(c => new AtencionResponse(IdDe(c.Atencion), c.Orden, c.Atencion.FechaAtencion, c.Atencion.TurnoCancelado,
+                Datos(Catalogo.HojaAtencionSaludFamiliar.Columnas, col => Leer(c.Atencion, col.Propiedad)), null)).ToList()
+            : visitas.Select(v => new AtencionResponse(v.Id, v.Orden, v.Fecha, v.Cancelada,
+                Datos(DeLaVisita, c => Exportador.Valor(vinculo, registro, v, c)), Imc(v.Seguimiento?.PesoKg, talla))).ToList();
+        var ultimaOrden = hoja.Tipo == TipoHoja.SaludFamiliar ? consultas.Max(c => c.Orden) : visitas.Max(v => v.Orden);
         var porCodigo = tipos.ToDictionary(t => t.Codigo);
         var gastos = GastosDe(vinculo).OrderBy(g => g.Fecha ?? DateTime.MaxValue).ThenBy(g => g.GastoId)
             .Select(g => new GastoResponse(g.GastoId, g.Fecha, g.Categoria, g.Importe, g.Observaciones,
@@ -38,16 +45,29 @@ public static class Ficha
             vinculo.Estado, vinculo.FechaIngreso,
             Datos(DelRegistro(hoja), c => c.Destino == Destino.Factor ? Factor(vinculo.RegistroUpcm, c) : Exportador.Valor(vinculo, registro, null, c)),
             Imc(vinculo.RegistroUpcm?.PesoInicialKg, talla),
-            visitas.Max(v => v.Orden) ?? 0, visitas.Count(v => !v.Cancelada), visitas.Count(v => v.Cancelada),
-            visitas.Select(v => new AtencionResponse(v.Id, v.Orden, v.Fecha, v.Cancelada,
-                Datos(DeLaVisita, c => Exportador.Valor(vinculo, registro, v, c)), Imc(v.Seguimiento?.PesoKg, talla))).ToList(),
+            ultimaOrden ?? 0, atenciones.Count(a => !a.Cancelada), atenciones.Count(a => a.Cancelada), atenciones,
             gastos, gastos.Sum(g => g.Importe ?? 0),
             hoja.Tipo == TipoHoja.SaludFamiliar ? [] : Metas.Evaluar(vinculo.RegistroUpcm, metas),
             vinculo.Derivaciones.OrderBy(d => d.FechaTurno).ThenBy(d => d.DerivacionId)
                 .Select(d => new DerivacionResponse(d.DerivacionId, d.Profesion, d.FechaTurno, d.Asistio)).ToList(),
             vinculo.Estado == PacientePrograma.DeBaja ? new BajaResponse(vinculo.FechaEgreso, vinculo.Observaciones) : null,
-            tipos.Where(t => t.Activo || usados.Contains(t.Codigo)).Select(t => new TipoGastoResponse(t.Codigo, t.Nombre, t.Clase, t.Activo)).ToList());
+            tipos.Where(t => t.Activo || usados.Contains(t.Codigo)).Select(t => new TipoGastoResponse(t.Codigo, t.Nombre, t.Clase, t.Activo)).ToList(),
+            hoja.Tipo != TipoHoja.SaludFamiliar ? null : new FamiliaresResponse(vinculo.RegistroSaludFamiliar?.PoseeFamiliaresAfiliados,
+                (vinculo.RegistroSaludFamiliar?.Familiares ?? []).OrderBy(f => f.NombreCompleto).ThenBy(f => f.FamiliarId)
+                .Select(f => new FamiliarResponse(f.FamiliarId, f.NombreCompleto, f.DNI)).ToList()));
     }
+
+    /// <summary>Las consultas de Salud Familiar por fecha. Los turnos cancelados no tienen número.</summary>
+    public static List<(AtencionSaludFamiliar Atencion, int? Orden)> AtencionesSF(RegistroSaludFamiliar? registro)
+    {
+        var orden = 0;
+        return (registro?.Atenciones ?? []).OrderBy(a => a.FechaAtencion).ThenBy(a => a.AtencionSFId)
+            .Select(a => (a, a.TurnoCancelado ? null : (int?)++orden)).ToList();
+    }
+
+    public static string IdDe(AtencionSaludFamiliar atencion) => $"F{atencion.AtencionSFId}";
+
+    private static object? Leer(object entidad, string propiedad) => entidad.GetType().GetProperty(propiedad)!.GetValue(entidad);
 
     /// <summary>Los gastos del vínculo, del programa que sea.</summary>
     public static IEnumerable<IGasto> GastosDe(PacientePrograma vinculo) =>
@@ -68,6 +88,41 @@ public static class Ficha
 
     private static decimal? Imc(decimal? peso, decimal? talla) =>
         peso is null || talla is null or 0 ? null : decimal.Round(peso.Value / (talla.Value * talla.Value), 1, MidpointRounding.AwayFromZero);
+
+    /// <param name="atencion">Null para cargar una nueva.</param>
+    public static Dictionary<string, string> GuardarAtencionSF(
+        IModel modelo, RegistroSaludFamiliar registro, AtencionSaludFamiliar? atencion, Dictionary<string, string?> valores)
+    {
+        var hoja = Catalogo.HojaAtencionSaludFamiliar;
+        var (datos, errores) = Convertir(modelo, hoja, hoja.Columnas, valores);
+        if (errores.Count > 0) return errores;
+
+        // Lo que no se envía queda como estaba.
+        object? Final(string clave) => datos.Where(d => d.Columna.Clave == clave).Select(d => (object?[])[d.Valor]).FirstOrDefault() is { } enviado
+            ? enviado[0] : atencion is null ? null : Leer(atencion, hoja.PorClave(clave)!.Propiedad);
+        var fecha = (DateTime?)Final("fecha");
+        var cancelada = Final("cancelado") is true;
+        if (fecha is null)
+            errores["fecha"] = "Indicá la fecha.";
+        else if (registro.Atenciones.Any(a => a != atencion && a.FechaAtencion == fecha))
+            errores["fecha"] = "El paciente ya tiene una atención o un turno cancelado en esa fecha.";
+        if (cancelada && Final("motivoAusencia") is null)
+            errores["motivoAusencia"] = "Indicá el motivo de la cancelación.";
+        if (cancelada && new[] { "peso", "pas", "pad" }.Any(c => Final(c) is not null))
+            errores["cancelado"] = "Un turno cancelado no puede tener mediciones.";
+        if (Final("pas") is { } pas && Final("pad") is { } pad && Convert.ToDecimal(pad) >= Convert.ToDecimal(pas))
+            errores["pad"] = "La diastólica tiene que ser menor que la sistólica.";
+        if (errores.Count > 0) return errores;
+
+        if (atencion is null)
+            registro.Atenciones.Add(atencion = new AtencionSaludFamiliar());
+        atencion.FechaAtencion = fecha!.Value;
+        atencion.TurnoCancelado = cancelada;
+        foreach (var (columna, valor) in datos)
+            if (columna.Clave is not ("fecha" or "cancelado"))
+                Poner(atencion, columna.Propiedad, valor);
+        return errores;
+    }
 
     private static Hoja HojaDe(PacientePrograma vinculo) =>
         vinculo.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa ? Catalogo.HojaSaludFamiliar : Catalogo.HojaRegistroUpcm;
@@ -222,7 +277,9 @@ public static class Ficha
 
     public static ColumnasFichaResponse Columnas() => new(
         Describir(DelRegistro(Catalogo.HojaRegistroUpcm)), Describir(DeLaVisita), Describir(DelRegistro(Catalogo.HojaSaludFamiliar)),
-        Describir(Catalogo.HojaSaludFamiliar.Columnas.Where(c => c.Destino == Destino.Gasto)));
+        Describir(Catalogo.HojaSaludFamiliar.Columnas.Where(c => c.Destino == Destino.Gasto)),
+        Describir(Catalogo.HojaAtencionSaludFamiliar.Columnas)
+            .Select(c => c.Clave is "peso" or "pas" or "pad" ? c with { Grupo = "MEDICION" } : c).ToList());
 
 
     /// <summary>"Laboratorio", sin el "($)" del encabezado de la planilla.</summary>

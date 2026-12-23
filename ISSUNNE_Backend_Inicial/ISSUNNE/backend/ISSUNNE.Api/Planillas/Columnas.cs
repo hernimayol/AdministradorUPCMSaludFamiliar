@@ -1,6 +1,7 @@
 namespace ISSUNNE.Api.Planillas;
 
-public enum TipoHoja { RegistroUpcm, SeguimientoUpcm, SaludFamiliar }
+/// <summary>AtencionSaludFamiliar no es una hoja de las planillas: sus datos se cargan solo desde la ficha.</summary>
+public enum TipoHoja { RegistroUpcm, SeguimientoUpcm, SaludFamiliar, AtencionSaludFamiliar }
 
 public enum TipoDato
 {
@@ -53,7 +54,7 @@ public sealed record Columna(string Clave, string Titulo, TipoDato Tipo, Destino
 
 public sealed record Hoja(TipoHoja Tipo, string Nombre, IReadOnlyList<Columna> Columnas)
 {
-    public string Programa => Tipo == TipoHoja.SaludFamiliar ? "SALUD_FAMILIAR" : "UPCM";
+    public string Programa => Tipo is TipoHoja.SaludFamiliar or TipoHoja.AtencionSaludFamiliar ? "SALUD_FAMILIAR" : "UPCM";
 
     private readonly Dictionary<string, Columna> _porEncabezado = Columnas
         .SelectMany(c => c.Alias.Append(c.Titulo).Select(Catalogo.Normalizar).Distinct().Select(t => (Texto: t, Columna: c)))

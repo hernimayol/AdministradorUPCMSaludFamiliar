@@ -327,6 +327,27 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.GrupoRiesgoInicial).HasMaxLength(30);
             entity.Property(x => x.GrupoFamiliar).HasMaxLength(300);
             entity.HasMany(x => x.Gastos).WithOne().HasForeignKey(x => x.RegistroSFId);
+            entity.HasMany(x => x.Atenciones).WithOne().HasForeignKey(x => x.RegistroSFId);
+            entity.HasMany(x => x.Familiares).WithOne().HasForeignKey(x => x.RegistroSFId);
+        });
+        modelBuilder.Entity<AtencionSaludFamiliar>(entity =>
+        {
+            entity.ToTable("AtencionesSF");
+            entity.HasKey(x => x.AtencionSFId);
+            entity.Property(x => x.FechaAtencion).HasColumnType("date");
+            entity.Property(x => x.MotivoConsulta).HasMaxLength(500);
+            entity.Property(x => x.MedicoAtendio).HasMaxLength(160);
+            entity.Property(x => x.PesoKg).HasPrecision(7, 2);
+            entity.Property(x => x.Derivaciones).HasMaxLength(500);
+            entity.Property(x => x.DebeVolver).HasMaxLength(40);
+            entity.Property(x => x.MotivoAusenciaCancelacion).HasMaxLength(1000);
+        });
+        modelBuilder.Entity<FamiliarSaludFamiliar>(entity =>
+        {
+            entity.ToTable("FamiliaresSF");
+            entity.HasKey(x => x.FamiliarId);
+            entity.Property(x => x.NombreCompleto).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.DNI).HasMaxLength(8).IsUnicode(false).IsRequired();
         });
         modelBuilder.Entity<GastoSaludFamiliar>(entity =>
         {

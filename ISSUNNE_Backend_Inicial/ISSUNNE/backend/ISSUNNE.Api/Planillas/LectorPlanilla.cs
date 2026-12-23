@@ -55,7 +55,7 @@ public static class LectorPlanilla
     {
         if (Exportador.HojasInformativas.Contains(hoja.Name.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            resultado.Ignoradas.Add(new HojaIgnorada(hoja.Name, "Es solo para consultar: las bajas, las derivaciones y los gastos se cargan desde la ficha."));
+            resultado.Ignoradas.Add(new HojaIgnorada(hoja.Name, "Es solo para consultar: estos datos se cargan desde la ficha de cada paciente."));
             return;
         }
         var ultima = hoja.LastRowUsed(XLCellsUsedOptions.Contents)?.RowNumber() ?? 0;

@@ -22,6 +22,8 @@ public static partial class LectorAuditoria
         ["RegistroSaludFamiliar"] = "Registro de Salud Familiar",
         ["GastosSaludFamiliar"] = "Gasto de Salud Familiar",
         ["GastosUPCM"] = "Gasto de UPCM",
+        ["AtencionesSF"] = "Atención de Salud Familiar",
+        ["FamiliaresSF"] = "Familiar afiliado",
         ["TiposGasto"] = "Tipo de gasto",
         ["Derivaciones"] = "Derivación",
         ["MetasUPCM"] = "Meta de UPCM",
@@ -35,7 +37,7 @@ public static partial class LectorAuditoria
     private static readonly HashSet<string> Ocultas =
     [
         "PacienteId", "PacienteProgramaId", "SedeId", "UsuarioId", "RegistroUPCMId", "RegistroSFId", "FactorRiesgoId", "AtencionUPCMId",
-        "SeguimientoUPCMId", "GastoId", "TipoGastoId", "Orden", "DerivacionId", "ImportacionId", "FechaAlta", "FechaImportacion", "FuenteHoja", "FilaOrigen",
+        "SeguimientoUPCMId", "GastoId", "TipoGastoId", "Orden", "AtencionSFId", "FamiliarId", "DerivacionId", "ImportacionId", "FechaAlta", "FechaImportacion", "FuenteHoja", "FilaOrigen",
         "UserName", "EmailConfirmed", "PhoneNumber", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "sede",
         "Importaciones.Observaciones" // todas las hojas leídas del archivo
     ];
@@ -69,7 +71,8 @@ public static partial class LectorAuditoria
         ["FechaConsultaInicial"] = "Fecha de consulta inicial", ["HistoriaClinicaDocumentada"] = "Historia clínica documentada",
         ["VacunacionTamizajesAlDia"] = "Vacunación y tamizajes al día", ["EvaluacionFamiliarSocial"] = "Evaluación familiar y social",
         ["FechaPlanCuidados"] = "Fecha del plan de cuidados", ["PlanCuidadosRegistrado"] = "Plan de cuidados registrado",
-        ["DerivacionesTexto"] = "Derivaciones", ["Categoria"] = "Estudio o atención", ["Clase"] = "Estudio o atención con un profesional", ["Profesion"] = "Profesión o programa",
+        ["DerivacionesTexto"] = "Derivaciones", ["PoseeFamiliaresAfiliados"] = "¿Posee familiares afiliados de ISSUNNE?",
+        ["MotivoConsulta"] = "Motivo de la consulta", ["MedicoAtendio"] = "Médico/a que atendió", ["NombreCompleto"] = "Nombre completo", ["Categoria"] = "Estudio o atención", ["Clase"] = "Estudio o atención con un profesional", ["Profesion"] = "Profesión o programa",
         ["FechaTurno"] = "Fecha del turno", ["Asistio"] = "¿Asistió?", ["Codigo"] = "Código", ["NombreArchivo"] = "Archivo",
         ["PasswordHash"] = "Contraseña", ["DebeCambiarPassword"] = "Debe cambiar la contraseña", ["LockoutEnd"] = "Cuenta bloqueada hasta",
         ["dni"] = "DNI buscado", ["nombre"] = "Nombre buscado", ["pacientes"] = "Pacientes"
