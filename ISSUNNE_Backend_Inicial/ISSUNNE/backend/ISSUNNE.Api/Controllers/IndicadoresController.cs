@@ -34,9 +34,43 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
             }).ToListAsync(cancellationToken)).ToList();
         var tipos = (await db.TiposDeGastoAsync(sedes, cancellationToken)).ToDictionary(t => (t.Sede.Codigo, t.Programa.Codigo, t.Codigo));
 
-        var registros = await vinculos.Where(v => v.Programa.Codigo == "UPCM")
-            .Include(v => v.Sede).Include(v => v.RegistroUpcm!.Atenciones).Include(v => v.RegistroUpcm!.Seguimientos)
-            .AsSplitQuery().ToListAsync(cancellationToken);
+        // Solo los datos que usan las visitas y las metas, en tres listas sin ordenar que se juntan acá. Con las filas
+        // completas, que tienen muchos textos largos, SQL Server pide mucha memoria para ordenarlas, y si el servidor
+        // tiene poca la consulta espera hasta que se libere.
+        var upcm = vinculos.Where(v => v.Programa.Codigo == "UPCM");
+        var atenciones = (await upcm.Where(v => v.RegistroUpcm != null).SelectMany(v => v.RegistroUpcm!.Atenciones, (v, a) => new AtencionUpcm
+            {
+                AtencionUPCMId = a.AtencionUPCMId, RegistroUPCMId = a.RegistroUPCMId, NumeroAtencion = a.NumeroAtencion,
+                FechaAtencion = a.FechaAtencion, TurnoCancelado = a.TurnoCancelado,
+                MotivoAusenciaCancelacion = a.TurnoCancelado ? a.MotivoAusenciaCancelacion : null
+            }).ToListAsync(cancellationToken))
+            .OrderBy(a => a.AtencionUPCMId).ToLookup(a => a.RegistroUPCMId);
+        var seguimientos = (await upcm.Where(v => v.RegistroUpcm != null).SelectMany(v => v.RegistroUpcm!.Seguimientos, (v, x) => new SeguimientoUpcm
+            {
+                SeguimientoUPCMId = x.SeguimientoUPCMId, RegistroUPCMId = x.RegistroUPCMId, NumeroControl = x.NumeroControl,
+                FechaControl = x.FechaControl, PAS = x.PAS, PAD = x.PAD, LDL = x.LDL, Trigliceridos = x.Trigliceridos,
+                ActividadFisicaMinSemana = x.ActividadFisicaMinSemana, AdherenciaPorcentaje = x.AdherenciaPorcentaje
+            }).ToListAsync(cancellationToken))
+            .OrderBy(x => x.SeguimientoUPCMId).ToLookup(x => x.RegistroUPCMId);
+        var registros = (await upcm.Select(v => new
+            {
+                Sede = v.Sede.Codigo, v.Estado,
+                Registro = v.RegistroUpcm == null ? null : new RegistroUpcm
+                {
+                    RegistroUPCMId = v.RegistroUpcm.RegistroUPCMId, FechaIngreso = v.RegistroUpcm.FechaIngreso,
+                    PASInicial = v.RegistroUpcm.PASInicial, PADInicial = v.RegistroUpcm.PADInicial,
+                    LDLInicial = v.RegistroUpcm.LDLInicial, TrigliceridosIniciales = v.RegistroUpcm.TrigliceridosIniciales
+                }
+            }).ToListAsync(cancellationToken))
+            .Select(v =>
+            {
+                if (v.Registro is { } r)
+                {
+                    r.Atenciones = atenciones[r.RegistroUPCMId].ToList();
+                    r.Seguimientos = seguimientos[r.RegistroUPCMId].ToList();
+                }
+                return (v.Sede, v.Estado, RegistroUpcm: v.Registro);
+            }).ToList();
         var consultas = await vinculos.Where(v => v.RegistroSaludFamiliar != null)
             .SelectMany(v => v.RegistroSaludFamiliar!.Atenciones, (v, a) => new
             {
@@ -45,7 +79,7 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         var visitas = registros.Where(v => v.RegistroUpcm is not null).SelectMany(v => Visita.De(v.RegistroUpcm!),
                 (v, visita) => new
                 {
-                    Sede = v.Sede.Codigo, Programa = "UPCM", Mes = Mes(visita.Fecha), visita.Cancelada,
+                    v.Sede, Programa = "UPCM", Mes = Mes(visita.Fecha), visita.Cancelada,
                     Motivo = visita.Atencion?.MotivoAusenciaCancelacion
                 })
             .Concat(consultas.Select(c => new
@@ -57,7 +91,7 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
         // Solo los pacientes activos, también los que todavía no tienen ningún dato cargado. Los gastos y las atenciones
         // de quienes están de baja sí cuentan: ocurrieron.
         var valoresDeMetas = await db.ValoresDeMetasAsync(sedes, cancellationToken);
-        var metas = registros.Where(v => v.Estado != PacientePrograma.DeBaja).SelectMany(v => Metas.Evaluar(v.RegistroUpcm, valoresDeMetas[v.Sede.Codigo]), (v, meta) => (Sede: v.Sede.Codigo, Meta: meta));
+        var metas = registros.Where(v => v.Estado != PacientePrograma.DeBaja).SelectMany(v => Metas.Evaluar(v.RegistroUpcm, valoresDeMetas[v.Sede]), (v, meta) => (v.Sede, Meta: meta));
 
         var programas = await vinculos.Select(v => new
         {
