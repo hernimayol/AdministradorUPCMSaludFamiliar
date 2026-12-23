@@ -50,8 +50,9 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<ISSUNNE.Api.Planillas.Importador>();
 builder.Services.AddScoped<ISSUNNE.Api.Data.DepuradorAuditoria>();
-// Borra una vez por día los registros vencidos de la auditoría.
-builder.Services.AddHostedService<ISSUNNE.Api.Data.DepuracionDiaria>();
+builder.Services.AddScoped<ISSUNNE.Api.Data.AvisoAdministradores>();
+// Una vez por día: borra los registros vencidos de la auditoría y avisa si queda un solo administrador general.
+builder.Services.AddHostedService<ISSUNNE.Api.Data.TareasDiarias>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

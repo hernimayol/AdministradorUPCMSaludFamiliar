@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ISSUNNE.Api.Auth;
+using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,7 @@ namespace ISSUNNE.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = Roles.Administrador)]
-public class UsuariosController(UserManager<Usuario> userManager) : ControllerBase
+public class UsuariosController(UserManager<Usuario> userManager, AvisoAdministradores aviso, ILogger<UsuariosController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UsuarioResponse>>> Listar()
@@ -50,6 +51,7 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
         if (!resultado.Succeeded)
             return ErroresIdentity(resultado);
 
+        await RevisarAdministradoresAsync();
         return CreatedAtAction(nameof(Listar), null, AuthController.Mapear(usuario, roles));
     }
 
@@ -76,6 +78,7 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
 
         // Invalida los tokens emitidos antes del cambio: el usuario debe volver a iniciar sesión.
         await userManager.UpdateSecurityStampAsync(usuario);
+        await RevisarAdministradoresAsync();
         return Ok(AuthController.Mapear(usuario, nuevos));
     }
 
@@ -96,6 +99,7 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
         // Al desactivar, los tokens vigentes dejan de servir de inmediato.
         if (!request.Activo)
             await userManager.UpdateSecurityStampAsync(usuario);
+        await RevisarAdministradoresAsync();
         return Ok(AuthController.Mapear(usuario, await userManager.GetRolesAsync(usuario)));
     }
 
@@ -128,6 +132,19 @@ public class UsuariosController(UserManager<Usuario> userManager) : ControllerBa
         if (resultado.Succeeded)
             resultado = await userManager.ResetAccessFailedCountAsync(usuario);
         return resultado.Succeeded ? NoContent() : ErroresIdentity(resultado);
+    }
+
+    /// <summary>El cambio ya se guardó: si falla el aviso, queda en el log y se revisa de nuevo al día siguiente.</summary>
+    private async Task RevisarAdministradoresAsync()
+    {
+        try
+        {
+            await aviso.RevisarAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "No se pudo revisar cuántos administradores generales hay.");
+        }
     }
 
     private bool EsUsuarioActual(long id) => User.FindFirstValue("sub") == id.ToString();
