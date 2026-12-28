@@ -69,6 +69,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: el aviso de registros vencidos borrados dice bien cuando es uno solo.
 - [x] API: aviso cuando hay un solo administrador general activo.
 - [x] API: meta de HbA1c propia de cada paciente, y cuándo toca repetir la HbA1c.
+- [x] Frontend Angular: HbA1c en la ficha de UPCM, con la meta propia, y pantalla de HbA1c para repetir.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.

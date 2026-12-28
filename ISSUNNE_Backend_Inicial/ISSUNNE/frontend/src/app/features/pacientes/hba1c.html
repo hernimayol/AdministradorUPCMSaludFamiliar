@@ -1,0 +1,192 @@
+@if (control(); as c) {
+  @let estado = estados[c.estado];
+  <div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h3 class="h6 mb-0">HbA1c</h3>
+      <span class="badge" [class]="estado.clase">{{ estado.texto }}</span>
+    </div>
+    <div class="card-body">
+      <div role="status">
+        @if (aviso(); as mensaje) {
+          <div class="alert alert-success">{{ mensaje }}</div>
+        }
+      </div>
+
+      <p class="mb-1">
+        Última:
+        @if (c.ultima !== null) {
+          <strong>{{ mostrarNumero(c.ultima) }} %</strong>
+          @if (c.fecha) {
+            · {{ c.alIngreso ? 'dato de ingreso' : 'medida el' }} {{ c.fecha | fecha }}
+          } @else {
+            · sin fecha
+          }
+          @if (c.enMeta !== null) {
+            · {{ c.enMeta ? 'en meta' : 'fuera de meta' }}
+          }
+        } @else {
+          <strong>nunca se midió</strong>
+        }
+      </p>
+
+      <p class="mb-1">
+        @switch (c.estado) {
+          @case ('VENCIDA') {
+            <strong class="text-danger">Había que repetirla el {{ c.proxima | fecha }}.</strong>
+          }
+          @case ('PROXIMA') {
+            <strong>Hay que repetirla el {{ c.proxima | fecha }}.</strong>
+          }
+          @case ('AL_DIA') {
+            Próxima: {{ c.proxima | fecha }}.
+          }
+          @case ('SIN_DATO') {
+            @if (c.ultima === null) {
+              Tiene DM2 y no tiene ninguna HbA1c cargada.
+            } @else {
+              La última se cargó sin fecha: no se puede saber cuándo repetirla.
+            }
+          }
+          @default {
+            @if (programa().baja) {
+              Está de baja: no se calcula cuándo repetirla.
+            } @else {
+              No se calcula cuándo repetirla: es para pacientes con DM2.
+            }
+          }
+        }
+        @if (c.cadaMeses && c.estado !== 'NO_CORRESPONDE') {
+          <span class="small text-muted">
+            Cada {{ c.cadaMeses }} meses, porque {{ c.enMeta ? 'está' : 'no está' }} en meta.
+          </span>
+        }
+      </p>
+
+      <p class="mb-0">
+        Meta: <strong>menor a {{ mostrarNumero(c.meta) }} %</strong>
+        @if (c.propia) {
+          <span class="badge bg-info text-dark ms-1">Propia del paciente</span>
+          <span class="d-block small text-muted text-break">
+            Motivo: {{ c.motivo }} · La de la sede es menor a {{ mostrarNumero(c.metaSede) }} %.
+          </span>
+        } @else {
+          <span class="small text-muted">{{ ' (la de la sede)' }}</span>
+        }
+      </p>
+
+      @if (abierto() === 'formulario') {
+        <form class="border-top pt-3 mt-3" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <h4 class="h6">{{ c.propia ? 'Cambiar la meta propia' : 'Poner una meta propia' }}</h4>
+          <p class="small text-muted">
+            Reemplaza la de la sede en la ficha, en los gráficos y en cuándo repetirla. La guía de
+            la ADA recomienda ajustarla según la edad, otras enfermedades, el riesgo de hipoglucemia
+            y la expectativa de vida.
+          </p>
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <label class="form-label small mb-1" [attr.for]="prefijo() + '-valor'"
+                >Menor a (%) *</label
+              >
+              <input
+                class="form-control"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="Por ejemplo 8"
+                formControlName="valor"
+                [id]="prefijo() + '-valor'"
+                [class.is-invalid]="errores()['valor']"
+                [attr.aria-invalid]="!!errores()['valor']"
+                [attr.aria-describedby]="prefijo() + '-valor-error'"
+              />
+              <div class="invalid-feedback" [id]="prefijo() + '-valor-error'">
+                {{ errores()['valor'] }}
+              </div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label small mb-1" [attr.for]="prefijo() + '-motivo'"
+                >Motivo *</label
+              >
+              <input
+                class="form-control"
+                maxlength="300"
+                autocomplete="off"
+                placeholder="Por ejemplo: edad avanzada, riesgo de hipoglucemia"
+                formControlName="motivo"
+                [id]="prefijo() + '-motivo'"
+                [class.is-invalid]="errores()['motivo']"
+                [attr.aria-invalid]="!!errores()['motivo']"
+                [attr.aria-describedby]="prefijo() + '-motivo-error'"
+              />
+              <div class="invalid-feedback" [id]="prefijo() + '-motivo-error'">
+                {{ errores()['motivo'] }}
+              </div>
+            </div>
+          </div>
+          @if (error(); as mensaje) {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">{{ mensaje }}</div>
+          }
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando…' : 'Guardar' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="guardando()"
+              (click)="abrir(null)"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      } @else if (abierto() === 'quitar') {
+        <div class="border-top pt-3 mt-3">
+          <p>
+            ¿Volver a la meta de la sede (menor a {{ mostrarNumero(c.metaSede) }} %)? Se quitan la
+            meta propia y el motivo.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              [disabled]="guardando()"
+              (click)="quitar()"
+            >
+              {{ guardando() ? 'Guardando…' : 'Sí, usar la de la sede' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              [disabled]="guardando()"
+              (click)="abrir(null)"
+            >
+              Cancelar
+            </button>
+          </div>
+          @if (error(); as mensaje) {
+            <p class="text-danger mt-2 mb-0" role="alert">{{ mensaje }}</p>
+          }
+        </div>
+      } @else {
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            (click)="abrir('formulario')"
+          >
+            {{ c.propia ? 'Cambiar la meta propia' : 'Poner una meta propia' }}
+          </button>
+          @if (c.propia) {
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              (click)="abrir('quitar')"
+            >
+              Usar la de la sede
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
