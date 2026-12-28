@@ -85,6 +85,7 @@ describe('Mi contraseña', () => {
       'Inicio',
       'Pacientes',
       'Gráficos',
+      'Turnos',
       'HbA1c para repetir',
       'Metas',
       'Estudios y atenciones',
