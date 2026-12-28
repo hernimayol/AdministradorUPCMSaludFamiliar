@@ -1,35 +1,82 @@
-.contador {
-  position: absolute;
-  top: 0;
-  right: -0.25rem;
-  font-size: 0.65rem;
-}
-
-.panel {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 1040;
-  width: min(24rem, calc(100vw - 1rem));
-  color: var(--bs-body-color);
-}
-
-.lista {
-  max-height: min(28rem, 70vh);
-  overflow-y: auto;
-}
-
 .no-leida {
-  background-color: var(--bs-primary-bg-subtle, #e7f1ff);
+  .titulo {
+    font-weight: 700;
+  }
 }
 
-// En el celular, el botón no está en el borde: la lista ocupa todo el ancho.
-@media (max-width: 575.98px) {
-  .panel {
-    position: fixed;
-    top: 3.75rem;
-    right: 0.5rem;
-    left: 0.5rem;
-    width: auto;
+.icono {
+  display: inline-flex;
+  flex: 0 0 2.5rem;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #fff;
+  border-radius: 50%;
+
+  // Sobre el amarillo, el blanco casi no se ve.
+  &.bg-warning {
+    color: #212529;
+  }
+}
+
+.contenido {
+  flex: 1;
+  min-width: 0;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.punto {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  background: var(--bs-primary, #0d6efd);
+  border-radius: 50%;
+}
+
+.titulo {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+// Los avisos largos (con una lista de pacientes) muestran 3 líneas: el resto está en "Ver".
+.mensaje {
+  display: -webkit-box;
+  margin: 0.15rem 0 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+
+  a,
+  .btn {
+    font-size: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    vertical-align: baseline;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
   }
 }

@@ -13,7 +13,7 @@ import { Observable } from 'rxjs';
 import { NOMBRES_ROL } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { mostrarFechaYHora } from '../auditoria/auditoria.models';
-import { Notificacion, Notificaciones as Respuesta } from './notificaciones.models';
+import { estiloDe, Notificacion, Notificaciones as Respuesta } from './notificaciones.models';
 import { NotificacionesService } from './notificaciones.service';
 
 /** Cada cuánto se vuelve a preguntar si hay notificaciones nuevas. */
@@ -23,7 +23,7 @@ export const CADA = 5 * 60_000;
 @Component({
   selector: 'app-notificaciones',
   templateUrl: './notificaciones.html',
-  styleUrl: './notificaciones.scss',
+  styleUrls: ['../../shared/panel-barra.scss', './notificaciones.scss'],
   host: {
     class: 'position-relative',
     '(document:click)': 'alTocarAfuera($event)',
@@ -48,6 +48,7 @@ export class Notificaciones {
   protected readonly variasSedes = inject(AuthService).sedes().length > 1;
   protected readonly nombresSede = NOMBRES_ROL;
   protected readonly mostrarFechaYHora = mostrarFechaYHora;
+  protected readonly estiloDe = estiloDe;
 
   constructor() {
     this.cargar();

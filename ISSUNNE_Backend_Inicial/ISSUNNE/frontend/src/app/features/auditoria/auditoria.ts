@@ -28,6 +28,8 @@ export class Auditoria {
 
   /** Viene de la dirección: /auditoria?paciente=7. Desde la ficha se llega con este dato. */
   readonly paciente = input<string>();
+  /** /auditoria?usuario=3: lo que hizo ese usuario. Desde "Mi actividad" se llega con el propio. */
+  readonly usuario = input<string>();
 
   protected readonly registros = signal<RegistroAuditoria[] | null>(null);
   protected readonly usuarios = signal<UsuarioAuditoria[]>([]);
@@ -67,10 +69,11 @@ export class Auditoria {
       .get<UsuarioAuditoria[]>('/api/auditoria/usuarios')
       .subscribe({ next: (u) => this.usuarios.set(u), error: () => undefined });
     effect(() => {
-      // De un paciente interesa todo, también quién lo vio.
-      const ver = this.paciente() ? 'todo' : 'cambios';
+      // De un paciente interesa todo, también quién lo vio; de un usuario, también lo que vio.
+      const usuario = this.usuario() ?? '';
+      const ver = this.paciente() || usuario ? 'todo' : 'cambios';
       untracked(() => {
-        this.form.reset({ ver });
+        this.form.reset({ ver, usuario });
         this.registros.set(null);
         this.filtrar();
       });

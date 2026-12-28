@@ -88,6 +88,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'mensajes',
+        title: 'Mensajes | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/mensajes/mensajes').then((m) => m.MensajesPantalla),
+      },
+      {
         path: 'turnos',
         title: 'Turnos | ISSUNNE',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],

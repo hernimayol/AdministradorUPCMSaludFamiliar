@@ -1,0 +1,137 @@
+<h1 class="mt-4 mb-1">Mensajes</h1>
+<p class="text-muted mb-4">
+  @if (sedes.length > 1) {
+    Las conversaciones con los administradores de cada sede.
+  } @else {
+    La conversación de {{ nombresSede[sedes[0]] }} con los administradores generales.
+  }
+  No escribas datos de pacientes que no hagan falta.
+</p>
+
+<div class="row g-4">
+  @if (sedes.length > 1) {
+    <div class="col-lg-3">
+      <nav class="list-group" aria-label="Conversaciones">
+        @for (s of sedes; track s) {
+          @let n = noLeidosDe(s);
+          <button
+            type="button"
+            class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+            [class.active]="s === actual()"
+            [attr.aria-current]="s === actual() ? 'page' : null"
+            (click)="elegir(s)"
+          >
+            <app-avatar [nombre]="nombresSede[s]" [tamano]="2" />
+            <span class="flex-grow-1">{{ nombresSede[s] }}</span>
+            @if (n > 0) {
+              <span class="badge rounded-pill bg-danger"
+                >{{ n }}<span class="visually-hidden"> sin leer</span></span
+              >
+            }
+          </button>
+        }
+      </nav>
+    </div>
+  }
+
+  <div [class]="sedes.length > 1 ? 'col-lg-9' : 'col-12'">
+    <section class="card chat" aria-labelledby="titulo-conversacion">
+      <header class="card-header d-flex align-items-center gap-2">
+        <app-avatar
+          [nombre]="sedes.length > 1 ? nombresSede[actual()] : 'Administradores generales'"
+          [tamano]="2"
+        />
+        <h2 id="titulo-conversacion" class="h6 mb-0">
+          @if (sedes.length > 1) {
+            {{ nombresSede[actual()] }}
+          } @else {
+            Administradores generales
+          }
+        </h2>
+      </header>
+
+      @if (error(); as mensaje) {
+        <div class="alert alert-danger m-3" role="alert">{{ mensaje }}</div>
+      }
+      @let c = conversacion();
+      <div #lista class="card-body mensajes" role="log" aria-live="polite" aria-label="Mensajes">
+        @if (c === null) {
+          @if (!error()) {
+            <p class="text-muted text-center my-4">Cargando…</p>
+          }
+        } @else {
+          @if (c.anteriores) {
+            <div class="text-center mb-3">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="cargandoAnteriores()"
+                (click)="verAnteriores()"
+              >
+                Ver mensajes anteriores
+              </button>
+            </div>
+          }
+          @for (m of c.mensajes; track m.id; let i = $index) {
+            @let nombre = conNombre(i);
+            <div class="mensaje" [class.propio]="m.propio" [class.seguido]="!nombre">
+              @if (!m.propio) {
+                <span class="lugar-avatar">
+                  @if (nombre) {
+                    <app-avatar [nombre]="m.autor" [tamano]="2" />
+                  }
+                </span>
+              }
+              <div class="cuerpo">
+                @if (nombre && !m.propio) {
+                  <div class="autor">
+                    {{ m.autor }}
+                    @if (m.deGeneral) {
+                      <span class="badge text-bg-light border">Administrador general</span>
+                    }
+                  </div>
+                }
+                <div class="burbuja">{{ m.texto }}</div>
+                <div class="hora" [attr.title]="mostrarFechaYHora(m.fecha)">
+                  {{ hace(m.fecha) }}
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-muted text-center my-4">Todavía no hay mensajes. Escribí el primero.</p>
+          }
+        }
+      </div>
+
+      <form class="card-footer" (submit)="$event.preventDefault(); enviar()" novalidate>
+        <label class="visually-hidden" for="texto-mensaje">Mensaje</label>
+        <textarea
+          id="texto-mensaje"
+          class="form-control"
+          rows="2"
+          placeholder="Escribí un mensaje…"
+          [formControl]="texto"
+          [class.is-invalid]="texto.invalid || errorAlEnviar()"
+          [attr.maxlength]="largo"
+          aria-describedby="ayuda-mensaje"
+          (keydown)="alTeclear($event)"
+        ></textarea>
+        @if (errorAlEnviar(); as mensaje) {
+          <div class="invalid-feedback d-block" role="alert">{{ mensaje }}</div>
+        }
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+          <small id="ayuda-mensaje" class="text-muted">
+            Ctrl + Enter para enviar · {{ escrito().length }} de {{ largo }}
+          </small>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="enviando() || !escrito().trim() || c === null"
+          >
+            {{ enviando() ? 'Enviando…' : 'Enviar' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>

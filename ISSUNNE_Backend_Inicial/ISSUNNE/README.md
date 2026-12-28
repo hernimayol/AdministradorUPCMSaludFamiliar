@@ -18,6 +18,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/013_ISSUNNE_Notificaciones.sql`: notificaciones, y cuántos años se guarda la auditoría (ejecutar después del 012).
 - `database/scripts/014_ISSUNNE_HbA1cPorPaciente.sql`: meta de HbA1c propia de cada paciente de UPCM (ejecutar después del 013).
 - `database/scripts/015_ISSUNNE_Avisos.sql`: avisos de turnos y otros en la campana, y próximo turno de Salud Familiar (ejecutar después del 014).
+- `database/scripts/016_ISSUNNE_Mensajes.sql`: mensajes entre los administradores de cada sede y los generales (ejecutar después del 015).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -75,6 +76,8 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: pantalla de turnos, próximo turno en las atenciones y aviso cuando falta el próximo control.
 - [x] API: reporte de indicadores de la sede en PDF.
 - [x] Frontend Angular: botón para descargar el reporte en PDF desde Gráficos.
+- [x] Frontend Angular: nuevo diseño de la lista de notificaciones, con un ícono por tipo de aviso.
+- [x] API y frontend: mensajes entre los administradores de cada sede y los generales, y menú de la cuenta en la barra superior.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
