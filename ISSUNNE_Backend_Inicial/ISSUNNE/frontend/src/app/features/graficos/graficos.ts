@@ -1,9 +1,11 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 
 import { NOMBRES_ROL, Sede } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { descargarArchivo } from '../../shared/descargas';
 import { mensajeDeError } from '../../shared/errores';
 import { hoy } from '../../shared/fechas';
 import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
@@ -12,6 +14,9 @@ import { CodigoPrograma, NOMBRES_PROGRAMA } from '../pacientes/pacientes.models'
 import { Indicadores, mesesEntre, mesHace, nombreDeMes } from './graficos.models';
 
 type Periodo = 'todo' | 'anio' | '12' | '6' | '3' | 'mes';
+
+/** El reporte en PDF abarca hasta 36 meses, igual que en la API. */
+export const MESES_DEL_REPORTE = 36;
 
 // Cada color representa siempre lo mismo. Los pares se distinguen también con daltonismo.
 const COLORES_SEDE: Record<Sede, string> = { CORRIENTES: '#257de0', CHACO: '#f47230' };
@@ -119,6 +124,53 @@ export class Graficos implements OnInit {
       derivaciones: i.derivaciones.filter(entra),
     };
   });
+
+  /**
+   * Los meses del reporte en PDF, los mismos del período elegido. Con "Todo", del primer mes con datos al actual (o al
+   * último con datos, si hay turnos más adelante), hasta 36 meses: si hay más, los últimos.
+   */
+  protected readonly reporte = computed(() => {
+    const actual = hoy().slice(0, 7);
+    const periodo = this.periodo();
+    let desde = this.desde() ?? actual;
+    let hasta = periodo === 'mes' ? desde : actual;
+    let recortado = false;
+    if (periodo === 'todo') {
+      const propios = this.propios();
+      const meses = propios
+        ? [propios.gastos, propios.atenciones, propios.movimientos, propios.derivaciones]
+            .flat()
+            .filter((x) => !this.sede() || x.sede === this.sede())
+            .map((x) => x.mes)
+            .filter((m) => m !== null)
+            .sort()
+        : [];
+      desde = meses[0] && meses[0] < actual ? meses[0] : actual;
+      hasta = meses.at(-1) && meses.at(-1)! > actual ? meses.at(-1)! : actual;
+      const primero = mesHace(hasta, MESES_DEL_REPORTE - 1);
+      if (desde < primero) {
+        desde = primero;
+        recortado = true;
+      }
+    }
+    const texto = (m: string) => `${nombreDeMes(m, 'long').toLowerCase()} de ${m.slice(0, 4)}`;
+    const sede = this.sede();
+    return {
+      desde,
+      hasta,
+      recortado,
+      texto: desde === hasta ? texto(desde) : `${texto(desde)} a ${texto(hasta)}`,
+      /** ", de Chaco" o ", una sección por sede". */
+      sedes: sede
+        ? `, de ${NOMBRES_ROL[sede]}`
+        : this.sedes.length > 1
+          ? ', una sección por sede'
+          : '',
+    };
+  });
+  protected readonly mesesDelReporte = MESES_DEL_REPORTE;
+  protected readonly descargando = signal(false);
+  protected readonly errorDelPdf = signal<string | null>(null);
 
   protected readonly seriesDeSede = computed<Serie[]>(() =>
     this.sedesVisibles().map((s) => ({ nombre: NOMBRES_ROL[s], color: COLORES_SEDE[s] })),
@@ -264,6 +316,26 @@ export class Graficos implements OnInit {
       next: (indicadores) => this.indicadores.set(indicadores),
       error: (e: HttpErrorResponse) => this.error.set(mensajeDeError(e)),
     });
+  }
+
+  /** El PDF con los indicadores del programa, la sede y el período elegidos. */
+  protected descargarPdf(): void {
+    if (this.descargando()) return;
+    const { desde, hasta } = this.reporte();
+    const sede = this.sede();
+    const params: Record<string, string> = { programa: this.programa(), desde, hasta };
+    if (sede) params['sede'] = sede;
+    const sedes = (sede ? [sede] : this.sedes).map((s) => NOMBRES_ROL[s]).join(' y ');
+    this.descargando.set(true);
+    this.errorDelPdf.set(null);
+    descargarArchivo(
+      this.http,
+      '/api/reportes/indicadores',
+      `ISSUNNE indicadores ${this.nombrePrograma()} ${sedes} ${desde} a ${hasta}.pdf`,
+      params,
+    )
+      .pipe(finalize(() => this.descargando.set(false)))
+      .subscribe({ error: (e: HttpErrorResponse) => this.errorDelPdf.set(mensajeDeError(e)) });
   }
 
   protected elegirPeriodo(evento: Event): void {

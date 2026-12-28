@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { Sede } from '../../core/auth/auth.models';
+import { descargarArchivo } from '../../shared/descargas';
 import { hoy } from '../../shared/fechas';
 import { Importacion, ResumenImportacion } from './planillas.models';
 
@@ -47,25 +48,13 @@ export class PlanillasService {
     return this.http.post<void>(`/api/importaciones/${id}/cancelar`, null);
   }
 
-  descargarVacia(): Observable<Blob> {
-    return this.descargar('/api/planillas/vacia', 'ISSUNNE planilla vacía.xlsx');
+  descargarVacia(): Observable<void> {
+    return descargarArchivo(this.http, '/api/planillas/vacia', 'ISSUNNE planilla vacía.xlsx');
   }
 
-  exportar(sede: Sede): Observable<Blob> {
-    return this.descargar(`/api/planillas/exportar?sede=${sede}`, `ISSUNNE ${sede} ${hoy()}.xlsx`);
-  }
-
-  /** Un enlace común no serviría: el pedido tiene que llevar el token. */
-  private descargar(url: string, nombre: string): Observable<Blob> {
-    return this.http.get(url, { responseType: 'blob' }).pipe(
-      tap((archivo) => {
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(archivo);
-        enlace.download = nombre;
-        enlace.click();
-        // Algunos navegadores leen el archivo un rato después del clic.
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
-      }),
-    );
+  exportar(sede: Sede): Observable<void> {
+    return descargarArchivo(this.http, '/api/planillas/exportar', `ISSUNNE ${sede} ${hoy()}.xlsx`, {
+      sede,
+    });
   }
 }
