@@ -123,6 +123,12 @@
           }}
         </li>
       }
+      @if (faltaProximo(); as a) {
+        <li class="list-group-item list-group-item-warning small" role="note">
+          Falta cargar el próximo control en la {{ titulo(a) }} del {{ a.fecha | fecha }}: desde la
+          2ª atención hay que darle el próximo turno al paciente.
+        </li>
+      }
       @for (a of p.atenciones; track a.id) {
         @let idDetalle = prefijo + '-' + a.id;
         <li class="list-group-item p-0">

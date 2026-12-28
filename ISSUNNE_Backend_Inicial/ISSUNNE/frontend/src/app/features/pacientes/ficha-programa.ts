@@ -59,6 +59,7 @@ const CLASES: { clase: ClaseGasto; titulo: string }[] = [
 })
 export class FichaPrograma {
   private readonly servicio = inject(FichaService);
+  private readonly fecha = new FechaPipe();
 
   readonly pacienteId = input.required<number>();
   readonly programa = input.required<ProgramaFicha>();
@@ -159,6 +160,17 @@ export class FichaPrograma {
     }).filter((g) => g.gastos.length > 0);
   });
 
+  /**
+   * En UPCM, la última atención si es la 2ª o una posterior y no tiene el próximo control: después de la 1ª el
+   * paciente vuelve cuando tiene los estudios, pero desde la 2ª hay que darle el turno. Null si no falta.
+   */
+  protected readonly faltaProximo = computed(() => {
+    const { codigo, baja, atenciones } = this.programa();
+    if (codigo !== 'UPCM' || baja) return null;
+    const ultima = atenciones.filter((a) => !a.cancelada).at(-1);
+    return ultima && (ultima.orden ?? 0) >= 2 && !ultima.valores['proximo'] ? ultima : null;
+  });
+
   protected titulo(a: Atencion): string {
     return a.cancelada ? 'Turno cancelado' : `${a.orden}ª atención`;
   }
@@ -168,7 +180,11 @@ export class FichaPrograma {
     if (a.cancelada) return String(a.valores['motivoAusencia'] ?? 'Sin motivo cargado');
     const { peso, pa } = medidas(a.valores, null);
     const motivo = a.valores['motivoConsulta'];
-    return [motivo, peso && `${peso} kg`, pa && `Presión ${pa}`].filter(Boolean).join(' · ');
+    const proximo = a.valores['proximo'];
+    const turno =
+      proximo &&
+      `${this.esUpcm() ? 'Próximo control' : 'Próximo turno'} ${this.fecha.transform(String(proximo))}`;
+    return [motivo, peso && `${peso} kg`, pa && `Presión ${pa}`, turno].filter(Boolean).join(' · ');
   }
 
   protected valoresDeGasto(g: Gasto): Valores {

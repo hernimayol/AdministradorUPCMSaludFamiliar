@@ -88,6 +88,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'turnos',
+        title: 'Turnos | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () => import('./features/turnos/turnos').then((m) => m.TurnosPantalla),
+      },
+      {
         path: 'hba1c',
         title: 'HbA1c para repetir | ISSUNNE',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
