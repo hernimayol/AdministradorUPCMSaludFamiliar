@@ -51,6 +51,7 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<ISSUNNE.Api.Planillas.Importador>();
 builder.Services.AddScoped<ISSUNNE.Api.Data.DepuradorAuditoria>();
 builder.Services.AddScoped<ISSUNNE.Api.Data.AvisoAdministradores>();
+builder.Services.AddScoped<ISSUNNE.Api.Data.Avisos>();
 // Una vez por día: borra los registros vencidos de la auditoría y avisa si queda un solo administrador general.
 builder.Services.AddHostedService<ISSUNNE.Api.Data.TareasDiarias>();
 

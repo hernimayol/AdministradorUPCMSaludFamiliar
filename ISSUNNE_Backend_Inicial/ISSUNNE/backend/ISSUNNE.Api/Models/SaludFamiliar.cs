@@ -51,6 +51,8 @@ public class AtencionSaludFamiliar
     /// <summary>A quién se lo derivó en la consulta. Los turnos con su asistencia van en <see cref="Derivacion"/>.</summary>
     public string? Derivaciones { get; set; }
     public string? DebeVolver { get; set; }
+    /// <summary>Cuándo tiene que volver. No está en la planilla: se carga en la ficha.</summary>
+    public DateTime? ProximoTurno { get; set; }
     public string? MotivoAusenciaCancelacion { get; set; }
     public string? Observaciones { get; set; }
 }

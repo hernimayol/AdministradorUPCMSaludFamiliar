@@ -114,6 +114,8 @@ public static class Ficha
             errores["cancelado"] = "Un turno cancelado no puede tener mediciones.";
         if (Final("pas") is { } pas && Final("pad") is { } pad && Convert.ToDecimal(pad) >= Convert.ToDecimal(pas))
             errores["pad"] = "La diastólica tiene que ser menor que la sistólica.";
+        if (Final("proximo") is DateTime proximo && fecha is not null && proximo <= fecha)
+            errores["proximo"] = "Tiene que ser posterior a la fecha de la atención.";
         if (errores.Count > 0) return errores;
 
         if (atencion is null)

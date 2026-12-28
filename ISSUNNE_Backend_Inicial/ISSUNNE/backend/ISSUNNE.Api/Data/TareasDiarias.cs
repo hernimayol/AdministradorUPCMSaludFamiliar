@@ -2,7 +2,8 @@ namespace ISSUNNE.Api.Data;
 
 /// <summary>
 /// Lo que la API hace sola al poco de arrancar, y después una vez por día: borrar los registros vencidos de la
-/// auditoría y avisar si queda un solo administrador general. Si una falla, queda en el log y las demás se hacen igual.
+/// auditoría, avisar si queda un solo administrador general, y avisar de los turnos de mañana, los próximos controles
+/// que faltan cargar y las HbA1c vencidas. Si una falla, queda en el log y las demás se hacen igual.
 /// </summary>
 public class TareasDiarias(IServiceScopeFactory servicios, IConfiguration configuracion, ILogger<TareasDiarias> logger) : BackgroundService
 {
@@ -23,6 +24,8 @@ public class TareasDiarias(IServiceScopeFactory servicios, IConfiguration config
                 }, stoppingToken);
                 await HacerAsync("revisar cuántos administradores generales hay",
                     (alcance) => alcance.GetRequiredService<AvisoAdministradores>().RevisarAsync(stoppingToken), stoppingToken);
+                await HacerAsync("avisar de los turnos y las HbA1c vencidas",
+                    (alcance) => alcance.GetRequiredService<Avisos>().RevisarAsync(stoppingToken), stoppingToken);
             } while (await temporizador.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException)
