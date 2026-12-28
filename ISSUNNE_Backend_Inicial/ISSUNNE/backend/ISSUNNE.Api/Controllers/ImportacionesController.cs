@@ -172,7 +172,7 @@ public class ImportacionesController(IssunneDbContext db, Importador importador,
         }
         catch (Exception e)
         {
-            logger.LogError(e, "No se pudo actualizar el aviso de la importación {Id}.", importacion.ImportacionId);
+            logger.LogError(ISSUNNE.Api.Monitoreo.Errores.ParaRegistrar(e), "No se pudo actualizar el aviso de la importación {Id}.", importacion.ImportacionId);
         }
     }
 

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
+using ISSUNNE.Api.Monitoreo;
 using ISSUNNE.Api.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -9,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +57,24 @@ builder.Services.AddScoped<ISSUNNE.Api.Data.AvisoAdministradores>();
 builder.Services.AddScoped<ISSUNNE.Api.Data.Avisos>();
 // Una vez por día: borra los registros vencidos de la auditoría y avisa si queda un solo administrador general.
 builder.Services.AddHostedService<ISSUNNE.Api.Data.TareasDiarias>();
+
+// ---- Monitoreo: errores con código, /api/health y Application Insights (ver README) ----
+builder.Services.AddSingleton<EstadoTareas>();
+builder.Services.AddExceptionHandler<ManejadorErrores>();
+builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<IssunneDbContext>(Salud.Base)
+    .AddCheck<ChequeoTareasDiarias>(Salud.TareasDiarias);
+// Si la base no contesta en 5 segundos, se da por caída.
+builder.Services.PostConfigure<HealthCheckServiceOptions>(o =>
+{
+    foreach (var registro in o.Registrations)
+        registro.Timeout = TimeSpan.FromSeconds(5);
+});
+// Solo si está configurada la conexión (en Azure App Service, al vincular Application Insights).
+if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+    builder.Services.AddOpenTelemetry().UseAzureMonitor(o =>
+        o.ConnectionString = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -112,6 +133,10 @@ builder.Services.AddCors(options => options.AddPolicy("AngularLocal", policy =>
 
 var app = builder.Build();
 
+// Primero el registro, para que vea la respuesta final; después el manejo de errores.
+app.UseMiddleware<RegistroPedidos>();
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -123,7 +148,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UsePasswordPendiente();
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok(new { estado = "OK", aplicacion = "ISSUNNE API" }));
+app.MapHealthChecks("/api/health", Salud.Opciones);
 
 try
 {
@@ -132,7 +157,7 @@ try
 catch (Exception ex)
 {
     // Si la base no está disponible la API arranca igual, para que /api/health responda.
-    app.Logger.LogError(ex, "No se pudieron crear los roles o el administrador inicial. ¿Está creada la base y ejecutados los scripts de database/scripts, en orden?");
+    app.Logger.LogError(Errores.ParaRegistrar(ex), "No se pudieron crear los roles o el administrador inicial. ¿Está creada la base y ejecutados los scripts de database/scripts, en orden?");
 }
 
 app.Run();
