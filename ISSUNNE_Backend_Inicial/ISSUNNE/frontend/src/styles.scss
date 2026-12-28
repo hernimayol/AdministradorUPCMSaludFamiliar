@@ -23,3 +23,11 @@
   flex-direction: column;
   margin-left: 1.5rem;
 }
+
+/* La línea que separa los avisos y los mensajes del usuario, en la barra superior. */
+.separador-barra {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.6rem 0.4rem;
+  background: rgb(255 255 255 / 0.2);
+}

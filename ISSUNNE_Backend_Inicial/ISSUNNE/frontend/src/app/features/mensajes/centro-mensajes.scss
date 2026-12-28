@@ -1,0 +1,55 @@
+.conversacion {
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary, #0d6efd);
+    outline-offset: -2px;
+  }
+}
+
+.punto-avatar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--bs-success, #198754);
+  border: 2px solid var(--bs-body-bg, #fff);
+  border-radius: 50%;
+}
+
+.contenido {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.para {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.texto {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no-leida .texto {
+  font-weight: 700;
+}
+
+.detalle {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+// Cada enlace es el único hijo de su fila: el borde lo pone la fila.
+li:not(:last-child) .conversacion {
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}

@@ -119,6 +119,37 @@ describe('Notificaciones', () => {
     expect(items[2]).not.toContain('Marcar como leída');
   });
 
+  it('cada tipo tiene su ícono y su color, y uno nuevo usa la campana', async () => {
+    const datos: Respuesta = {
+      noLeidas: 0,
+      notificaciones: [
+        nota(3, { tipo: 'TURNO_PROXIMO', leida: true }),
+        nota(2, { tipo: 'HBA1C_VENCIDAS', leida: true }),
+        nota(1, { tipo: 'OTRO_NUEVO', leida: true }),
+      ],
+    };
+    await crear('ADMINISTRADOR', datos);
+    await abrir(datos);
+    const iconos = [...raiz().querySelectorAll('li .icono')];
+    expect(
+      iconos.map((i) => [
+        i.getAttribute('title'),
+        i.classList.contains('bg-primary')
+          ? 'primary'
+          : i.classList.contains('bg-danger')
+            ? 'danger'
+            : 'otro',
+      ]),
+    ).toEqual([
+      ['Turno', 'primary'],
+      ['HbA1c', 'danger'],
+      ['Aviso', 'primary'],
+    ]);
+    expect(iconos.every((i) => i.querySelectorAll('path').length > 0)).toBe(true);
+    // Sin nada sin leer, no está el pie para marcarlas.
+    expect(raiz().querySelector('footer')).toBeNull();
+  });
+
   it('una sede no ve el nombre de la sede', async () => {
     await crear('CORRIENTES');
     await abrir();

@@ -290,6 +290,23 @@ Content-Type: application/json
   "ids": [1]
 }
 
+### Conversaciones con los administradores generales (una por sede)
+GET {{ISSUNNE.Api_HostAddress}}/api/mensajes
+Authorization: Bearer {{token}}
+
+### Mensajes de una conversación (antesDe: los anteriores a ese mensaje)
+GET {{ISSUNNE.Api_HostAddress}}/api/mensajes/CORRIENTES
+Authorization: Bearer {{token}}
+
+### Escribir un mensaje
+POST {{ISSUNNE.Api_HostAddress}}/api/mensajes/CORRIENTES
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "texto": "Hola, necesitamos dar de alta un estudio nuevo."
+}
+
 ### Cuándo se borraron registros vencidos de la auditoría (solo el administrador general)
 GET {{ISSUNNE.Api_HostAddress}}/api/auditoria?accion=DEPURACION
 Authorization: Bearer {{token}}

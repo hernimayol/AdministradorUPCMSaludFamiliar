@@ -5,7 +5,9 @@ import { filter } from 'rxjs';
 
 import { NOMBRES_ROL, Rol } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
+import { CentroMensajes } from '../features/mensajes/centro-mensajes';
 import { Notificaciones } from '../features/notificaciones/notificaciones';
+import { Perfil } from './perfil';
 
 interface OpcionMenu {
   texto: string;
@@ -60,7 +62,7 @@ const MENU: OpcionMenu[] = [
 /** Estructura de las pantallas con sesión iniciada: barra superior y menú lateral (SB Admin). */
 @Component({
   selector: 'app-layout',
-  imports: [Notificaciones, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [CentroMensajes, Notificaciones, Perfil, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './layout.html',
   host: { class: 'd-block sb-nav-fixed', '[class.sb-sidenav-toggled]': 'menuAlternado()' },
 })

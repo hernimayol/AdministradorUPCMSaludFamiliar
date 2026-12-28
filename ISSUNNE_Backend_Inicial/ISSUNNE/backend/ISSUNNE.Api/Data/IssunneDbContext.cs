@@ -23,6 +23,8 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
     public DbSet<RetencionAuditoria> RetencionAuditoria => Set<RetencionAuditoria>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
     public DbSet<NotificacionLeida> NotificacionesLeidas => Set<NotificacionLeida>();
+    public DbSet<Mensaje> Mensajes => Set<Mensaje>();
+    public DbSet<MensajeLeido> MensajesLeidos => Set<MensajeLeido>();
 
     /// <summary>
     /// Guarda los cambios y su auditoría en la misma transacción: si falla una parte, no queda ninguna.
@@ -243,6 +245,24 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.HasKey(x => new { x.NotificacionId, x.UsuarioId });
             entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
             entity.HasOne<Notificacion>().WithMany().HasForeignKey(x => x.NotificacionId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+        });
+
+        modelBuilder.Entity<Mensaje>(entity =>
+        {
+            entity.ToTable("Mensajes");
+            entity.HasKey(x => x.MensajeId);
+            entity.Property(x => x.Fecha).HasColumnType("datetime2(0)");
+            entity.Property(x => x.Texto).HasMaxLength(2000).IsRequired();
+            entity.HasOne<Sede>().WithMany().HasForeignKey(x => x.SedeId);
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+        });
+
+        modelBuilder.Entity<MensajeLeido>(entity =>
+        {
+            entity.ToTable("MensajesLeidos");
+            entity.HasKey(x => new { x.UsuarioId, x.SedeId });
+            entity.HasOne<Sede>().WithMany().HasForeignKey(x => x.SedeId);
             entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
         });
     }

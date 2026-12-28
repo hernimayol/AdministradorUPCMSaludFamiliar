@@ -123,6 +123,9 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `PUT /api/tipos-gasto/{sede}/{programa}/{codigo}` | cualquiera | Le cambia el nombre, o lo deja de usar y lo vuelve a usar |
 | `GET /api/auditoria` | cualquiera | Quién cambió o vio qué, en las sedes del usuario. Filtros: `desde`, `hasta`, `usuarioId`, `accion`, `pacienteId`, `antesDe` |
 | `GET /api/auditoria/usuarios` | cualquiera | Usuarios que figuran en esos registros |
+| `GET /api/mensajes` | cualquiera | Conversaciones de las sedes del usuario con los administradores generales: el último mensaje y cuántos no leyó |
+| `GET /api/mensajes/{sede}` | cualquiera | Los últimos 50 mensajes de una conversación, del más viejo al más nuevo; `antesDe` trae los anteriores. Sin `antesDe`, la da por leída |
+| `POST /api/mensajes/{sede}` | cualquiera | Escribe un mensaje (`texto`, hasta 2000 caracteres) |
 | `GET /api/health` | — | Estado de la API |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
@@ -213,5 +216,11 @@ exportación de "Indicadores".
   comercial: no actualizarla sin revisar la licencia.
 - **Fuentes:** se toman del sistema (`Reportes/FuentesPdf.cs`). En Windows usa Arial. En un servidor Linux hay que instalar
   `fonts-liberation` (o `fonts-dejavu`); si no hay ninguna, el reporte responde con un error que lo dice.
+
+## Mensajes
+
+Cada sede tiene una conversación con los administradores generales. El administrador de una sede solo ve la suya; el
+general ve las de todas. Los mensajes no se pueden modificar ni borrar, y no van a la auditoría automática. Lo que cada
+usuario leyó se guarda como el último mensaje visto de cada conversación (`MensajesLeidos`).
 
 No exponer la API en redes ni cargar datos reales hasta tener HTTPS y copias de seguridad.

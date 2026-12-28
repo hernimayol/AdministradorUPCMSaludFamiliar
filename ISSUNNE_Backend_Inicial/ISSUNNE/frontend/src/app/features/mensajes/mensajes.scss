@@ -1,0 +1,72 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: min(70vh, 40rem);
+}
+
+.mensajes {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.mensaje {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+
+  &.seguido {
+    margin-top: 0.25rem;
+  }
+
+  &.propio {
+    justify-content: flex-end;
+
+    .cuerpo {
+      align-items: flex-end;
+    }
+
+    .burbuja {
+      color: #fff;
+      background: var(--bs-primary, #0d6efd);
+      border-color: var(--bs-primary, #0d6efd);
+      border-radius: 1rem 1rem 0.25rem 1rem;
+    }
+  }
+}
+
+.lugar-avatar {
+  flex: 0 0 2rem;
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(36rem, 80%);
+}
+
+.autor {
+  margin-bottom: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  .badge {
+    font-weight: 500;
+  }
+}
+
+.burbuja {
+  padding: 0.5rem 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bs-body-bg, #fff);
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+}
+
+.hora {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
