@@ -54,7 +54,9 @@ public static class Ficha
             tipos.Where(t => t.Activo || usados.Contains(t.Codigo)).Select(t => new TipoGastoResponse(t.Codigo, t.Nombre, t.Clase, t.Activo)).ToList(),
             hoja.Tipo != TipoHoja.SaludFamiliar ? null : new FamiliaresResponse(vinculo.RegistroSaludFamiliar?.PoseeFamiliaresAfiliados,
                 (vinculo.RegistroSaludFamiliar?.Familiares ?? []).OrderBy(f => f.NombreCompleto).ThenBy(f => f.FamiliarId)
-                .Select(f => new FamiliarResponse(f.FamiliarId, f.NombreCompleto, f.DNI)).ToList()));
+                .Select(f => new FamiliarResponse(f.FamiliarId, f.NombreCompleto, f.DNI)).ToList()),
+            hoja.Tipo == TipoHoja.SaludFamiliar || !metas.TryGetValue(Metas.HbA1c, out var metaSede) ? null
+                : ControlHbA1c.Evaluar(vinculo.RegistroUpcm, metaSede, vinculo.Estado == PacientePrograma.DeBaja, DateTime.Today));
     }
 
     /// <summary>Las consultas de Salud Familiar por fecha. Los turnos cancelados no tienen número.</summary>

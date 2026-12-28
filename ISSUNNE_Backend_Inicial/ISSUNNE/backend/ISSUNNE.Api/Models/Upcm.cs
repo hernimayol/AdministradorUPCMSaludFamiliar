@@ -21,6 +21,10 @@ public class RegistroUpcm
     public decimal? HbA1cInicial { get; set; }
     public decimal? LDLInicial { get; set; }
     public decimal? TrigliceridosIniciales { get; set; }
+    /// <summary>Meta de HbA1c propia del paciente, que reemplaza la de la sede. Null: vale la de la sede.</summary>
+    public decimal? MetaHbA1c { get; set; }
+    /// <summary>Por qué tiene meta propia (edad, otras enfermedades, riesgo de hipoglucemia). Obligatorio si hay meta.</summary>
+    public string? MotivoMetaHbA1c { get; set; }
     public string? Observaciones { get; set; }
     public ICollection<FactorRiesgoUpcm> Factores { get; set; } = new List<FactorRiesgoUpcm>();
     public ICollection<AtencionUpcm> Atenciones { get; set; } = new List<AtencionUpcm>();
