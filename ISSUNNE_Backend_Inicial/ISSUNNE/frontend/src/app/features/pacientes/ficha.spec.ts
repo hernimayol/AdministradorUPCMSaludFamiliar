@@ -131,6 +131,7 @@ const UPCM: ProgramaFicha = {
       fecha: '2026-08-10T00:00:00',
       alIngreso: false,
       cumple: false,
+      propia: false,
     },
     {
       codigo: 'LDL',
@@ -140,6 +141,7 @@ const UPCM: ProgramaFicha = {
       fecha: '2026-06-01T00:00:00',
       alIngreso: true,
       cumple: true,
+      propia: false,
     },
     {
       codigo: 'TG',
@@ -149,6 +151,7 @@ const UPCM: ProgramaFicha = {
       fecha: null,
       alIngreso: false,
       cumple: null,
+      propia: false,
     },
   ],
   derivaciones: [
@@ -167,6 +170,19 @@ const UPCM: ProgramaFicha = {
   ],
   baja: null,
   familiares: null,
+  hbA1c: {
+    meta: 7,
+    metaSede: 7,
+    propia: false,
+    motivo: null,
+    ultima: 7.4,
+    fecha: '2026-06-10T00:00:00',
+    alIngreso: false,
+    enMeta: false,
+    cadaMeses: 3,
+    proxima: '2026-09-10T00:00:00',
+    estado: 'VENCIDA',
+  },
   tiposDeGasto: [
     { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
     { codigo: 'FONDO_DE_OJO', nombre: 'Fondo de ojo', clase: 'ESTUDIO', activo: true },
@@ -200,6 +216,7 @@ const SALUD_FAMILIAR: ProgramaFicha = {
   metas: [],
   derivaciones: [],
   familiares: { posee: null, lista: [] },
+  hbA1c: null,
   tiposDeGasto: [
     { codigo: 'LABORATORIO', nombre: 'Laboratorio', clase: 'ESTUDIO', activo: true },
     { codigo: 'MAMOGRAFIA', nombre: 'Mamografía', clase: 'ESTUDIO', activo: true },
@@ -387,7 +404,7 @@ describe('Ficha del paciente', () => {
       'LDL: 69,5 mg/dL Meta: menor a 70 mg/dL · Dato de ingreso 01/06/2026',
     );
     expect(texto()).toContain('Triglicéridos: sin medición Meta: menor a 150 mg/dL');
-    expect(raiz().querySelectorAll('.bg-danger')).toHaveLength(1);
+    expect(raiz().querySelectorAll('.list-group-item .bg-danger')).toHaveLength(1);
   });
 
   it('al modificar el registro envía solo lo que cambió', async () => {
@@ -884,6 +901,111 @@ describe('Ficha del paciente', () => {
     await fixture.whenStable();
     expect(texto()).not.toContain('De baja');
     expect(texto()).toContain('El paciente está activo de nuevo en UPCM');
+  });
+
+  it('muestra la HbA1c vencida y cuándo había que repetirla', () => {
+    expect(raiz().querySelector('app-hba1c .card-header')!.textContent!.trim()).toMatch(
+      /^HbA1c\s*Vencida$/,
+    );
+    expect(texto()).toContain('Última: 7,4 % · medida el 10/06/2026 · fuera de meta');
+    expect(texto()).toContain('Había que repetirla el 10/09/2026.');
+    expect(texto()).toContain('Cada 3 meses, porque no está en meta.');
+    expect(texto()).toContain('Meta: menor a 7 % (la de la sede)');
+  });
+
+  it('pone una meta propia de HbA1c: revisa los datos antes de enviarlos', async () => {
+    await tocar('Poner una meta propia');
+    await guardar();
+    expect(texto()).toContain('Indicá la meta.');
+    expect(texto()).toContain('Indicá por qué tiene otra meta');
+    escribir('v3-hba1c-valor', 'ocho');
+    escribir('v3-hba1c-motivo', ' Edad avanzada ');
+    await guardar();
+    expect(texto()).toContain('Escribí solo el número');
+    escribir('v3-hba1c-valor', '2');
+    await guardar();
+    expect(texto()).toContain('Tiene que estar entre 3 y 25 %.');
+    http.expectNone('/api/pacientes/7/ficha/3/meta-hba1c');
+
+    escribir('v3-hba1c-valor', '8,5');
+    await guardar();
+    const pedido = http.expectOne('/api/pacientes/7/ficha/3/meta-hba1c');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({ valor: 8.5, motivo: 'Edad avanzada' });
+    pedido.flush({
+      ...UPCM,
+      metas: [
+        ...UPCM.metas,
+        {
+          codigo: 'HBA1C',
+          nombre: 'HbA1c',
+          objetivo: 'menor a 8,5 %',
+          medido: '7,4 %',
+          fecha: '2026-06-10T00:00:00',
+          alIngreso: false,
+          cumple: true,
+          propia: true,
+        },
+      ],
+      hbA1c: {
+        ...UPCM.hbA1c!,
+        meta: 8.5,
+        propia: true,
+        motivo: 'Edad avanzada',
+        enMeta: true,
+        cadaMeses: 6,
+        proxima: '2026-12-10T00:00:00',
+      },
+    });
+    await fixture.whenStable();
+    expect(texto()).toContain('Se guardó la meta propia de HbA1c.');
+    expect(raiz().querySelector('app-hba1c .badge.bg-info')!.textContent).toBe(
+      'Propia del paciente',
+    );
+    expect(texto()).toContain('Motivo: Edad avanzada · La de la sede es menor a 7 %.');
+    expect(texto()).toContain('Meta: menor a 8,5 % (propia del paciente)');
+    expect(texto()).toContain('Cada 6 meses, porque está en meta.');
+    expect(campo('v3-hba1c-valor')).toBeNull();
+
+    // Al cambiarla, el formulario trae la que tiene.
+    await tocar('Cambiar la meta propia');
+    expect(campo('v3-hba1c-valor')!.value).toBe('8,5');
+    expect(campo('v3-hba1c-motivo')!.value).toBe('Edad avanzada');
+    await tocar('Cancelar');
+
+    await tocar('Usar la de la sede');
+    http.expectNone('/api/pacientes/7/ficha/3/meta-hba1c');
+    expect(texto()).toContain('¿Volver a la meta de la sede (menor a 7 %)?');
+    await tocar('Sí, usar la de la sede');
+    const quitar = http.expectOne('/api/pacientes/7/ficha/3/meta-hba1c');
+    expect(quitar.request.body).toEqual({ valor: null, motivo: null });
+    quitar.flush(UPCM);
+    await fixture.whenStable();
+    expect(texto()).toContain('Ahora vale la meta de HbA1c de la sede.');
+    expect(texto()).not.toContain('Propia del paciente');
+  });
+
+  it('muestra en el campo el error que devuelve la API al guardar la meta', async () => {
+    await tocar('Poner una meta propia');
+    escribir('v3-hba1c-valor', '8');
+    escribir('v3-hba1c-motivo', 'Edad');
+    await guardar();
+    http.expectOne('/api/pacientes/7/ficha/3/meta-hba1c').flush(
+      {
+        mensaje: 'Hay datos para corregir.',
+        errores: { valor: 'Tiene que estar entre 3 y 25 %.' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(campo('v3-hba1c-valor')!.classList).toContain('is-invalid');
+    expect(texto()).toContain('Hay datos para corregir.');
+  });
+
+  it('en Salud Familiar no está la HbA1c', async () => {
+    await verPrograma('SALUD_FAMILIAR');
+    expect(texto()).not.toContain('Poner una meta propia');
+    expect(raiz().querySelector('app-hba1c')).toBeNull();
   });
 
   it.each([

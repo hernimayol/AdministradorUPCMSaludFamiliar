@@ -9,6 +9,7 @@ import { mostrarNumero, mostrarPesos } from '../../shared/numeros';
 import { Baja } from './baja';
 import { Derivaciones } from './derivaciones';
 import { Familiares } from './familiares';
+import { HbA1c } from './hba1c';
 import {
   Atencion,
   ClaseGasto,
@@ -53,7 +54,7 @@ const CLASES: { clase: ClaseGasto; titulo: string }[] = [
 /** Un programa de la ficha: datos de ingreso, atenciones, gastos y derivaciones; metas en UPCM y familiares en Salud Familiar. */
 @Component({
   selector: 'app-ficha-programa',
-  imports: [Baja, Derivaciones, Familiares, FechaPipe, FormularioDatos, ListaDatos],
+  imports: [Baja, Derivaciones, Familiares, FechaPipe, FormularioDatos, HbA1c, ListaDatos],
   templateUrl: './ficha-programa.html',
 })
 export class FichaPrograma {

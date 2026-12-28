@@ -127,6 +127,7 @@ describe('Sesión y acceso', () => {
       'Inicio',
       'Pacientes',
       'Gráficos',
+      'HbA1c para repetir',
       'Metas',
       'Estudios y atenciones',
       'Importar y exportar',

@@ -1,0 +1,94 @@
+<h1 class="mt-4 mb-1">HbA1c para repetir</h1>
+<p class="text-muted mb-4">
+  Pacientes activos de UPCM con diabetes. Según la guía de la ADA, la HbA1c se repite cada 3 meses
+  si no está en meta y cada 6 si está en meta. Aparecen las vencidas, las que vencen en los próximos
+  30 días y quienes nunca se la hicieron.
+</p>
+
+@if (error(); as mensaje) {
+  <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+} @else if (lista(); as todos) {
+  @if (todos.length === 0) {
+    <p class="alert alert-success" role="status">No hay pacientes con la HbA1c para repetir.</p>
+  } @else {
+    <div class="btn-group flex-wrap mb-3" role="group" aria-label="Mostrar">
+      @for (f of filtros(); track f.filtro) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class]="filtro() === f.filtro ? 'btn-primary' : 'btn-outline-primary'"
+          [attr.aria-pressed]="filtro() === f.filtro"
+          (click)="filtro.set(f.filtro)"
+        >
+          {{ f.texto }} ({{ f.cantidad }})
+        </button>
+      }
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <caption>
+          {{
+            visibles().length === 1 ? '1 paciente' : visibles().length + ' pacientes'
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Paciente</th>
+            <th scope="col">DNI</th>
+            @if (variasSedes) {
+              <th scope="col">Sede</th>
+            }
+            <th scope="col">Última</th>
+            <th scope="col">Meta</th>
+            <th scope="col">Repetir</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.vinculoId) {
+            @let c = p.control;
+            <tr>
+              <td>
+                <a [routerLink]="['/pacientes/upcm', p.pacienteId]">{{ nombreCompleto(p) }}</a>
+              </td>
+              <td>{{ p.dni ?? '—' }}</td>
+              @if (variasSedes) {
+                <td>{{ nombresSede[p.sede] }}</td>
+              }
+              <td class="text-nowrap">
+                @if (c.ultima !== null) {
+                  {{ mostrarNumero(c.ultima) }} %
+                  <span class="d-block small text-muted">{{ c.fecha | fecha }}</span>
+                } @else {
+                  <span class="text-muted">Nunca</span>
+                }
+              </td>
+              <td class="text-nowrap">
+                &lt; {{ mostrarNumero(c.meta) }} %
+                @if (c.propia) {
+                  <span class="d-block small text-muted">propia</span>
+                }
+              </td>
+              <td class="text-nowrap">
+                <span class="badge" [class]="estados[c.estado].clase">{{
+                  estados[c.estado].texto
+                }}</span>
+                @if (c.proxima) {
+                  <span class="d-block small">{{ c.proxima | fecha }}</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="variasSedes ? 6 : 5" class="text-muted">
+                No hay pacientes en este grupo.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  <p class="text-muted" role="status">Cargando…</p>
+}

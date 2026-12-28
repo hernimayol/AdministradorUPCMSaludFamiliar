@@ -35,6 +35,11 @@ const MENU: OpcionMenu[] = [
     roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
     hijos: POR_PROGRAMA('/graficos'),
   },
+  {
+    texto: 'HbA1c para repetir',
+    ruta: '/hba1c',
+    roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'],
+  },
   { texto: 'Metas', ruta: '/metas', roles: ['ADMINISTRADOR', 'CORRIENTES', 'CHACO'] },
   {
     texto: 'Estudios y atenciones',

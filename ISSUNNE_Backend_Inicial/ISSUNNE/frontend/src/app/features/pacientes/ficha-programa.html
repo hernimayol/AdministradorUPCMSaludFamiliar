@@ -231,7 +231,7 @@
             <div>
               {{ m.nombre }}: <strong>{{ m.medido ?? 'sin medición' }}</strong>
               <div class="small text-muted">
-                Meta: {{ m.objetivo }}
+                Meta: {{ m.objetivo }}{{ m.propia ? ' (propia del paciente)' : '' }}
                 @if (m.medido) {
                   · {{ m.alIngreso ? 'Dato de ingreso' : 'Medido el' }} {{ m.fecha | fecha }}
                 }
@@ -247,6 +247,8 @@
         }
       </ul>
     </div>
+
+    <app-hba1c [pacienteId]="pacienteId()" [programa]="p" (cambio)="cambio.emit($event)" />
 
     @if (evolucion(); as e) {
       <div class="card mb-4">
