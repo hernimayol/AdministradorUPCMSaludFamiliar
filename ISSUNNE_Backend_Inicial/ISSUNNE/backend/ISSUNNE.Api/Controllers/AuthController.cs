@@ -3,6 +3,7 @@ using ISSUNNE.Api.Auth;
 using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Models;
+using ISSUNNE.Api.Monitoreo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -28,17 +29,31 @@ public class AuthController(
         var usuario = await userManager.FindByEmailAsync(request.Email.Trim());
         // Mismo mensaje si el email no existe o la contraseña es incorrecta: no revela qué emails están registrados.
         if (usuario is null)
+        {
+            // Sin el email: puede ser el de una persona que se equivocó al escribirlo.
+            logger.LogWarning("Intento de inicio de sesión con un email que no está registrado.");
             return Unauthorized(new { mensaje = CredencialesInvalidas });
+        }
 
         // lockoutOnFailure: tras varios intentos fallidos la cuenta se bloquea temporalmente.
         var resultado = await ComprobarAsync(usuario, request.Password);
         if (resultado.IsLockedOut)
+        {
+            logger.LogWarning("Intento de inicio de sesión del usuario {UsuarioId}, que tiene la cuenta bloqueada.", usuario.Id);
             return Unauthorized(new { mensaje = "La cuenta está bloqueada temporalmente por intentos fallidos. Probá más tarde." });
+        }
         if (!resultado.Succeeded)
+        {
+            logger.LogWarning("Contraseña incorrecta del usuario {UsuarioId}.", usuario.Id);
             return Unauthorized(new { mensaje = CredencialesInvalidas });
+        }
         if (!usuario.Activo)
+        {
+            logger.LogWarning("Intento de inicio de sesión del usuario {UsuarioId}, que está desactivado.", usuario.Id);
             return Unauthorized(new { mensaje = "El usuario está desactivado. Consultá con un administrador." });
+        }
 
+        logger.LogInformation("Inició sesión el usuario {UsuarioId}.", usuario.Id);
         var roles = await userManager.GetRolesAsync(usuario);
         var (token, expira) = tokenService.CrearToken(usuario, roles);
         return Ok(new LoginResponse(token, expira, Mapear(usuario, roles)));
@@ -105,13 +120,14 @@ public class AuthController(
         var resultado = await signInManager.CheckPasswordSignInAsync(usuario, password, lockoutOnFailure: true);
         if (resultado.IsLockedOut && !yaBloqueada)
         {
+            logger.LogWarning("Se bloqueó la cuenta del usuario {UsuarioId} por intentos fallidos.", usuario.Id);
             try
             {
                 await avisos.CuentaBloqueadaAsync(usuario, CancellationToken.None);
             }
             catch (Exception e)
             {
-                logger.LogError(e, "No se pudo avisar que se bloqueó la cuenta {Id}.", usuario.Id);
+                logger.LogError(Errores.ParaRegistrar(e), "No se pudo avisar que se bloqueó la cuenta {Id}.", usuario.Id);
             }
         }
         return resultado;

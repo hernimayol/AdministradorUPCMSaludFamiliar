@@ -143,7 +143,7 @@ public class UsuariosController(UserManager<Usuario> userManager, AvisoAdministr
         }
         catch (Exception e)
         {
-            logger.LogError(e, "No se pudo revisar cuántos administradores generales hay.");
+            logger.LogError(ISSUNNE.Api.Monitoreo.Errores.ParaRegistrar(e), "No se pudo revisar cuántos administradores generales hay.");
         }
     }
 
