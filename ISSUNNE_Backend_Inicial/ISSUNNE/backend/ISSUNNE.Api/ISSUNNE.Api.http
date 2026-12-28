@@ -205,6 +205,10 @@ Authorization: Bearer {{token}}
 GET {{ISSUNNE.Api_HostAddress}}/api/turnos?dias=30
 Authorization: Bearer {{token}}
 
+### Indicadores en PDF: sede y programa opcionales; desde y hasta como aaaa-mm (por defecto, de enero al mes en curso)
+GET {{ISSUNNE.Api_HostAddress}}/api/reportes/indicadores?sede=CORRIENTES&programa=UPCM&desde=2026-01&hasta=2026-12
+Authorization: Bearer {{token}}
+
 ### Cargar un gasto (los códigos de "categoria" están en tiposDeGasto de la ficha)
 POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/gastos
 Authorization: Bearer {{token}}
