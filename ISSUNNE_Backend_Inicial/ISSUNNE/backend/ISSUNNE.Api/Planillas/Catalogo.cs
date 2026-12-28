@@ -146,6 +146,8 @@ public static class Catalogo
         new("pad", "PAD", TipoDato.Entero, Destino.Atencion, nameof(AtencionSaludFamiliar.PAD)) { Minimo = 20, Maximo = 200 },
         new("derivaciones", "Derivaciones", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.Derivaciones)),
         new("debeVolver", "¿Debe volver?", TipoDato.Respuesta, Destino.Atencion, nameof(AtencionSaludFamiliar.DebeVolver)) { Opciones = SiNo },
+        // No está en la planilla de Salud Familiar: se carga en la ficha, y se avisa el día anterior.
+        new("proximo", "Próximo turno", TipoDato.Fecha, Destino.Atencion, nameof(AtencionSaludFamiliar.ProximoTurno)) { Futura = true, EnPlanilla = false },
         new("motivoAusencia", "Motivo de la cancelación", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.MotivoAusenciaCancelacion)),
         new("observaciones", "Observaciones", TipoDato.Texto, Destino.Atencion, nameof(AtencionSaludFamiliar.Observaciones))
     ]);

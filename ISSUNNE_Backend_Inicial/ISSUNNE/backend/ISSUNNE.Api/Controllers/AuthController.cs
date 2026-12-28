@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ISSUNNE.Api.Auth;
+using ISSUNNE.Api.Data;
 using ISSUNNE.Api.DTOs;
 using ISSUNNE.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,9 @@ namespace ISSUNNE.Api.Controllers;
 public class AuthController(
     UserManager<Usuario> userManager,
     SignInManager<Usuario> signInManager,
-    TokenService tokenService) : ControllerBase
+    TokenService tokenService,
+    Avisos avisos,
+    ILogger<AuthController> logger) : ControllerBase
 {
     private const string CredencialesInvalidas = "Email o contraseña incorrectos.";
 
@@ -28,7 +31,7 @@ public class AuthController(
             return Unauthorized(new { mensaje = CredencialesInvalidas });
 
         // lockoutOnFailure: tras varios intentos fallidos la cuenta se bloquea temporalmente.
-        var resultado = await signInManager.CheckPasswordSignInAsync(usuario, request.Password, lockoutOnFailure: true);
+        var resultado = await ComprobarAsync(usuario, request.Password);
         if (resultado.IsLockedOut)
             return Unauthorized(new { mensaje = "La cuenta está bloqueada temporalmente por intentos fallidos. Probá más tarde." });
         if (!resultado.Succeeded)
@@ -68,7 +71,7 @@ public class AuthController(
 
         // Cuenta los intentos fallidos igual que el login: con una sesión ajena abierta no se puede
         // adivinar la contraseña. Responde 400 y no 401, porque la sesión sigue siendo válida.
-        var actual = await signInManager.CheckPasswordSignInAsync(usuario, request.PasswordActual, lockoutOnFailure: true);
+        var actual = await ComprobarAsync(usuario, request.PasswordActual);
         if (actual.IsLockedOut)
             return BadRequest(new { mensaje = "La cuenta está bloqueada temporalmente por intentos fallidos. Probá más tarde." });
         if (!actual.Succeeded)
@@ -90,6 +93,28 @@ public class AuthController(
         var roles = await userManager.GetRolesAsync(usuario);
         var (token, expira) = tokenService.CrearToken(usuario, roles);
         return Ok(new LoginResponse(token, expira, Mapear(usuario, roles)));
+    }
+
+    /// <summary>
+    /// Comprueba la contraseña y cuenta los intentos fallidos. Si con este intento la cuenta quedó bloqueada, avisa al
+    /// administrador general; si ya estaba bloqueada, no avisa de nuevo.
+    /// </summary>
+    private async Task<Microsoft.AspNetCore.Identity.SignInResult> ComprobarAsync(Usuario usuario, string password)
+    {
+        var yaBloqueada = await userManager.IsLockedOutAsync(usuario);
+        var resultado = await signInManager.CheckPasswordSignInAsync(usuario, password, lockoutOnFailure: true);
+        if (resultado.IsLockedOut && !yaBloqueada)
+        {
+            try
+            {
+                await avisos.CuentaBloqueadaAsync(usuario, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, "No se pudo avisar que se bloqueó la cuenta {Id}.", usuario.Id);
+            }
+        }
+        return resultado;
     }
 
     internal static UsuarioResponse Mapear(Usuario u, IEnumerable<string> roles) =>

@@ -17,6 +17,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - `database/scripts/012_ISSUNNE_MetaHbA1c.sql`: meta de HbA1c de UPCM, menor a 7 % (ejecutar después del 011).
 - `database/scripts/013_ISSUNNE_Notificaciones.sql`: notificaciones, y cuántos años se guarda la auditoría (ejecutar después del 012).
 - `database/scripts/014_ISSUNNE_HbA1cPorPaciente.sql`: meta de HbA1c propia de cada paciente de UPCM (ejecutar después del 013).
+- `database/scripts/015_ISSUNNE_Avisos.sql`: avisos de turnos y otros en la campana, y próximo turno de Salud Familiar (ejecutar después del 014).
 - `backend/ISSUNNE.Api/`: backend ASP.NET Core Web API con C# y Entity Framework Core.
 - `frontend/`: aplicación web Angular.
 
@@ -70,6 +71,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: aviso cuando hay un solo administrador general activo.
 - [x] API: meta de HbA1c propia de cada paciente, y cuándo toca repetir la HbA1c.
 - [x] Frontend Angular: HbA1c en la ficha de UPCM, con la meta propia, y pantalla de HbA1c para repetir.
+- [x] API: avisos de turnos del día siguiente, próximos controles sin cargar, HbA1c vencidas, importaciones con errores y cuentas bloqueadas.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.

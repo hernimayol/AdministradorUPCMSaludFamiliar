@@ -233,6 +233,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.Titulo).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Mensaje).HasMaxLength(2000).IsRequired();
             entity.Property(x => x.Enlace).HasMaxLength(200);
+            entity.Property(x => x.Clave).HasMaxLength(150);
             entity.HasOne<Sede>().WithMany().HasForeignKey(x => x.SedeId);
         });
 
@@ -374,6 +375,7 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.PesoKg).HasPrecision(7, 2);
             entity.Property(x => x.Derivaciones).HasMaxLength(500);
             entity.Property(x => x.DebeVolver).HasMaxLength(40);
+            entity.Property(x => x.ProximoTurno).HasColumnType("date");
             entity.Property(x => x.MotivoAusenciaCancelacion).HasMaxLength(1000);
         });
         modelBuilder.Entity<FamiliarSaludFamiliar>(entity =>
