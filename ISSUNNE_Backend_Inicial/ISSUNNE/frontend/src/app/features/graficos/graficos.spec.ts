@@ -337,6 +337,118 @@ describe('Gráficos', () => {
     expect(texto()).toContain('importar desde una planilla');
   });
 
+  describe('el PDF', () => {
+    let nombres: string[];
+    const boton = () =>
+      [...raiz().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent!.includes('PDF'),
+      )!;
+    const pedido = () =>
+      TestBed.inject(HttpTestingController).expectOne((p) => p.url === '/api/reportes/indicadores');
+    const parametros = (p: ReturnType<typeof pedido>) =>
+      Object.fromEntries(p.request.params.keys().map((k) => [k, p.request.params.get(k)]));
+
+    beforeEach(() => {
+      nombres = [];
+      URL.createObjectURL = vi.fn(() => 'blob:prueba');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        nombres.push(this.download);
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('con "Todo" va del primer mes con datos al actual, con las dos sedes', async () => {
+      await abrir('UPCM');
+      expect(texto()).toContain(
+        `El PDF tiene estos indicadores en tablas, de ${nombreDeMes(VIEJO, 'long').toLowerCase()} de ${VIEJO.slice(0, 4)} a `,
+      );
+      expect(texto()).toContain('una sección por sede, sin datos de pacientes.');
+      boton().click();
+      await fixture.whenStable();
+      expect(boton().disabled).toBe(true);
+      expect(boton().textContent).toContain('Preparando el PDF');
+      const p = pedido();
+      expect(p.request.responseType).toBe('blob');
+      expect(parametros(p)).toEqual({ programa: 'UPCM', desde: VIEJO, hasta: ACTUAL });
+      p.flush(new Blob(['%PDF-'], { type: 'application/pdf' }));
+      await fixture.whenStable();
+      expect(nombres).toEqual([
+        `ISSUNNE indicadores UPCM Corrientes y Chaco ${VIEJO} a ${ACTUAL}.pdf`,
+      ]);
+      expect(boton().disabled).toBe(false);
+    });
+
+    it('usa la sede y el mes elegidos', async () => {
+      await abrir('SALUD_FAMILIAR');
+      await elegir('periodo', 'mes');
+      await elegir('mes', VIEJO);
+      await elegir('sede', 'CHACO');
+      expect(texto()).toContain(', de Chaco, sin datos de pacientes.');
+      boton().click();
+      const p = pedido();
+      expect(parametros(p)).toEqual({
+        programa: 'SALUD_FAMILIAR',
+        desde: VIEJO,
+        hasta: VIEJO,
+        sede: 'CHACO',
+      });
+      p.flush(new Blob(['%PDF-']));
+      await fixture.whenStable();
+      expect(nombres[0]).toBe(`ISSUNNE indicadores Salud Familiar Chaco ${VIEJO} a ${VIEJO}.pdf`);
+    });
+
+    it('con "Este año" va de enero al mes actual', async () => {
+      await abrir('UPCM', INDICADORES, 'CORRIENTES');
+      await elegir('periodo', 'anio');
+      expect(texto()).not.toContain('una sección por sede');
+      boton().click();
+      const p = pedido();
+      expect(parametros(p)).toEqual({
+        programa: 'UPCM',
+        desde: `${ACTUAL.slice(0, 4)}-01`,
+        hasta: ACTUAL,
+      });
+      p.flush(new Blob(['%PDF-']));
+    });
+
+    it('con "Todo" abarca hasta 36 meses, los más recientes', async () => {
+      const viejisimo = mesHace(ACTUAL, 40);
+      await abrir('UPCM', {
+        ...INDICADORES,
+        movimientos: [
+          ...INDICADORES.movimientos,
+          { sede: 'CORRIENTES', programa: 'UPCM', mes: viejisimo, ingresos: 1, bajas: 0 },
+        ],
+      });
+      expect(texto()).toContain('Abarca hasta 36 meses: los más recientes.');
+      boton().click();
+      const p = pedido();
+      expect(parametros(p)['desde']).toBe(mesHace(ACTUAL, 35));
+      p.flush(new Blob(['%PDF-']));
+    });
+
+    it('muestra el mensaje de error de la API', async () => {
+      await abrir('UPCM');
+      boton().click();
+      pedido().flush(
+        new Blob([JSON.stringify({ mensaje: 'Revisá los datos del reporte.' })], {
+          type: 'application/json',
+        }),
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await new Promise((listo) => setTimeout(listo));
+      await fixture.whenStable();
+      expect(raiz().querySelector('[role=alert]')!.textContent).toContain(
+        'Revisá los datos del reporte.',
+      );
+      expect(nombres).toEqual([]);
+      expect(boton().disabled).toBe(false);
+    });
+  });
+
   it.each([
     [0, [0, 1]],
     [1, [0, 1]],

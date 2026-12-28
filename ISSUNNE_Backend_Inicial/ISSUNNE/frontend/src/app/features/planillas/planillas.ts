@@ -96,7 +96,7 @@ export class Planillas {
     this.descargar(this.servicio.exportar(sede));
   }
 
-  private descargar(pedido: Observable<Blob>): void {
+  private descargar(pedido: Observable<void>): void {
     if (this.descargando()) return;
     this.descargando.set(true);
     this.errorAlDescargar.set(null);

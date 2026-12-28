@@ -74,6 +74,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: avisos de turnos del día siguiente, próximos controles sin cargar, HbA1c vencidas, importaciones con errores y cuentas bloqueadas.
 - [x] Frontend Angular: pantalla de turnos, próximo turno en las atenciones y aviso cuando falta el próximo control.
 - [x] API: reporte de indicadores de la sede en PDF.
+- [x] Frontend Angular: botón para descargar el reporte en PDF desde Gráficos.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
