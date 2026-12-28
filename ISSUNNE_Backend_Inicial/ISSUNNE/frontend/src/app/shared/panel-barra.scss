@@ -1,0 +1,144 @@
+// Las listas que se abren desde la barra superior: notificaciones, mensajes y perfil.
+
+.boton-barra {
+  line-height: 1;
+  color: rgb(255 255 255 / 0.65);
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    color: #fff;
+  }
+}
+
+.contador {
+  position: absolute;
+  top: 0;
+  right: -0.2rem;
+  padding: 0.2em 0.45em;
+  font-size: 0.62rem;
+  border: 2px solid var(--bs-dark, #212529);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 1040;
+  width: min(24rem, calc(100vw - 1rem));
+  overflow: hidden;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg, #fff);
+  border-radius: 0.5rem;
+  transform-origin: top right;
+  animation: aparecer 0.18s ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.8rem 1.1rem;
+  color: #fff;
+  background: var(--bs-primary, #0d6efd);
+
+  h2 {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+.sin-leer {
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  background: rgb(255 255 255 / 0.2);
+  border-radius: 1rem;
+}
+
+.vacio {
+  margin: 0;
+  padding: 1.25rem 1.1rem;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color, #6c757d);
+  text-align: center;
+}
+
+.lista {
+  max-height: min(28rem, 65vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  transition: background-color 0.15s;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background-color: var(--bs-tertiary-bg, #f8f9fa);
+  }
+}
+
+.no-leida {
+  background-color: var(--bs-primary-bg-subtle, #e7f1ff);
+
+  &:hover {
+    background-color: var(--bs-primary-bg-subtle, #e7f1ff);
+  }
+}
+
+.pie {
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  text-align: center;
+
+  .btn,
+  a {
+    display: block;
+    width: 100%;
+    padding: 0.6rem;
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color, #6c757d);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--bs-primary, #0d6efd);
+      background: var(--bs-tertiary-bg, #f8f9fa);
+    }
+  }
+}
+
+// En el celular, el botón no está en el borde: la lista ocupa todo el ancho.
+@media (max-width: 575.98px) {
+  .panel {
+    position: fixed;
+    top: 3.75rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+  }
+}

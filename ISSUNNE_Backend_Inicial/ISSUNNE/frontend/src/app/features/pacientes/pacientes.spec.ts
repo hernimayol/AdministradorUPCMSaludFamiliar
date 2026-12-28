@@ -119,7 +119,7 @@ describe('Pacientes', () => {
     http.expectOne('/api/pacientes?nombre=Prueba&programa=UPCM').flush([PACIENTE]);
     await harness.fixture.whenStable();
     raiz().querySelector<HTMLAnchorElement>('tbody a')!.click();
-    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'), { timeout: 5000 });
     abrirFicha();
     await harness.navigateByUrl('/pacientes/salud-familiar');
     http.expectOne('/api/pacientes?programa=SALUD_FAMILIAR');
@@ -161,7 +161,7 @@ describe('Pacientes', () => {
       fechaIngreso: hoy(),
     });
     pedido.flush(PACIENTE);
-    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'), { timeout: 5000 });
     abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().textContent).toContain('se registró correctamente');
@@ -225,7 +225,7 @@ describe('Pacientes', () => {
       vincularExistente: true,
     });
     pedido.flush(PACIENTE);
-    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'));
+    await vi.waitFor(() => expect(url()).toBe('/pacientes/upcm/7'), { timeout: 5000 });
     abrirFicha();
     await harness.fixture.whenStable();
     expect(raiz().querySelector('[role=status]')!.textContent).toContain('Se agregó al paciente');

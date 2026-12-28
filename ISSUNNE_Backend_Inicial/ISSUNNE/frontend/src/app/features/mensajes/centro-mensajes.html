@@ -1,0 +1,87 @@
+@let d = datos();
+<button
+  #boton
+  type="button"
+  class="btn btn-link btn-sm position-relative px-2 boton-barra"
+  [attr.aria-label]="etiqueta()"
+  [attr.aria-expanded]="abierta()"
+  aria-controls="panel-mensajes"
+  (click)="alternar()"
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      fill="currentColor"
+      d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v.4l8 5.1 8-5.1V7H4Zm16 2.8-7.46 4.75a1 1 0 0 1-1.08 0L4 9.8V17h16V9.8Z"
+    />
+  </svg>
+  @if (noLeidos() > 0) {
+    <span class="badge rounded-pill bg-danger contador" aria-hidden="true">{{
+      noLeidos() > 99 ? '99+' : noLeidos()
+    }}</span>
+  }
+</button>
+
+@if (abierta()) {
+  <section id="panel-mensajes" class="panel shadow" aria-labelledby="titulo-mensajes">
+    <header class="encabezado">
+      <h2 id="titulo-mensajes" class="mb-0">Centro de mensajes</h2>
+      @if (noLeidos() > 0) {
+        <span class="sin-leer" aria-hidden="true">{{
+          noLeidos() === 1 ? '1 sin leer' : noLeidos() + ' sin leer'
+        }}</span>
+      }
+    </header>
+    <div role="status" class="visually-hidden">
+      {{ noLeidos() === 1 ? '1 sin leer' : noLeidos() + ' sin leer' }}
+    </div>
+    @if (error(); as mensaje) {
+      <div class="alert alert-danger m-2 mb-0 py-2 small" role="alert">{{ mensaje }}</div>
+    }
+    @if (d === null) {
+      @if (!error()) {
+        <p class="vacio">Cargando…</p>
+      }
+    } @else {
+      <ul class="lista">
+        @for (c of d.conversaciones; track c.sede) {
+          <li>
+            <a
+              class="item conversacion"
+              [class.no-leida]="c.noLeidos > 0"
+              [href]="enlace(c)"
+              (click)="ir(enlace(c), $event)"
+            >
+              <span class="position-relative">
+                <app-avatar [nombre]="c.ultimo?.autor ?? c.nombre" />
+                @if (c.noLeidos > 0) {
+                  <span class="punto-avatar"></span>
+                }
+              </span>
+              <span class="contenido">
+                <span class="para">{{ titulo(c) }}</span>
+                <span class="texto">
+                  @if (c.ultimo; as u) {
+                    {{ u.propio ? 'Vos: ' : '' }}{{ u.texto }}
+                  } @else {
+                    Todavía no hay mensajes. Escribí el primero.
+                  }
+                </span>
+                @if (c.ultimo; as u) {
+                  <span class="detalle">
+                    {{ u.propio ? 'Vos' : u.autor }} · {{ hace(u.fecha) }}
+                    @if (c.noLeidos > 0) {
+                      · {{ c.noLeidos === 1 ? '1 nuevo' : c.noLeidos + ' nuevos' }}
+                    }
+                  </span>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+    <footer class="pie">
+      <a href="/mensajes" (click)="ir('/mensajes', $event)">Ver todos los mensajes</a>
+    </footer>
+  </section>
+}

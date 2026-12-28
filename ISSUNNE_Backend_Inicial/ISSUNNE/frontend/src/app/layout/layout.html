@@ -9,18 +9,13 @@
   >
     ☰
   </button>
-  <div class="ms-auto me-3 d-flex align-items-center gap-3">
+  <div class="ms-auto me-2 me-md-3 d-flex align-items-center gap-1 gap-sm-2">
     @if (conNotificaciones()) {
       <app-notificaciones />
+      <app-centro-mensajes />
+      <div class="separador-barra" aria-hidden="true"></div>
     }
-    <span class="text-white d-none d-md-inline">{{ auth.usuario()?.nombre }}</span>
-    <button
-      type="button"
-      class="btn btn-outline-light btn-sm text-nowrap"
-      (click)="auth.cerrarSesion()"
-    >
-      Cerrar sesión
-    </button>
+    <app-perfil />
   </div>
 </nav>
 

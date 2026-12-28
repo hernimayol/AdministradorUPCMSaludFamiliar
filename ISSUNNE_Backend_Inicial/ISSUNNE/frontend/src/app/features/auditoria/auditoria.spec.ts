@@ -167,6 +167,21 @@ describe('Auditoría', () => {
     expect(pedido().request.params.has('pacienteId')).toBe(false);
   });
 
+  it('"Mi actividad" muestra todo lo de ese usuario', async () => {
+    iniciarSesion('CORRIENTES');
+    fixture = TestBed.createComponent(Auditoria);
+    fixture.componentRef.setInput('usuario', '3');
+    await fixture.whenStable();
+    http.expectOne('/api/auditoria/usuarios').flush([{ usuarioId: 3, nombre: 'Ana Admin' }]);
+    await fixture.whenStable();
+    const p = pedido();
+    expect(p.request.params.toString()).toBe('usuarioId=3');
+    p.flush({ registros: [], siguiente: null });
+    await fixture.whenStable();
+    expect(raiz().querySelector<HTMLSelectElement>('#usuario')!.value).toBe('3');
+    expect(raiz().querySelector<HTMLSelectElement>('#ver')!.value).toBe('todo');
+  });
+
   it('avisa si las fechas están al revés o si no hay registros', async () => {
     await abrir();
     pedido().flush({ registros: [], siguiente: null });

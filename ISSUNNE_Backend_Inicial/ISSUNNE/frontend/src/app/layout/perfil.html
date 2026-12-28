@@ -1,0 +1,60 @@
+@let u = usuario();
+<button
+  #boton
+  type="button"
+  class="btn btn-link btn-sm d-flex align-items-center gap-2 px-1 text-decoration-none boton-barra"
+  [attr.aria-label]="'Mi cuenta: ' + (u?.nombre ?? '')"
+  [attr.aria-expanded]="abierta()"
+  aria-controls="panel-perfil"
+  (click)="alternar()"
+>
+  <span class="d-none d-md-inline nombre">{{ u?.nombre }}</span>
+  <app-avatar [nombre]="u?.nombre ?? '?'" [tamano]="2" />
+</button>
+
+@if (abierta()) {
+  <section id="panel-perfil" class="panel shadow" aria-labelledby="titulo-perfil">
+    <div class="datos">
+      <app-avatar [nombre]="u?.nombre ?? '?'" [tamano]="3" />
+      <div class="min-w-0">
+        <h2 id="titulo-perfil" class="h6 mb-0 text-break">{{ u?.nombre }}</h2>
+        <div class="small text-muted text-break">{{ u?.email }}</div>
+        <div class="small mt-1">
+          <span class="badge text-bg-light border">{{ roles() }}</span>
+        </div>
+      </div>
+    </div>
+    <nav class="opciones" aria-label="Mi cuenta">
+      <a href="/mi-contrasena" (click)="ir('/mi-contrasena', $event)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+          <path
+            d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
+          />
+        </svg>
+        <span>
+          Configuración
+          <small>Cambiar mi contraseña</small>
+        </span>
+      </a>
+      @if (!provisoria()) {
+        <a [href]="actividad()" (click)="ir(actividad(), $event)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+          </svg>
+          <span>
+            Mi actividad
+            <small>Lo que cargué, cambié o vi</small>
+          </span>
+        </a>
+      }
+      <hr />
+      <button type="button" (click)="salir()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        <span>Cerrar sesión</span>
+      </button>
+    </nav>
+  </section>
+}
