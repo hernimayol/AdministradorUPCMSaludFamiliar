@@ -115,6 +115,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `POST`, `PUT`, `DELETE .../ficha/{vinculoId}/derivaciones` | cualquiera | Derivaciones, en los dos programas |
 | `PUT`, `DELETE .../ficha/{vinculoId}/baja` | cualquiera | Da de baja al paciente en un programa, o lo reactiva. No borra sus datos |
 | `GET /api/indicadores` | cualquiera | Gastos, atenciones, turnos cancelados, ingresos, bajas y derivaciones por mes y programa, y pacientes que cumplen cada meta, en las sedes del usuario |
+| `GET /api/reportes/indicadores` | cualquiera | Los mismos indicadores en PDF, de una sede o de las del usuario, un programa o los dos, y un período de hasta 36 meses (`desde` y `hasta` como `2026-01`) |
 | `GET /api/metas` | cualquiera | Metas de UPCM, en las sedes del usuario |
 | `PUT /api/metas/{sede}` | cualquiera | Cambia una o más metas de una sede del usuario |
 | `GET /api/tipos-gasto` | cualquiera | Estudios y atenciones que se pueden elegir al cargar un gasto, en las sedes del usuario |
@@ -200,5 +201,17 @@ Cada programa mide sus propios gastos: estudios (laboratorio, electrocardiograma
 (cardiología, nutrición...). Cada sede tiene su lista para cada programa, en la tabla `TiposGasto`, y la puede ampliar.
 Un tipo no se borra: se deja de usar, y los gastos ya cargados lo conservan. Las reglas están en
 `docs/cambios/feat-gastos_por_programa_backend.md`.
+
+## Reportes en PDF
+
+`GET /api/reportes/indicadores` arma el PDF con `Reportes/ReporteIndicadores.cs`: una sección por sede con el resumen del
+período, las atenciones, los ingresos y las bajas de cada mes, los motivos de cancelación, las metas de UPCM, las
+derivaciones y los gastos. Tiene solo cantidades, sin datos de pacientes. Cada descarga queda en la auditoría como una
+exportación de "Indicadores".
+
+- **Biblioteca:** PDFsharp-MigraDoc, fija en la versión 6.2.4, que es la última con licencia MIT. Desde la 6.5 es AGPL o
+  comercial: no actualizarla sin revisar la licencia.
+- **Fuentes:** se toman del sistema (`Reportes/FuentesPdf.cs`). En Windows usa Arial. En un servidor Linux hay que instalar
+  `fonts-liberation` (o `fonts-dejavu`); si no hay ninguna, el reporte responde con un error que lo dice.
 
 No exponer la API en redes ni cargar datos reales hasta tener HTTPS y copias de seguridad.
