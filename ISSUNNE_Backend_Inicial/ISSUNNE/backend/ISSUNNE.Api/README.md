@@ -126,7 +126,7 @@ Todos requieren el encabezado `Authorization: Bearer <token>`, salvo login y hea
 | `GET /api/mensajes` | cualquiera | Conversaciones de las sedes del usuario con los administradores generales: el último mensaje y cuántos no leyó |
 | `GET /api/mensajes/{sede}` | cualquiera | Los últimos 50 mensajes de una conversación, del más viejo al más nuevo; `antesDe` trae los anteriores. Sin `antesDe`, la da por leída |
 | `POST /api/mensajes/{sede}` | cualquiera | Escribe un mensaje (`texto`, hasta 2000 caracteres) |
-| `GET /api/health` | — | Estado de la API |
+| `GET /api/health` | — | Estado de la API, de la conexión a la base y de las tareas diarias (ver Monitoreo) |
 
 Al desactivar un usuario, cambiar sus roles o cambiar su contraseña, sus tokens vigentes dejan de funcionar en el acto y debe volver a iniciar sesión.
 
@@ -216,6 +216,64 @@ exportación de "Indicadores".
   comercial: no actualizarla sin revisar la licencia.
 - **Fuentes:** se toman del sistema (`Reportes/FuentesPdf.cs`). En Windows usa Arial. En un servidor Linux hay que instalar
   `fonts-liberation` (o `fonts-dejavu`); si no hay ninguna, el reporte responde con un error que lo dice.
+
+## Monitoreo y registros
+
+La carpeta `Monitoreo/` tiene lo que permite saber si la API anda y qué pasó cuando algo falló.
+
+- **Una línea por pedido** (`RegistroPedidos`): método, ruta, respuesta, cuánto tardó y el `UsuarioId`. No guarda el
+  cuerpo, los parámetros de búsqueda ni los encabezados. Los pedidos de más de 3 segundos y las respuestas 5xx quedan
+  como advertencia; `/api/health`, solo en el nivel Debug.
+- **Errores con código** (`ManejadorErrores`): un error que ningún controlador manejó responde 500 con
+  `{ mensaje, codigo }`. El código son 8 caracteres; en el registro aparece como `Error inesperado <código>` y en
+  Application Insights es el principio del identificador de la operación.
+- **Sin datos de pacientes en los errores** (`Errores.ParaRegistrar`): de los errores de SQL Server se guarda solo el
+  número de error y la pila, porque el mensaje puede traer valores de la fila (por ejemplo, un DNI repetido). Por lo
+  mismo, en `appsettings.json` están apagados los registros de errores de EF Core al guardar y al consultar, y el del
+  middleware de errores de ASP.NET Core: esos errores los registra `ManejadorErrores`.
+- **Inicio de sesión:** queda registrado cada inicio de sesión, contraseña incorrecta, cuenta bloqueada o desactivada,
+  con el `UsuarioId`. De un email que no está registrado no se guarda el email.
+- **Tareas diarias:** al terminar cada vuelta queda cuánto tardó y cuáles fallaron.
+- **Comandos SQL:** EF Core ya no escribe cada consulta en el registro (`Microsoft.EntityFrameworkCore`: `Warning`).
+
+### `/api/health`
+
+No pide token. Responde 200 si llega a la base, y 503 si no llega en 5 segundos:
+
+```json
+{
+  "estado": "OK",
+  "aplicacion": "ISSUNNE API",
+  "version": "1.0.0+<commit>",
+  "comprobaciones": {
+    "base": { "estado": "OK", "detalle": null },
+    "tareasDiarias": { "estado": "OK", "detalle": "Última vez: 2026-12-28T03:00:00Z." }
+  }
+}
+```
+
+Si las tareas diarias fallaron o no corren hace más de 26 horas, `tareasDiarias` y `estado` pasan a `CON PROBLEMAS`,
+pero la respuesta sigue siendo 200: la API funciona. Nunca muestra el detalle de un error.
+
+### Dónde quedan los registros
+
+- **En la PC:** en la consola de `dotnet run`.
+- **En un servidor Windows (IIS o servicio):** las advertencias y los errores van además al Visor de eventos
+  (Registro de Windows > Aplicación), sin configurar nada.
+- **En Azure:** con Application Insights. La API lo usa solo si existe el valor `APPLICATIONINSIGHTS_CONNECTION_STRING`
+  (en App Service se crea al vincular Application Insights, en Configuración). Ahí quedan los pedidos, los errores,
+  los tiempos y los registros. Los parámetros de búsqueda de los pedidos se guardan con el valor reemplazado por
+  `Redacted`: no activar `OTEL_DOTNET_EXPERIMENTAL_ASPNETCORE_DISABLE_URL_QUERY_REDACTION`. No guardar la cadena de
+  conexión en `appsettings.json`.
+
+### Dependencias
+
+`System.Text.Json` y `System.Security.Cryptography.Pkcs` están fijas en versiones corregidas porque las que traen
+Azure.Core y PDFsharp tienen avisos de seguridad. Para revisar de nuevo:
+
+```powershell
+dotnet list package --vulnerable --include-transitive
+```
 
 ## Mensajes
 

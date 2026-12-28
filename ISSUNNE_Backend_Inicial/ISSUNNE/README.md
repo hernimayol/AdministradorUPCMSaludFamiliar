@@ -78,6 +78,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] Frontend Angular: botón para descargar el reporte en PDF desde Gráficos.
 - [x] Frontend Angular: nuevo diseño de la lista de notificaciones, con un ícono por tipo de aviso.
 - [x] API y frontend: mensajes entre los administradores de cada sede y los generales, y menú de la cuenta en la barra superior.
+- [x] API: registros de cada pedido y de los errores (con un código para el usuario y sin datos de pacientes), estado de la base y de las tareas diarias en `/api/health`, y Application Insights para Azure.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.
