@@ -88,6 +88,13 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'hba1c',
+        title: 'HbA1c para repetir | ISSUNNE',
+        canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],
+        loadComponent: () =>
+          import('./features/hba1c/hba1c-pendientes').then((m) => m.HbA1cPendientes),
+      },
+      {
         path: 'metas',
         title: 'Metas | ISSUNNE',
         canActivate: [conRol('ADMINISTRADOR', 'CORRIENTES', 'CHACO')],

@@ -8,6 +8,7 @@ import {
   GuardarDerivacion,
   GuardarFamiliares,
   GuardarGasto,
+  GuardarMetaHbA1c,
   ProgramaFicha,
 } from './ficha.models';
 
@@ -91,6 +92,15 @@ export class FichaService {
     familiares: GuardarFamiliares,
   ): Observable<ProgramaFicha> {
     return this.http.put<ProgramaFicha>(`${url(pacienteId, vinculoId)}/familiares`, familiares);
+  }
+
+  /** Solo en UPCM. Con valor null, vuelve a valer la meta de la sede. */
+  guardarMetaHbA1c(
+    pacienteId: number,
+    vinculoId: number,
+    meta: GuardarMetaHbA1c,
+  ): Observable<ProgramaFicha> {
+    return this.http.put<ProgramaFicha>(`${url(pacienteId, vinculoId)}/meta-hba1c`, meta);
   }
 
   /** También corrige la fecha o el motivo de una baja. */

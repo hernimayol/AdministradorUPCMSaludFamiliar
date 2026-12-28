@@ -94,6 +94,47 @@ export interface MetaPaciente {
   /** Todavía no se midió en ningún control: es el dato con el que ingresó. */
   alIngreso: boolean;
   cumple: boolean | null;
+  /** El objetivo es la meta propia del paciente y no la de la sede (solo en la HbA1c). */
+  propia: boolean;
+}
+
+/**
+ * AL_DIA; PROXIMA: vence en los próximos 30 días; VENCIDA; SIN_DATO: tiene DM2 y nunca se midió, o la última no
+ * tiene fecha; NO_CORRESPONDE: está de baja, no tiene DM2, o no se respondió si tiene DM2 y nunca se midió.
+ */
+export type EstadoHbA1c = 'AL_DIA' | 'PROXIMA' | 'VENCIDA' | 'SIN_DATO' | 'NO_CORRESPONDE';
+
+export const ESTADOS_HBA1C: Record<EstadoHbA1c, { texto: string; clase: string }> = {
+  VENCIDA: { texto: 'Vencida', clase: 'bg-danger' },
+  PROXIMA: { texto: 'Vence pronto', clase: 'bg-warning text-dark' },
+  AL_DIA: { texto: 'Al día', clase: 'bg-success' },
+  SIN_DATO: { texto: 'Sin dato', clase: 'bg-secondary' },
+  NO_CORRESPONDE: { texto: 'No corresponde', clase: 'bg-light text-dark border' },
+};
+
+/** La HbA1c de un paciente de UPCM: contra qué meta se compara y cuándo toca repetirla. */
+export interface ControlHbA1c {
+  /** La que vale: la propia o, si no tiene, la de la sede. En %. */
+  meta: number;
+  metaSede: number;
+  propia: boolean;
+  /** Por qué tiene meta propia. */
+  motivo: string | null;
+  /** La última, de un control o la del ingreso. Null si nunca se midió. */
+  ultima: number | null;
+  fecha: string | null;
+  alIngreso: boolean;
+  enMeta: boolean | null;
+  /** 3 si no está en meta, 6 si está. */
+  cadaMeses: number | null;
+  proxima: string | null;
+  estado: EstadoHbA1c;
+}
+
+/** Con valor null se borra la meta propia y vuelve a valer la de la sede. */
+export interface GuardarMetaHbA1c {
+  valor: number | null;
+  motivo: string | null;
 }
 
 export interface ProgramaFicha {
@@ -121,6 +162,8 @@ export interface ProgramaFicha {
   tiposDeGasto: TipoGasto[];
   /** Solo en Salud Familiar. */
   familiares: Familiares | null;
+  /** Solo en UPCM. */
+  hbA1c: ControlHbA1c | null;
 }
 
 /** Familiares del paciente que también son afiliados de ISSUNNE. */
