@@ -18,7 +18,8 @@ namespace ISSUNNE.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = Roles.CualquierSede)]
-public class ImportacionesController(IssunneDbContext db, Importador importador) : ControllerBase
+public class ImportacionesController(IssunneDbContext db, Importador importador, Avisos avisos,
+    ILogger<ImportacionesController> logger) : ControllerBase
 {
     private const int MaximoBytes = 10 * 1024 * 1024;
 
@@ -86,6 +87,7 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
         await RevisarAsync(importacion, datosSede, cancellationToken);
         db.Importaciones.Add(importacion);
         await db.SaveChangesAsync(cancellationToken);
+        await AvisarAsync(importacion);
         importacion.Sede = datosSede;
         return CreatedAtAction(nameof(Obtener), new { id = importacion.ImportacionId }, await ResponderAsync(importacion, cancellationToken));
     }
@@ -114,7 +116,9 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
         var sede = importacion.Sede;
         await RevisarAsync(importacion, sede, cancellationToken);
         db.Update(importacion); // no llega a la sede: se quitó para no marcarla como modificada
-        return await GuardarAsync(cancellationToken) ?? Ok(await ResponderConSedeAsync(importacion, sede, cancellationToken));
+        if (await GuardarAsync(cancellationToken) is { } error) return error;
+        await AvisarAsync(importacion);
+        return Ok(await ResponderConSedeAsync(importacion, sede, cancellationToken));
     }
 
     /// <summary>Carga las filas aceptadas. Las observadas y las excluidas no se cargan.</summary>
@@ -141,6 +145,7 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
         if (await GuardarAsync(cancellationToken) is { } error) return error;
         var respuesta = await ResponderAsync(importacion, cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
+        await AvisarAsync(importacion);
         return Ok(respuesta);
     }
 
@@ -153,7 +158,22 @@ public class ImportacionesController(IssunneDbContext db, Importador importador)
         if (importacion.Estado != Importacion.Pendiente) return YaCerrada();
         importacion.Estado = Importacion.Cancelada;
         db.FilasImportacion.RemoveRange(importacion.Filas);
-        return await GuardarAsync(cancellationToken) ?? (IActionResult)NoContent();
+        if (await GuardarAsync(cancellationToken) is { } error) return error;
+        await AvisarAsync(importacion);
+        return NoContent();
+    }
+
+    /// <summary>El aviso de filas con errores. Si falla, la importación ya quedó guardada: solo se registra en el log.</summary>
+    private async Task AvisarAsync(Importacion importacion)
+    {
+        try
+        {
+            await avisos.ImportacionAsync(importacion, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "No se pudo actualizar el aviso de la importación {Id}.", importacion.ImportacionId);
+        }
     }
 
     /// <summary>Completa el resultado de cada fila y descarta los pacientes armados para revisarlas.</summary>

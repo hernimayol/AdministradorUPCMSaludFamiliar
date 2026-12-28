@@ -201,6 +201,10 @@ Content-Type: application/json
 GET {{ISSUNNE.Api_HostAddress}}/api/hba1c/pendientes?sede=CORRIENTES
 Authorization: Bearer {{token}}
 
+### Próximos turnos (de 0 a 90 días; si no se indica, 30) y pacientes de UPCM sin el próximo control
+GET {{ISSUNNE.Api_HostAddress}}/api/turnos?dias=30
+Authorization: Bearer {{token}}
+
 ### Cargar un gasto (los códigos de "categoria" están en tiposDeGasto de la ficha)
 POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/gastos
 Authorization: Bearer {{token}}

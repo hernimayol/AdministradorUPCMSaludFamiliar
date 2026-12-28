@@ -64,7 +64,7 @@ public static partial class LectorAuditoria
         ["PesoKg"] = "Peso kg", ["CinturaCm"] = "Cintura cm", ["HbA1c"] = "HbA1c", ["Trigliceridos"] = "Triglicéridos",
         ["ActividadFisicaMinSemana"] = "Actividad física (min por semana)", ["AdherenciaPorcentaje"] = "Adherencia %",
         ["EventosCVInternaciones"] = "Eventos CV / internaciones", ["EducacionRecibida"] = "Educación recibida",
-        ["ConductaAjustes"] = "Conducta / ajustes", ["ProximoControl"] = "Próximo control", ["NumeroPacienteOrigen"] = "N° en la planilla",
+        ["ConductaAjustes"] = "Conducta / ajustes", ["ProximoControl"] = "Próximo control", ["ProximoTurno"] = "Próximo turno", ["NumeroPacienteOrigen"] = "N° en la planilla",
         ["FechaRegistro"] = "Fecha de registro", ["FechaAsignacionEquipo"] = "Fecha de asignación de equipo",
         ["MedicoReferente"] = "Médico/a referente", ["LocalidadSector"] = "Localidad / sector",
         ["MotivoIncorporacion"] = "Motivo de incorporación", ["AntecedentesFactoresRiesgo"] = "Antecedentes / factores de riesgo",
