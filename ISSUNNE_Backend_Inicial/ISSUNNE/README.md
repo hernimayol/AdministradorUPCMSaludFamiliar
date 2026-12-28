@@ -72,6 +72,7 @@ Primera etapa del sistema administrativo de ISSUNNE.
 - [x] API: meta de HbA1c propia de cada paciente, y cuándo toca repetir la HbA1c.
 - [x] Frontend Angular: HbA1c en la ficha de UPCM, con la meta propia, y pantalla de HbA1c para repetir.
 - [x] API: avisos de turnos del día siguiente, próximos controles sin cargar, HbA1c vencidas, importaciones con errores y cuentas bloqueadas.
+- [x] Frontend Angular: pantalla de turnos, próximo turno en las atenciones y aviso cuando falta el próximo control.
 
 ## Importante
 No cargar datos clínicos reales ni publicar la API en una red hasta implementar autenticación, autorización, auditoría, copias de seguridad y revisar la configuración de seguridad.

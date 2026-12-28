@@ -305,7 +305,10 @@ describe('Ficha del paciente', () => {
     expect(texto()).toContain('hay 1 atención más que no está cargada');
     expect(texto()).toContain('2ª atención · 10/06/2026');
     expect(texto()).toContain('Turno cancelado · 10/07/2026 Viaje');
-    expect(texto()).toContain('3ª atención · 10/08/2026 Presión 130/85');
+    expect(texto()).toContain(
+      '3ª atención · 10/08/2026 Presión 130/85 · Próximo control 05/01/2027',
+    );
+    expect(texto()).not.toContain('Falta cargar el próximo control');
   });
 
   it('corrige los datos personales y vuelve a mostrarlos', async () => {
@@ -465,6 +468,9 @@ describe('Ficha del paciente', () => {
     await fixture.whenStable();
     expect(texto()).toContain('4 atenciones');
     expect(boton('4ª atención').getAttribute('aria-expanded')).toBe('true');
+    expect(raiz().querySelector('[role=note]')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Falta cargar el próximo control en la 4ª atención del 01/09/2026',
+    );
   });
 
   it('un turno cancelado pide solo la fecha, el motivo y las observaciones', async () => {

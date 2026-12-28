@@ -1,0 +1,139 @@
+<h1 class="mt-4 mb-1">Turnos</h1>
+<p class="text-muted mb-4">
+  Los próximos turnos de los pacientes activos: el próximo control de UPCM, el próximo turno de
+  Salud Familiar y las derivaciones sin la asistencia indicada. El día anterior a cada uno avisa la
+  campana de notificaciones.
+</p>
+
+@if (error(); as mensaje) {
+  <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+}
+
+<section class="mb-5" aria-labelledby="titulo-proximos">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 mb-0" id="titulo-proximos">Próximos turnos</h2>
+    <div class="btn-group" role="group" aria-label="Mostrar los turnos de">
+      @for (d of plazos; track d) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class]="dias() === d ? 'btn-primary' : 'btn-outline-primary'"
+          [attr.aria-pressed]="dias() === d"
+          [disabled]="cargando()"
+          (click)="cambiarPlazo(d)"
+        >
+          {{ d }} días
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (datos()) {
+    @if (proximos().length === 0) {
+      <p class="text-muted" role="status">
+        No hay turnos cargados en los próximos {{ dias() }} días.
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <caption>
+            {{
+              proximos().length === 1 ? '1 turno' : proximos().length + ' turnos'
+            }}
+            en los próximos
+            {{
+              dias()
+            }}
+            días
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Paciente</th>
+              <th scope="col">DNI</th>
+              @if (variasSedes) {
+                <th scope="col">Sede</th>
+              }
+              <th scope="col">Turno</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of proximos(); track t.id) {
+              <tr>
+                <td class="text-nowrap">
+                  {{ t.fecha | fecha }}
+                  @if (cuando(t); as dia) {
+                    <span
+                      class="badge ms-1"
+                      [class]="dia === 'Hoy' ? 'bg-danger' : 'bg-warning text-dark'"
+                      >{{ dia }}</span
+                    >
+                  }
+                </td>
+                <td>
+                  <a [routerLink]="enlace(t, t.programa)">{{ nombreCompleto(t) }}</a>
+                </td>
+                <td>{{ t.dni ?? '—' }}</td>
+                @if (variasSedes) {
+                  <td>{{ nombresSede[t.sede] }}</td>
+                }
+                <td>{{ que(t) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (!error()) {
+    <p class="text-muted" role="status">Cargando…</p>
+  }
+</section>
+
+@if (datos(); as d) {
+  <section aria-labelledby="titulo-sin-proximo">
+    <h2 class="h4" id="titulo-sin-proximo">Falta cargar el próximo control</h2>
+    <p class="text-muted">
+      Pacientes de UPCM con 2 atenciones o más que en la última no tienen cargado el próximo
+      control. Después de la 1ª no hace falta: el paciente vuelve cuando tiene los estudios hechos.
+    </p>
+    @if (d.sinProximoControl.length === 0) {
+      <p class="alert alert-success" role="status">Todos tienen el próximo control cargado.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <caption>
+            {{
+              d.sinProximoControl.length === 1
+                ? '1 paciente'
+                : d.sinProximoControl.length + ' pacientes'
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Paciente</th>
+              <th scope="col">DNI</th>
+              @if (variasSedes) {
+                <th scope="col">Sede</th>
+              }
+              <th scope="col">Última atención</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.sinProximoControl; track p.pacienteId + p.sede) {
+              <tr>
+                <td>
+                  <a [routerLink]="enlace(p, 'UPCM')">{{ nombreCompleto(p) }}</a>
+                </td>
+                <td>{{ p.dni ?? '—' }}</td>
+                @if (variasSedes) {
+                  <td>{{ nombresSede[p.sede] }}</td>
+                }
+                <td class="text-nowrap">{{ p.atenciones }}ª · {{ p.ultimaAtencion | fecha }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
