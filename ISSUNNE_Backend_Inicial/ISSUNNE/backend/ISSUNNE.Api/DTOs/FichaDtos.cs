@@ -13,11 +13,12 @@ public record FichaResponse(long PacienteId, string? DNI, bool DNIValidado, stri
 /// <param name="Metas">Solo en UPCM.</param>
 /// <param name="Baja">Null si está activo.</param>
 /// <param name="Familiares">Solo en Salud Familiar.</param>
+/// <param name="HbA1c">Solo en UPCM: la meta de HbA1c del paciente y cuándo toca repetirla.</param>
 public record ProgramaFichaResponse(long VinculoId, string Codigo, string Nombre, string Sede, string Estado, DateTime? FechaIngreso,
     IReadOnlyDictionary<string, object> Valores, decimal? Imc, int VecesAtendido, int AtencionesCargadas, int TurnosCancelados,
     IReadOnlyList<AtencionResponse> Atenciones, IReadOnlyList<GastoResponse> Gastos, decimal TotalGastos,
     IReadOnlyList<MetaPacienteResponse> Metas, IReadOnlyList<DerivacionResponse> Derivaciones, BajaResponse? Baja,
-    IReadOnlyList<TipoGastoResponse> TiposDeGasto, FamiliaresResponse? Familiares);
+    IReadOnlyList<TipoGastoResponse> TiposDeGasto, FamiliaresResponse? Familiares, ControlHbA1cResponse? HbA1c);
 
 /// <param name="Posee">Si tiene familiares que también son afiliados de ISSUNNE. Null: todavía no se preguntó.</param>
 public record FamiliaresResponse(bool? Posee, IReadOnlyList<FamiliarResponse> Lista);

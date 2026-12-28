@@ -187,6 +187,20 @@ Content-Type: application/json
   "valores": { "LDL": 70, "PAS": 130, "PAD": 80, "HBA1C": 7 }
 }
 
+### Meta de HbA1c propia de un paciente de UPCM (con "valor": null vuelve a la de la sede)
+PUT {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/meta-hba1c
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "valor": 8,
+  "motivo": "Edad avanzada y riesgo de hipoglucemia"
+}
+
+### Pacientes de UPCM a los que les toca repetir la HbA1c (sede opcional)
+GET {{ISSUNNE.Api_HostAddress}}/api/hba1c/pendientes?sede=CORRIENTES
+Authorization: Bearer {{token}}
+
 ### Cargar un gasto (los códigos de "categoria" están en tiposDeGasto de la ficha)
 POST {{ISSUNNE.Api_HostAddress}}/api/pacientes/1/ficha/1/gastos
 Authorization: Bearer {{token}}
