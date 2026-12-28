@@ -271,6 +271,42 @@ public class FichasController(IssunneDbContext db) : ControllerBase
         return await Guardar(vinculo, cancellationToken);
     }
 
+    /// <summary>
+    /// Solo en UPCM: meta de HbA1c propia del paciente, que reemplaza la de la sede en la ficha, en los gráficos y en
+    /// cuándo toca repetirla. Con el valor vacío se borra y vuelve a valer la de la sede.
+    /// </summary>
+    [HttpPut("{vinculoId:long}/meta-hba1c")]
+    public async Task<ActionResult<ProgramaFichaResponse>> GuardarMetaHbA1c(
+        long pacienteId, long vinculoId, GuardarMetaHbA1cRequest request, CancellationToken cancellationToken)
+    {
+        if (await Buscar(pacienteId, vinculoId, cancellationToken) is not { } vinculo)
+            return SinPrograma();
+        if (vinculo.Programa.Codigo == Catalogo.HojaSaludFamiliar.Programa)
+            return BadRequest(new { mensaje = "La meta de HbA1c es solo de UPCM." });
+
+        // Entre los mismos valores que la meta de la sede.
+        var columna = Metas.Todas.Single(m => m.Codigo == Metas.HbA1c).Limites[0].Columna;
+        var minimo = Math.Max(1, columna.Minimo);
+        var motivo = Valores.Limpiar(request.Motivo);
+        var errores = new Dictionary<string, string>();
+        if (request.Valor is { } valor)
+        {
+            if (valor < minimo || valor > columna.Maximo)
+                errores["valor"] = $"Tiene que estar entre {Valores.Mostrar(minimo)} y {Valores.Mostrar(columna.Maximo)} %.";
+            if (motivo is null)
+                errores["motivo"] = "Indicá por qué tiene otra meta: la edad, otras enfermedades, el riesgo de hipoglucemia...";
+        }
+        else if (motivo is not null)
+            errores["valor"] = "Indicá la meta. Para volver a la de la sede, dejá vacíos la meta y el motivo.";
+        if (errores.Count > 0)
+            return ConErrores(errores);
+
+        var registro = vinculo.RegistroUpcm ??= new RegistroUpcm { FechaIngreso = vinculo.FechaIngreso };
+        registro.MetaHbA1c = request.Valor is { } meta ? decimal.Round(meta, 2, MidpointRounding.AwayFromZero) : null;
+        registro.MotivoMetaHbA1c = registro.MetaHbA1c is null ? null : motivo;
+        return await Guardar(vinculo, cancellationToken);
+    }
+
     /// <summary>El paciente dejó el programa en esa sede. No borra nada. También corrige la fecha o el motivo.</summary>
     [HttpPut("{vinculoId:long}/baja")]
     public async Task<ActionResult<ProgramaFichaResponse>> DarDeBaja(

@@ -29,7 +29,7 @@ public static class Metas
         new("PRESION", "Presión arterial", "mmHg", false,
             new("PAS", "Presión sistólica (PAS)", "pas", s => s.PAS, r => r.PASInicial),
             new("PAD", "Presión diastólica (PAD)", "pad", s => s.PAD, r => r.PADInicial)),
-        new("HBA1C", "HbA1c", "%", false, new Limite("HBA1C", "HbA1c", "hba1c", s => s.HbA1c, r => r.HbA1cInicial)),
+        new(HbA1c, "HbA1c", "%", false, new Limite(HbA1c, "HbA1c", "hba1c", s => s.HbA1c, r => r.HbA1cInicial)),
         new("LDL", "LDL", "mg/dL", false, new Limite("LDL", "LDL", "ldl", s => s.LDL, r => r.LDLInicial)),
         new("TG", "Triglicéridos", "mg/dL", false, new Limite("TG", "Triglicéridos", "tg", s => s.Trigliceridos, r => r.TrigliceridosIniciales)),
         new("ACTIVIDAD", "Actividad física", "min por semana", true,
@@ -41,25 +41,36 @@ public static class Metas
     public static string Objetivo(Meta meta, IReadOnlyDictionary<string, decimal> valores) =>
         $"{(meta.EsMinimo ? "al menos" : "menor a")} {Texto(meta.Limites.Select(l => valores[l.Codigo]))} {meta.Unidad}";
 
-    /// <summary>Una respuesta por meta. Si el paciente no tiene esa medición, Cumple es null.</summary>
-    public static List<MetaPacienteResponse> Evaluar(RegistroUpcm? registro, IReadOnlyDictionary<string, decimal> valores)
+    public const string HbA1c = "HBA1C";
+
+    /// <summary>Los de la sede, con la meta de HbA1c propia del paciente en lugar de la de la sede si tiene.</summary>
+    public static IReadOnlyDictionary<string, decimal> DelPaciente(RegistroUpcm? registro, IReadOnlyDictionary<string, decimal> deLaSede) =>
+        registro?.MetaHbA1c is not { } propia ? deLaSede : new Dictionary<string, decimal>(deLaSede) { [HbA1c] = propia };
+
+    /// <summary>
+    /// Una respuesta por meta. Si el paciente no tiene esa medición, Cumple es null. La HbA1c se compara con su meta
+    /// propia si tiene.
+    /// </summary>
+    public static List<MetaPacienteResponse> Evaluar(RegistroUpcm? registro, IReadOnlyDictionary<string, decimal> deLaSede)
     {
+        var valores = DelPaciente(registro, deLaSede);
         // De la más nueva a la más vieja. Un control sin fecha va último, porque no se sabe si es el más reciente.
         var controles = registro?.Seguimientos.OrderByDescending(s => s.FechaControl)
             .ThenByDescending(s => s.NumeroControl).ThenByDescending(s => s.SeguimientoUPCMId).ToList() ?? [];
         return Todas.Select(meta =>
         {
             var objetivo = Objetivo(meta, valores);
+            var propia = meta.Codigo == HbA1c && registro?.MetaHbA1c is not null;
             foreach (var control in controles)
                 if (Medir(meta, l => l.EnControl(control)) is { } medidos)
                     return Comparar(medidos, control.FechaControl, false);
             return registro is not null && Medir(meta, l => l.AlIngreso?.Invoke(registro)) is { } iniciales
                 ? Comparar(iniciales, registro.FechaIngreso, true)
-                : new MetaPacienteResponse(meta.Codigo, meta.Nombre, objetivo, null, null, false, null);
+                : new MetaPacienteResponse(meta.Codigo, meta.Nombre, objetivo, null, null, false, null, propia);
 
             MetaPacienteResponse Comparar(List<decimal> medidos, DateTime? fecha, bool alIngreso) => new(meta.Codigo, meta.Nombre, objetivo,
                 $"{Texto(medidos)} {meta.Unidad}", fecha, alIngreso, meta.Limites.Zip(medidos)
-                    .All(x => meta.EsMinimo ? x.Second >= valores[x.First.Codigo] : x.Second < valores[x.First.Codigo]));
+                    .All(x => meta.EsMinimo ? x.Second >= valores[x.First.Codigo] : x.Second < valores[x.First.Codigo]), propia);
         }).ToList();
     }
 

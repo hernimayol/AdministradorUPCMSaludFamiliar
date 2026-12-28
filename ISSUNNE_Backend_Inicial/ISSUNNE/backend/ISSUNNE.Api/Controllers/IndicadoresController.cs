@@ -59,7 +59,8 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                 {
                     RegistroUPCMId = v.RegistroUpcm.RegistroUPCMId, FechaIngreso = v.RegistroUpcm.FechaIngreso,
                     PASInicial = v.RegistroUpcm.PASInicial, PADInicial = v.RegistroUpcm.PADInicial, HbA1cInicial = v.RegistroUpcm.HbA1cInicial,
-                    LDLInicial = v.RegistroUpcm.LDLInicial, TrigliceridosIniciales = v.RegistroUpcm.TrigliceridosIniciales
+                    LDLInicial = v.RegistroUpcm.LDLInicial, TrigliceridosIniciales = v.RegistroUpcm.TrigliceridosIniciales,
+                    MetaHbA1c = v.RegistroUpcm.MetaHbA1c
                 }
             }).ToListAsync(cancellationToken))
             .Select(v =>
@@ -127,8 +128,10 @@ public class IndicadoresController(IssunneDbContext db) : ControllerBase
                 .OrderBy(g => g.Key.Mes).ThenBy(g => g.Key.Sede).ThenBy(g => g.Key.Programa).ThenBy(g => g.Key.Tipo)
                 .Select(g => new CancelacionesDelMes(g.Key.Sede, g.Key.Programa, g.Key.Mes, g.Key.Tipo, g.Count(),
                     g.Select(v => v.Motivo).OfType<string>().Distinct().ToList())).ToList(),
-            metas.GroupBy(m => (m.Sede, m.Meta.Codigo, m.Meta.Nombre, m.Meta.Objetivo)).OrderBy(g => g.Key.Sede)
-                .Select(g => new PacientesEnMeta(g.Key.Sede, g.Key.Codigo, g.Key.Nombre, g.Key.Objetivo, g.Count(m => m.Meta.Cumple == true),
+            // Cada paciente se compara con su meta, que puede ser propia (HbA1c); el título es el objetivo de la sede.
+            metas.GroupBy(m => (m.Sede, m.Meta.Codigo, m.Meta.Nombre)).OrderBy(g => g.Key.Sede)
+                .Select(g => new PacientesEnMeta(g.Key.Sede, g.Key.Codigo, g.Key.Nombre,
+                    Metas.Objetivo(Metas.Todas.First(m => m.Codigo == g.Key.Codigo), valoresDeMetas[g.Key.Sede]), g.Count(m => m.Meta.Cumple == true),
                     g.Count(m => m.Meta.Cumple == false), g.Count(m => m.Meta.Cumple is null))).ToList(),
             movimientos,
             derivaciones.GroupBy(d => (d.Sede, d.Programa, Mes: Mes(d.FechaTurno), Profesion: profesiones[Catalogo.Normalizar(d.Profesion)]))

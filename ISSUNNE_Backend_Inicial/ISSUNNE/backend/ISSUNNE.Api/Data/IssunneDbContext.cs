@@ -263,6 +263,8 @@ public class IssunneDbContext(DbContextOptions<IssunneDbContext> options, IHttpC
             entity.Property(x => x.HbA1cInicial).HasPrecision(5, 2);
             entity.Property(x => x.LDLInicial).HasPrecision(7, 2);
             entity.Property(x => x.TrigliceridosIniciales).HasPrecision(7, 2);
+            entity.Property(x => x.MetaHbA1c).HasPrecision(5, 2);
+            entity.Property(x => x.MotivoMetaHbA1c).HasMaxLength(300);
             entity.HasMany(x => x.Factores).WithOne().HasForeignKey(x => x.RegistroUPCMId);
             entity.HasMany(x => x.Atenciones).WithOne().HasForeignKey(x => x.RegistroUPCMId);
             entity.HasMany(x => x.Seguimientos).WithOne().HasForeignKey(x => x.RegistroUPCMId);
